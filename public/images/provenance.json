@@ -1,0 +1,475 @@
+[
+  {
+    "src": "/images/laptops/78-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple MacBook Pro 14 Inch Space Grey, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp"
+  },
+  {
+    "src": "/images/laptops/78-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple MacBook Pro 14 Inch Space Grey, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/2.webp"
+  },
+  {
+    "src": "/images/laptops/78-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple MacBook Pro 14 Inch Space Grey, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/3.webp"
+  },
+  {
+    "src": "/images/laptops/79-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Asus Zenbook Pro Dual Screen Laptop, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/1.webp"
+  },
+  {
+    "src": "/images/laptops/79-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Asus Zenbook Pro Dual Screen Laptop, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/2.webp"
+  },
+  {
+    "src": "/images/laptops/79-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Asus Zenbook Pro Dual Screen Laptop, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/3.webp"
+  },
+  {
+    "src": "/images/laptops/80-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Huawei Matebook X Pro, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/1.webp"
+  },
+  {
+    "src": "/images/laptops/80-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Huawei Matebook X Pro, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/2.webp"
+  },
+  {
+    "src": "/images/laptops/80-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Huawei Matebook X Pro, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/3.webp"
+  },
+  {
+    "src": "/images/laptops/81-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Lenovo Yoga 920, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/1.webp"
+  },
+  {
+    "src": "/images/laptops/81-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Lenovo Yoga 920, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/2.webp"
+  },
+  {
+    "src": "/images/laptops/81-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Lenovo Yoga 920, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/3.webp"
+  },
+  {
+    "src": "/images/laptops/82-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "New DELL XPS 13 9300 Laptop, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/1.webp"
+  },
+  {
+    "src": "/images/laptops/82-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "New DELL XPS 13 9300 Laptop, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/2.webp"
+  },
+  {
+    "src": "/images/laptops/82-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "New DELL XPS 13 9300 Laptop, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/3.webp"
+  },
+  {
+    "src": "/images/laptops/1001-1.webp",
+    "width": 980,
+    "height": 646,
+    "alt": "Apple MacBook Air M1, view 1",
+    "source": "https://www.apple.com/newsroom/images/product/mac/standard/Apple_new-macbookair-gold-retina-display-screen_11102020_big.jpg.large.jpg",
+    "credit": "Apple Newsroom"
+  },
+  {
+    "src": "/images/laptops/1002-1.webp",
+    "width": 980,
+    "height": 653,
+    "alt": "Apple MacBook Air M2, view 1",
+    "source": "https://www.apple.com/newsroom/images/product/mac/standard/Apple-WWDC22-MacBook-Air-hero-220606_big.jpg.large.jpg",
+    "credit": "Apple Newsroom"
+  },
+  {
+    "src": "/images/laptops/1003-1.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Asus Zenbook 14 OLED UX3402, view 1",
+    "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__1__01.jpg",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1003-2.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Asus Zenbook 14 OLED UX3402, view 2",
+    "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__2__01.jpg",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1003-3.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Asus Zenbook 14 OLED UX3402, view 3",
+    "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__3__01.jpg",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1004-1.webp",
+    "width": 805,
+    "height": 604,
+    "alt": "Dell XPS 13 9310, view 1",
+    "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Dell/XPS_13_9310_Core_i7_FHD/9310.png",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1005-1.webp",
+    "width": 610,
+    "height": 458,
+    "alt": "Dell XPS 15 9500, view 1",
+    "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Dell/XPS_15_9500_Core_i5/downloadxps15.png",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1006-1.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Lenovo ThinkPad X1 Carbon Gen 9, view 1",
+    "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Lenovo/ThinkPad_X1_Carbon_G9-20XWCTO1WW/teaser.jpg",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/laptops/1007-1.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Huawei MateBook 14 2020, view 1",
+    "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Huawei/MateBook_14_2020_Intel/teaser1.jpg",
+    "credit": "Notebookcheck"
+  },
+  {
+    "src": "/images/mobile-phones/122-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 6, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/122-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 6, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/122-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 6, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/123-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 13 Pro, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/123-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 13 Pro, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/123-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone 13 Pro, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/124-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone X, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/124-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone X, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/124-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Apple iPhone X, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/125-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo A57, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/125-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo A57, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/125-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo A57, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/126-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo F19 Pro Plus, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/126-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo F19 Pro Plus, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/126-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo F19 Pro Plus, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/127-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo K1, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/127-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo K1, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/127-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo K1, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/127-4.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Oppo K1, view 4",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/4.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/128-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme C35, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/128-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme C35, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/128-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme C35, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/129-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme X, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/129-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme X, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/129-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme X, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/130-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme XT, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/130-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme XT, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/130-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Realme XT, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/131-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S7, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/131-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S7, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/131-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S7, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/132-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S8, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/132-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S8, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/132-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S8, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/3.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/133-1.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S10, view 1",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/1.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/133-2.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S10, view 2",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/2.webp",
+    "credit": "DummyJSON"
+  },
+  {
+    "src": "/images/mobile-phones/133-3.webp",
+    "width": 1000,
+    "height": 1000,
+    "alt": "Samsung Galaxy S10, view 3",
+    "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/3.webp",
+    "credit": "DummyJSON"
+  }
+]

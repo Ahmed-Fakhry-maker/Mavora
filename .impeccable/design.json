@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T08:31:27.658311+00:00",
+  "title": "Design System: Mavora",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Cool paper",
+        "tonalRamp": [
+          "oklch(15% 0.00287 264.54)",
+          "oklch(26% 0.00287 264.54)",
+          "oklch(38% 0.00287 264.54)",
+          "oklch(49% 0.00287 264.54)",
+          "oklch(61% 0.00287 264.54)",
+          "oklch(72% 0.00287 264.54)",
+          "oklch(84% 0.00287 264.54)",
+          "oklch(95% 0.00287 264.54)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Clean surface",
+        "tonalRamp": [
+          "oklch(15% 0.00000 89.88)",
+          "oklch(26% 0.00000 89.88)",
+          "oklch(38% 0.00000 89.88)",
+          "oklch(49% 0.00000 89.88)",
+          "oklch(61% 0.00000 89.88)",
+          "oklch(72% 0.00000 89.88)",
+          "oklch(84% 0.00000 89.88)",
+          "oklch(95% 0.00000 89.88)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep ink",
+        "tonalRamp": [
+          "oklch(15% 0.02420 256.44)",
+          "oklch(26% 0.02420 256.44)",
+          "oklch(38% 0.02420 256.44)",
+          "oklch(49% 0.02420 256.44)",
+          "oklch(61% 0.02420 256.44)",
+          "oklch(72% 0.02420 256.44)",
+          "oklch(84% 0.02420 256.44)",
+          "oklch(95% 0.02420 256.44)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "tonalRamp": [
+          "oklch(15% 0.02561 256.79)",
+          "oklch(26% 0.02561 256.79)",
+          "oklch(38% 0.02561 256.79)",
+          "oklch(49% 0.02561 256.79)",
+          "oklch(61% 0.02561 256.79)",
+          "oklch(72% 0.02561 256.79)",
+          "oklch(84% 0.02561 256.79)",
+          "oklch(95% 0.02561 256.79)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Fine divider",
+        "tonalRamp": [
+          "oklch(15% 0.00923 258.34)",
+          "oklch(26% 0.00923 258.34)",
+          "oklch(38% 0.00923 258.34)",
+          "oklch(49% 0.00923 258.34)",
+          "oklch(61% 0.00923 258.34)",
+          "oklch(72% 0.00923 258.34)",
+          "oklch(84% 0.00923 258.34)",
+          "oklch(95% 0.00923 258.34)"
+        ]
+      },
+      "blue": {
+        "role": "primary",
+        "displayName": "Cobalt action",
+        "tonalRamp": [
+          "oklch(15% 0.19171 260.84)",
+          "oklch(26% 0.19171 260.84)",
+          "oklch(38% 0.19171 260.84)",
+          "oklch(49% 0.19171 260.84)",
+          "oklch(61% 0.19171 260.84)",
+          "oklch(72% 0.19171 260.84)",
+          "oklch(84% 0.19171 260.84)",
+          "oklch(95% 0.19171 260.84)"
+        ]
+      },
+      "blue-hover": {
+        "role": "primary",
+        "displayName": "Cobalt hover",
+        "tonalRamp": [
+          "oklch(15% 0.16482 260.92)",
+          "oklch(26% 0.16482 260.92)",
+          "oklch(38% 0.16482 260.92)",
+          "oklch(49% 0.16482 260.92)",
+          "oklch(61% 0.16482 260.92)",
+          "oklch(72% 0.16482 260.92)",
+          "oklch(84% 0.16482 260.92)",
+          "oklch(95% 0.16482 260.92)"
+        ]
+      },
+      "stage": {
+        "role": "neutral",
+        "displayName": "Pale device blue",
+        "tonalRamp": [
+          "oklch(15% 0.01492 260.73)",
+          "oklch(26% 0.01492 260.73)",
+          "oklch(38% 0.01492 260.73)",
+          "oklch(49% 0.01492 260.73)",
+          "oklch(61% 0.01492 260.73)",
+          "oklch(72% 0.01492 260.73)",
+          "oklch(84% 0.01492 260.73)",
+          "oklch(95% 0.01492 260.73)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft neutral",
+        "tonalRamp": [
+          "oklch(15% 0.00626 255.48)",
+          "oklch(26% 0.00626 255.48)",
+          "oklch(38% 0.00626 255.48)",
+          "oklch(49% 0.00626 255.48)",
+          "oklch(61% 0.00626 255.48)",
+          "oklch(72% 0.00626 255.48)",
+          "oklch(84% 0.00626 255.48)",
+          "oklch(95% 0.00626 255.48)"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Dark theme / Cool paper",
+        "tonalRamp": [
+          "oklch(15% 0.02101 254.94)",
+          "oklch(26% 0.02101 254.94)",
+          "oklch(38% 0.02101 254.94)",
+          "oklch(49% 0.02101 254.94)",
+          "oklch(61% 0.02101 254.94)",
+          "oklch(72% 0.02101 254.94)",
+          "oklch(84% 0.02101 254.94)",
+          "oklch(95% 0.02101 254.94)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark theme / Clean surface",
+        "tonalRamp": [
+          "oklch(15% 0.02870 255.23)",
+          "oklch(26% 0.02870 255.23)",
+          "oklch(38% 0.02870 255.23)",
+          "oklch(49% 0.02870 255.23)",
+          "oklch(61% 0.02870 255.23)",
+          "oklch(72% 0.02870 255.23)",
+          "oklch(84% 0.02870 255.23)",
+          "oklch(95% 0.02870 255.23)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark theme / Deep ink",
+        "tonalRamp": [
+          "oklch(15% 0.00967 252.81)",
+          "oklch(26% 0.00967 252.81)",
+          "oklch(38% 0.00967 252.81)",
+          "oklch(49% 0.00967 252.81)",
+          "oklch(61% 0.00967 252.81)",
+          "oklch(72% 0.00967 252.81)",
+          "oklch(84% 0.00967 252.81)",
+          "oklch(95% 0.00967 252.81)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark theme / Slate",
+        "tonalRamp": [
+          "oklch(15% 0.02768 257.04)",
+          "oklch(26% 0.02768 257.04)",
+          "oklch(38% 0.02768 257.04)",
+          "oklch(49% 0.02768 257.04)",
+          "oklch(61% 0.02768 257.04)",
+          "oklch(72% 0.02768 257.04)",
+          "oklch(84% 0.02768 257.04)",
+          "oklch(95% 0.02768 257.04)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark theme / Fine divider",
+        "tonalRamp": [
+          "oklch(15% 0.03763 256.15)",
+          "oklch(26% 0.03763 256.15)",
+          "oklch(38% 0.03763 256.15)",
+          "oklch(49% 0.03763 256.15)",
+          "oklch(61% 0.03763 256.15)",
+          "oklch(72% 0.03763 256.15)",
+          "oklch(84% 0.03763 256.15)",
+          "oklch(95% 0.03763 256.15)"
+        ]
+      },
+      "dark-blue": {
+        "role": "primary",
+        "displayName": "Dark theme / Cobalt action",
+        "tonalRamp": [
+          "oklch(15% 0.12751 262.98)",
+          "oklch(26% 0.12751 262.98)",
+          "oklch(38% 0.12751 262.98)",
+          "oklch(49% 0.12751 262.98)",
+          "oklch(61% 0.12751 262.98)",
+          "oklch(72% 0.12751 262.98)",
+          "oklch(84% 0.12751 262.98)",
+          "oklch(95% 0.12751 262.98)"
+        ]
+      },
+      "dark-blue-hover": {
+        "role": "primary",
+        "displayName": "Dark theme / Cobalt hover",
+        "tonalRamp": [
+          "oklch(15% 0.09450 263.83)",
+          "oklch(26% 0.09450 263.83)",
+          "oklch(38% 0.09450 263.83)",
+          "oklch(49% 0.09450 263.83)",
+          "oklch(61% 0.09450 263.83)",
+          "oklch(72% 0.09450 263.83)",
+          "oklch(84% 0.09450 263.83)",
+          "oklch(95% 0.09450 263.83)"
+        ]
+      },
+      "dark-stage": {
+        "role": "neutral",
+        "displayName": "Dark theme / Pale device blue",
+        "tonalRamp": [
+          "oklch(15% 0.01793 261.34)",
+          "oklch(26% 0.01793 261.34)",
+          "oklch(38% 0.01793 261.34)",
+          "oklch(49% 0.01793 261.34)",
+          "oklch(61% 0.01793 261.34)",
+          "oklch(72% 0.01793 261.34)",
+          "oklch(84% 0.01793 261.34)",
+          "oklch(95% 0.01793 261.34)"
+        ]
+      },
+      "dark-soft": {
+        "role": "neutral",
+        "displayName": "Dark theme / Soft neutral",
+        "tonalRamp": [
+          "oklch(15% 0.03201 254.31)",
+          "oklch(26% 0.03201 254.31)",
+          "oklch(38% 0.03201 254.31)",
+          "oklch(49% 0.03201 254.31)",
+          "oklch(61% 0.03201 254.31)",
+          "oklch(72% 0.03201 254.31)",
+          "oklch(84% 0.03201 254.31)",
+          "oklch(95% 0.03201 254.31)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Home display",
+        "purpose": "Home hero; phone overrides remain in site.css."
+      },
+      "headline": {
+        "displayName": "Global headline",
+        "purpose": "Base h1; page-specific sizes override it."
+      },
+      "section": {
+        "displayName": "Section heading",
+        "purpose": "Base h2."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Base h3; card contexts have local overrides."
+      },
+      "body": {
+        "displayName": "Reading body",
+        "purpose": "Article and prose content."
+      },
+      "label": {
+        "displayName": "Compact label",
+        "purpose": "Catalog labels and product metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shortlist",
+        "value": "0 12px 48px #10172026",
+        "purpose": "Structural separation of the fixed shortlist."
+      },
+      {
+        "name": "guide-paper",
+        "value": "0 8px 20px #18202b0a",
+        "purpose": "Checklist illustration only."
+      },
+      {
+        "name": "guide-spec",
+        "value": "0 4px 8px #334e400a",
+        "purpose": "Specification illustration only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Shared state and entrance easing."
+      },
+      {
+        "name": "state",
+        "value": "180ms",
+        "purpose": "Buttons, product-card border/position and arrow links."
+      },
+      {
+        "name": "image",
+        "value": "600ms",
+        "purpose": "Product image hover scaling."
+      },
+      {
+        "name": "guide",
+        "value": "400ms",
+        "purpose": "Guide illustration hover movement."
+      },
+      {
+        "name": "hero-enter",
+        "value": "900ms",
+        "purpose": "Home-only rise from 12px/opacity .65 to 0/1; image stage delay 80ms. Reduced-motion removes transitions and animations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide-hero-min",
+        "value": "1500px"
+      },
+      {
+        "name": "compact-desktop-max",
+        "value": "1150px"
+      },
+      {
+        "name": "tablet-max",
+        "value": "850px"
+      },
+      {
+        "name": "phone-max",
+        "value": "600px"
+      },
+      {
+        "name": "narrow-phone-max",
+        "value": "359px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main navigation action; dark mode uses dark text on the lighter blue.",
+      "html": "<a class=\"ds-button\" href=\"/laptops/\">Browse laptops <svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-button{font-family:Manrope,Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:50px;background:var(--blue,#1458cc);color:#fff;border:1px solid transparent;border-radius:7px;padding:12px 22px;font-size:14px;font-weight:650;line-height:1.5;text-decoration:none;cursor:pointer;transition:background .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1)),transform .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1))}.ds-button:hover{background:var(--blue-hover,#0d45a5);transform:translateY(-1px)}.ds-button:active{transform:translateY(1px) scale(.985)}.ds-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}:host-context([data-theme=\"dark\"]) .ds-button{color:#10213b}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}"
+    },
+    {
+      "name": "Light button",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Fixed white/cobalt action on the fixed cobalt comparison invitation.",
+      "html": "<a class=\"ds-button ds-light\" href=\"/compare/\">Compare laptops <svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-button{font-family:Manrope,Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:50px;background:var(--blue,#1458cc);color:#fff;border:1px solid transparent;border-radius:7px;padding:12px 22px;font-size:14px;font-weight:650;line-height:1.5;text-decoration:none;cursor:pointer;transition:background .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1)),transform .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1))}.ds-button:hover{background:var(--blue-hover,#0d45a5);transform:translateY(-1px)}.ds-button:active{transform:translateY(1px) scale(.985)}.ds-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}:host-context([data-theme=\"dark\"]) .ds-button{color:#10213b}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-light{background:#fff;color:#1458cc!important}.ds-light:hover{background:#e9f0fd}"
+    },
+    {
+      "name": "Text button",
+      "kind": "button",
+      "description": "Clear, reset and removal action; underlining communicates interactivity.",
+      "html": "<button class=\"ds-text-button\">Clear</button>",
+      "css": ".ds-text-button{font-family:Manrope,Arial,sans-serif;background:transparent;color:var(--ink,#18202b);border:0;padding:10px 8px;min-height:44px;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ds-text-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}"
+    },
+    {
+      "name": "Icon button",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "Header theme or menu control; its accessible label describes the action.",
+      "html": "<button class=\"ds-icon-button\" aria-label=\"Switch to dark theme\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z\"/></svg></button>",
+      "css": ".ds-icon-button{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border,#dfe3e9);background:transparent;color:var(--ink,#18202b);border-radius:8px;cursor:pointer}.ds-icon-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}"
+    },
+    {
+      "name": "Catalog field",
+      "kind": "input",
+      "refersTo": "catalog-field",
+      "description": "Visible compact label with a native search field.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-search\">Search laptops</label><input id=\"ds-search\" type=\"search\" placeholder=\"Try Apple, Dell, or a model…\"></div>",
+      "css": ".ds-field{font-family:Manrope,Arial,sans-serif;max-width:360px;color:var(--ink,#18202b)}.ds-field label{display:block;font-size:12px;font-weight:650;margin-bottom:9px}.ds-field input{font-family:Manrope,Arial,sans-serif;width:100%;height:46px;background:var(--bg,#f7f8fa);color:var(--ink,#18202b);border:1px solid var(--border,#dfe3e9);border-radius:6px;font-size:12px;padding:0 12px;caret-color:var(--blue,#1458cc)}.ds-field input::placeholder{color:var(--muted,#596371)}.ds-field input:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}"
+    },
+    {
+      "name": "Main navigation",
+      "kind": "nav",
+      "description": "Muted links, ink current state, blue underline and outlined shortlist count. Mobile menu is documented in DESIGN.md.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a href=\"/laptops/\" aria-current=\"page\">Laptops</a><a href=\"/compare/\">Compare <span class=\"ds-count\">0</span></a><a href=\"/guides/\">Buying guides</a></nav>",
+      "css": ".ds-nav{font-family:Manrope,Arial,sans-serif;display:flex;align-items:center;gap:32px;font-size:14px;font-weight:600}.ds-nav>a{display:flex;align-items:center;gap:8px;min-height:44px;position:relative;color:var(--muted,#596371);text-decoration:none}.ds-nav>a:hover,.ds-nav>a[aria-current]{color:var(--ink,#18202b)}.ds-nav>a[aria-current]:after{content:\"\";position:absolute;height:2px;background:var(--blue,#1458cc);bottom:-18px;left:0;right:0}.ds-nav>a:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}.ds-count{font-size:12px;border:1px solid var(--border,#dfe3e9);border-radius:5px;padding:1px 5px;min-width:21px;text-align:center}"
+    },
+    {
+      "name": "Product card information",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "Actual card information pattern. Production cards add a device photograph in a light image well above this content.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-info\"><span class=\"ds-brand\">Apple</span><h3><a href=\"/laptops/\">Apple MacBook Pro 14</a></h3><div class=\"ds-price\"><strong>Demo price</strong><span>Currency unconfirmed</span></div><div class=\"ds-actions\"><a class=\"ds-detail\" href=\"/laptops/\">View laptop <svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15m-6-6 6 6-6 6\"/></svg></a><button class=\"ds-add\" aria-pressed=\"false\">+ Compare</button></div></div></article>",
+      "css": ".ds-card{font-family:Manrope,Arial,sans-serif;max-width:380px;border:1px solid var(--border,#dfe3e9);border-radius:var(--radius,12px);background:var(--surface,#fff);color:var(--ink,#18202b);overflow:hidden;transition:transform .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1)),border-color .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1))}.ds-card:hover{transform:translateY(-2px);border-color:var(--muted,#596371)}.ds-info{padding:24px}.ds-brand{font-size:12px;color:var(--muted,#596371);font-weight:650}.ds-info h3{font-size:20px;font-weight:650;line-height:1.4;letter-spacing:-.025em;margin:5px 0 0}.ds-info a{color:inherit;text-decoration:none}.ds-info a:hover{text-decoration:underline;text-underline-offset:5px}.ds-price{margin-top:19px;display:flex;flex-direction:column;gap:4px}.ds-price strong{font-size:20px;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.ds-price span{font-size:12px;color:var(--muted,#596371)}.ds-actions{border-top:1px solid var(--border,#dfe3e9);margin-top:20px;padding-top:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}.ds-detail{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:650;min-height:44px}.ds-detail svg{width:16px}.ds-add{font-family:Manrope,Arial,sans-serif;background:transparent;border:0;color:var(--muted,#596371);font-size:12px;min-height:44px;cursor:pointer}.ds-add:hover,.ds-add[aria-pressed=\"true\"]{color:var(--blue,#1458cc)}.ds-info a:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}.ds-add:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}@media(prefers-reduced-motion:reduce){.ds-card{transition:none}}"
+    },
+    {
+      "name": "Shortlist surface",
+      "kind": "custom",
+      "refersTo": "shortlist-bar",
+      "description": "Floating selection surface, shown with count and actions. Production adds up to three device thumbnails and labeled removal controls; this preview stays in normal flow.",
+      "html": "<aside class=\"ds-shortlist\" aria-label=\"Laptop shortlist\"><span class=\"ds-summary\">1 of 3 laptops</span><div class=\"ds-shortlist-actions\"><button class=\"ds-text-button\">Clear</button><a class=\"ds-button\" href=\"/compare/\">Compare 1 <svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h15m-6-6 6 6-6 6\"/></svg></a></div></aside>",
+      "css": ".ds-button{font-family:Manrope,Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:50px;background:var(--blue,#1458cc);color:#fff;border:1px solid transparent;border-radius:7px;padding:12px 22px;font-size:14px;font-weight:650;line-height:1.5;text-decoration:none;cursor:pointer;transition:background .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1)),transform .18s var(--ease,cubic-bezier(0.2,0.8,0.2,1))}.ds-button:hover{background:var(--blue-hover,#0d45a5);transform:translateY(-1px)}.ds-button:active{transform:translateY(1px) scale(.985)}.ds-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}:host-context([data-theme=\"dark\"]) .ds-button{color:#10213b}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-shortlist{font-family:Manrope,Arial,sans-serif;width:min(900px,calc(100% - 48px));padding:14px 18px;border:1px solid var(--border,#dfe3e9);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#18202b);box-shadow:0 12px 48px #10172026;display:flex;justify-content:space-between;align-items:center;gap:24px}.ds-summary{font-size:12px}.ds-shortlist-actions{display:flex;align-items:center;gap:12px}.ds-shortlist .ds-button{min-height:44px;font-size:12px;gap:10px;white-space:nowrap}.ds-text-button{font-family:Manrope,Arial,sans-serif;background:transparent;border:0;color:inherit;padding:10px 8px;min-height:44px;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ds-text-button:focus-visible{outline:3px solid var(--blue,#1458cc);outline-offset:5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Clear technology",
+    "overview": "Mavora uses the user-confirmed clear technology direction: off-white, deep ink, cobalt actions and pale blue device stages. Local Manrope type, fine borders and restrained corners give the English laptop guide one visual language across discovery, comparison and reading.\n\nThe built system is practical and precise. Real device imagery and useful controls carry the page; compact catalog panels and calm reading columns support decisions. A short hero entrance and the live shortlist supply motion without interrupting use.",
+    "keyCharacteristics": [
+      "Device-led imagery on pale stages.",
+      "Flat bordered surfaces with selective blue emphasis.",
+      "Compact controls and generous reading space.",
+      "Explicit demo information and visible unknowns."
+    ],
+    "rules": [
+      {
+        "name": "The Theme Role Rule",
+        "body": "Use semantic CSS variables for interface surfaces and text. Preserve the fixed light device stages and comparison invitation when applying dark mode. Primary button text switches to dark ink in dark mode; the frontmatter component recipes describe the default light theme.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** reuse semantic theme roles, local Manrope, fine borders and gently curved surfaces.",
+      "**Do** show the whole device on a light image stage and preserve useful labels at narrow widths.",
+      "**Do** retain visible keyboard focus, polite feedback and reduced-motion behavior.",
+      "**Do** keep demo price and missing-information disclosures beside the information they qualify."
+    ],
+    "donts": [
+      "**Don't** invent specifications, currency symbols, ratings, stock claims or purchase affordances.",
+      "**Don't** turn pale product stages dark when switching the interface theme.",
+      "**Don't** replace the comparison table's accessible overflow with clipped columns.",
+      "**Don't** add recurring motion or decorative card shadows to the flat interface vocabulary."
+    ]
+  }
+}

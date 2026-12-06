@@ -1,0 +1,1100 @@
+[
+  {
+    "id": 78,
+    "slug": "apple-macbook-pro-14",
+    "brand": "Apple",
+    "name": "MacBook Pro 14",
+    "sourceName": "Apple MacBook Pro 14 Inch Space Grey",
+    "description": "A 14-inch MacBook Pro with Apple's M1 Pro chip and a Liquid Retina XDR display. HDMI, an SDXC card slot and MagSafe charging make it useful for desk and creative setups.",
+    "priceAmount": 1999.99,
+    "currency": null,
+    "status": "demo",
+    "source": "https://dummyjson.com/products/78",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/78-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple MacBook Pro 14 Inch Space Grey, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp"
+      },
+      {
+        "src": "/images/laptops/78-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple MacBook Pro 14 Inch Space Grey, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/2.webp"
+      },
+      {
+        "src": "/images/laptops/78-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple MacBook Pro 14 Inch Space Grey, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/3.webp"
+      }
+    ],
+    "category": "laptops"
+  },
+  {
+    "id": 79,
+    "slug": "asus-zenbook-pro-duo",
+    "brand": "Asus",
+    "name": "Zenbook Pro Duo",
+    "sourceName": "Asus Zenbook Pro Dual Screen Laptop",
+    "description": "A dual-screen Windows laptop with a second touchscreen above the keyboard. The ScreenPad Plus gives creative apps, timelines and reference windows their own workspace alongside the main display.",
+    "priceAmount": 1799.99,
+    "currency": null,
+    "status": "demo",
+    "source": "https://dummyjson.com/products/79",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/79-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Asus Zenbook Pro Dual Screen Laptop, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/1.webp"
+      },
+      {
+        "src": "/images/laptops/79-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Asus Zenbook Pro Dual Screen Laptop, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/2.webp"
+      },
+      {
+        "src": "/images/laptops/79-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Asus Zenbook Pro Dual Screen Laptop, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/asus-zenbook-pro-dual-screen-laptop/3.webp"
+      }
+    ],
+    "category": "laptops"
+  },
+  {
+    "id": 80,
+    "slug": "huawei-matebook-x-pro",
+    "brand": "Huawei",
+    "name": "MateBook X Pro",
+    "sourceName": "Huawei Matebook X Pro",
+    "description": "A slim aluminum notebook with a high-resolution touchscreen and a tall 3:2 screen. The MateBook X Pro's display shape leaves extra room for documents, spreadsheets and web pages.",
+    "priceAmount": 1399.99,
+    "currency": null,
+    "status": "demo",
+    "source": "https://dummyjson.com/products/80",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/80-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Huawei Matebook X Pro, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/1.webp"
+      },
+      {
+        "src": "/images/laptops/80-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Huawei Matebook X Pro, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/2.webp"
+      },
+      {
+        "src": "/images/laptops/80-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Huawei Matebook X Pro, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/huawei-matebook-x-pro/3.webp"
+      }
+    ],
+    "category": "laptops"
+  },
+  {
+    "id": 81,
+    "slug": "lenovo-yoga-920",
+    "brand": "Lenovo",
+    "name": "Yoga 920",
+    "sourceName": "Lenovo Yoga 920",
+    "description": "A convertible laptop with a 13.9-inch touchscreen and Lenovo's distinctive watchband hinge. Fold the screen back for tablet use or stand it up for presentations and video calls.",
+    "priceAmount": 1099.99,
+    "currency": null,
+    "status": "demo",
+    "source": "https://dummyjson.com/products/81",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/81-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Lenovo Yoga 920, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/1.webp"
+      },
+      {
+        "src": "/images/laptops/81-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Lenovo Yoga 920, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/2.webp"
+      },
+      {
+        "src": "/images/laptops/81-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Lenovo Yoga 920, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/lenovo-yoga-920/3.webp"
+      }
+    ],
+    "category": "laptops"
+  },
+  {
+    "id": 82,
+    "slug": "dell-xps-13-9300",
+    "brand": "Dell",
+    "name": "XPS 13 9300",
+    "sourceName": "New DELL XPS 13 9300 Laptop",
+    "description": "A compact 13.4-inch notebook with a 16:10 InfinityEdge display and narrow bezels. Its aluminum body and carbon-fiber keyboard deck give the XPS 13 a distinctive everyday design.",
+    "priceAmount": 1499.99,
+    "currency": null,
+    "status": "demo",
+    "source": "https://dummyjson.com/products/82",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/82-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "New DELL XPS 13 9300 Laptop, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/1.webp"
+      },
+      {
+        "src": "/images/laptops/82-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "New DELL XPS 13 9300 Laptop, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/2.webp"
+      },
+      {
+        "src": "/images/laptops/82-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "New DELL XPS 13 9300 Laptop, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/laptops/new-dell-xps-13-9300-laptop/3.webp"
+      }
+    ],
+    "category": "laptops"
+  },
+  {
+    "id": 1001,
+    "brand": "Apple",
+    "name": "MacBook Air M1",
+    "description": "A fanless 13.3-inch MacBook with Apple's M1 chip, a Retina display and Touch ID. Its lightweight aluminum design keeps everyday writing, browsing and creative work portable.",
+    "priceAmount": 999.99,
+    "source": "https://www.apple.com/newsroom/2020/11/introducing-the-next-generation-of-mac/",
+    "category": "laptops",
+    "slug": "apple-macbook-air-m1",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1001-1.webp",
+        "width": 980,
+        "height": 646,
+        "alt": "Apple MacBook Air M1, view 1",
+        "source": "https://www.apple.com/newsroom/images/product/mac/standard/Apple_new-macbookair-gold-retina-display-screen_11102020_big.jpg.large.jpg",
+        "credit": "Apple Newsroom"
+      }
+    ]
+  },
+  {
+    "id": 1002,
+    "brand": "Apple",
+    "name": "MacBook Air M2",
+    "description": "The redesigned MacBook Air pairs an M2 chip with a 13.6-inch Liquid Retina display. A 1080p camera and MagSafe charging distinguish it from the earlier M1 model.",
+    "priceAmount": 1199.99,
+    "source": "https://www.apple.com/newsroom/2022/06/apple-unveils-all-new-macbook-air-supercharged-by-the-new-m2-chip/",
+    "category": "laptops",
+    "slug": "apple-macbook-air-m2",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1002-1.webp",
+        "width": 980,
+        "height": 653,
+        "alt": "Apple MacBook Air M2, view 1",
+        "source": "https://www.apple.com/newsroom/images/product/mac/standard/Apple-WWDC22-MacBook-Air-hero-220606_big.jpg.large.jpg",
+        "credit": "Apple Newsroom"
+      }
+    ]
+  },
+  {
+    "id": 1003,
+    "brand": "Asus",
+    "name": "Zenbook 14 OLED UX3402",
+    "description": "A 14-inch notebook built around a 2.8K OLED display and 12th-generation Intel Core processors. Its 16:10 screen gives documents and browser windows more vertical space.",
+    "priceAmount": 1299.99,
+    "source": "https://www.notebookcheck.net/Asus-Zenbook-14-UX3402ZA-i5-1240P.646598.0.html",
+    "category": "laptops",
+    "slug": "asus-zenbook-14-oled-ux3402",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1003-1.webp",
+        "width": 1000,
+        "height": 750,
+        "alt": "Asus Zenbook 14 OLED UX3402, view 1",
+        "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__1__01.jpg",
+        "credit": "Notebookcheck"
+      },
+      {
+        "src": "/images/laptops/1003-2.webp",
+        "width": 1000,
+        "height": 750,
+        "alt": "Asus Zenbook 14 OLED UX3402, view 2",
+        "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__2__01.jpg",
+        "credit": "Notebookcheck"
+      },
+      {
+        "src": "/images/laptops/1003-3.webp",
+        "width": 1000,
+        "height": 750,
+        "alt": "Asus Zenbook 14 OLED UX3402, view 3",
+        "source": "https://www.notebookcheck.net/uploads/tx_nbc2/AsusZenbook14UX3402__3__01.jpg",
+        "credit": "Notebookcheck"
+      }
+    ]
+  },
+  {
+    "id": 1004,
+    "brand": "Dell",
+    "name": "XPS 13 9310",
+    "description": "A compact 13.4-inch XPS with a 16:10 display and 11th-generation Intel Core processors. Thunderbolt 4 connections support compatible docks, displays and external storage.",
+    "priceAmount": 1599.99,
+    "source": "https://www.notebookcheck.net/Dell-XPS-13-9310-Core-i7-Laptop-Review-The-11th-Gen-Tiger-Lake-Difference.499291.0.html",
+    "category": "laptops",
+    "slug": "dell-xps-13-9310",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1004-1.webp",
+        "width": 805,
+        "height": 604,
+        "alt": "Dell XPS 13 9310, view 1",
+        "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Dell/XPS_13_9310_Core_i7_FHD/9310.png",
+        "credit": "Notebookcheck"
+      }
+    ]
+  },
+  {
+    "id": 1005,
+    "brand": "Dell",
+    "name": "XPS 15 9500",
+    "description": "The larger XPS offers a 15.6-inch, 16:10 display, a spacious touchpad and an SD card reader. Its aluminum chassis houses 10th-generation Intel Core hardware.",
+    "priceAmount": 1699.99,
+    "source": "https://www.notebookcheck.net/Dell-XPS-15-9500-Core-i5-Review-Now-Even-More-Like-a-MacBook-Pro.466868.0.html",
+    "category": "laptops",
+    "slug": "dell-xps-15-9500",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1005-1.webp",
+        "width": 610,
+        "height": 458,
+        "alt": "Dell XPS 15 9500, view 1",
+        "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Dell/XPS_15_9500_Core_i5/downloadxps15.png",
+        "credit": "Notebookcheck"
+      }
+    ]
+  },
+  {
+    "id": 1006,
+    "brand": "Lenovo",
+    "name": "ThinkPad X1 Carbon Gen 9",
+    "description": "A 14-inch business laptop with a 16:10 display, the ThinkPad TrackPoint and 11th-generation Intel Core processors. USB-A, HDMI and Thunderbolt 4 provide a practical mix of connections.",
+    "priceAmount": 1849.99,
+    "source": "https://www.notebookcheck.net/Lenovo-ThinkPad-X1-Carbon-Gen-9-Laptop-Review-Big-16-10-upgrade-with-Intel-Tiger-Lake.537905.0.html",
+    "category": "laptops",
+    "slug": "lenovo-thinkpad-x1-carbon-gen-9",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1006-1.webp",
+        "width": 1000,
+        "height": 750,
+        "alt": "Lenovo ThinkPad X1 Carbon Gen 9, view 1",
+        "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Lenovo/ThinkPad_X1_Carbon_G9-20XWCTO1WW/teaser.jpg",
+        "credit": "Notebookcheck"
+      }
+    ]
+  },
+  {
+    "id": 1007,
+    "brand": "Huawei",
+    "name": "MateBook 14 2020",
+    "description": "A 14-inch aluminum notebook with a 2K, 3:2 display for documents and web pages. The 2020 MateBook 14 family offers Intel Core and AMD Ryzen configurations with USB-C charging.",
+    "priceAmount": 1549.99,
+    "source": "https://www.notebookcheck.net/Huawei-MateBook-14-2020-laptop-review-3-2-clamshell-convinces-both-with-Intel-and-AMD-CPUs.508467.0.html",
+    "category": "laptops",
+    "slug": "huawei-matebook-14-2020",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "Illustrative catalog value",
+    "specs": {
+      "Processor": null,
+      "Graphics": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Weight": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/laptops/1007-1.webp",
+        "width": 1000,
+        "height": 750,
+        "alt": "Huawei MateBook 14 2020, view 1",
+        "source": "https://www.notebookcheck.net/fileadmin/Notebooks/Huawei/MateBook_14_2020_Intel/teaser1.jpg",
+        "credit": "Notebookcheck"
+      }
+    ]
+  },
+  {
+    "id": 122,
+    "brand": "Apple",
+    "name": "iPhone 6",
+    "description": "An earlier iPhone with a 4.7-inch Retina HD display, aluminum body and Touch ID Home button. Its A8 chip and 8-megapixel rear camera mark Apple's 2014 generation.",
+    "priceAmount": 299.99,
+    "source": "https://dummyjson.com/products/122",
+    "category": "mobile-phones",
+    "slug": "apple-iphone-6",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/122-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 6, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/122-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 6, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/122-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 6, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-6/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 123,
+    "brand": "Apple",
+    "name": "iPhone 13 Pro",
+    "description": "A 6.1-inch iPhone with an A15 Bionic chip and a ProMotion OLED display. Three rear cameras offer wide, ultra-wide and telephoto views, with macro photography support.",
+    "priceAmount": 1099.99,
+    "source": "https://dummyjson.com/products/123",
+    "category": "mobile-phones",
+    "slug": "apple-iphone-13-pro",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/123-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 13 Pro, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/123-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 13 Pro, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/123-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone 13 Pro, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-13-pro/3.webp",
+        "credit": "DummyJSON"
+      }
+    ],
+    "coverIndex": 2
+  },
+  {
+    "id": 124,
+    "brand": "Apple",
+    "name": "iPhone X",
+    "description": "The iPhone that introduced Face ID and an edge-to-edge 5.8-inch OLED display. Its glass-backed design includes wireless charging and dual 12-megapixel rear cameras.",
+    "priceAmount": 899.99,
+    "source": "https://dummyjson.com/products/124",
+    "category": "mobile-phones",
+    "slug": "apple-iphone-x",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/124-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone X, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/124-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone X, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/124-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Apple iPhone X, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/iphone-x/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 125,
+    "brand": "Oppo",
+    "name": "A57",
+    "description": "This earlier OPPO A57 design has rounded edges, a slim body and a single rear camera in the upper corner. OPPO reused the A57 name for later models, so check the release year and region when comparing specifications.",
+    "priceAmount": 249.99,
+    "source": "https://dummyjson.com/products/125",
+    "category": "mobile-phones",
+    "slug": "oppo-a57",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/125-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo A57, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/125-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo A57, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/125-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo A57, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-a57/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 126,
+    "brand": "Oppo",
+    "name": "F19 Pro Plus",
+    "description": "A 5G Android phone with a MediaTek Dimensity 800U processor and a Super AMOLED screen. Its 48-megapixel main camera and 50W charging distinguish the F19 Pro+.",
+    "priceAmount": 399.99,
+    "source": "https://dummyjson.com/products/126",
+    "category": "mobile-phones",
+    "slug": "oppo-f19-pro-plus",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/126-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo F19 Pro Plus, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/126-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo F19 Pro Plus, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/126-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo F19 Pro Plus, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-f19-pro-plus/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 127,
+    "brand": "Oppo",
+    "name": "K1",
+    "description": "A 6.4-inch AMOLED phone with a Snapdragon 660 processor and an in-display fingerprint reader. A 25-megapixel front camera sits in the small waterdrop notch.",
+    "priceAmount": 299.99,
+    "source": "https://dummyjson.com/products/127",
+    "category": "mobile-phones",
+    "slug": "oppo-k1",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/127-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo K1, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/127-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo K1, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/127-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo K1, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/3.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/127-4.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Oppo K1, view 4",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/oppo-k1/4.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 128,
+    "brand": "Realme",
+    "name": "C35",
+    "description": "A 6.6-inch Full HD Android phone with a Unisoc T616 processor. The C35 combines a 50-megapixel main camera, a 5,000mAh battery and a flat-edged body.",
+    "priceAmount": 149.99,
+    "source": "https://dummyjson.com/products/128",
+    "category": "mobile-phones",
+    "slug": "realme-c35",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/128-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme C35, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/128-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme C35, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/128-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme C35, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-c35/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 129,
+    "brand": "Realme",
+    "name": "X",
+    "description": "A 6.53-inch AMOLED smartphone with a motorized pop-up selfie camera. The notch-free display is paired with a Snapdragon 710 processor and a 48-megapixel main camera.",
+    "priceAmount": 299.99,
+    "source": "https://dummyjson.com/products/129",
+    "category": "mobile-phones",
+    "slug": "realme-x",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/129-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme X, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/129-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme X, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/129-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme X, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-x/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 130,
+    "brand": "Realme",
+    "name": "XT",
+    "description": "A 6.4-inch Super AMOLED phone with a Snapdragon 712 chip and an in-display fingerprint sensor. Its four-camera rear array is led by a 64-megapixel main camera.",
+    "priceAmount": 349.99,
+    "source": "https://dummyjson.com/products/130",
+    "category": "mobile-phones",
+    "slug": "realme-xt",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/130-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme XT, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/130-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme XT, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/130-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Realme XT, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/realme-xt/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 131,
+    "brand": "Samsung",
+    "name": "Galaxy S7",
+    "description": "A 5.1-inch Galaxy with a Super AMOLED display, a physical Home button and a 12-megapixel rear camera. It includes wireless charging and microSD storage expansion.",
+    "priceAmount": 299.99,
+    "source": "https://dummyjson.com/products/131",
+    "category": "mobile-phones",
+    "slug": "samsung-galaxy-s7",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/131-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S7, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/131-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S7, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/131-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S7, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s7/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 132,
+    "brand": "Samsung",
+    "name": "Galaxy S8",
+    "description": "A Galaxy phone with a curved 5.8-inch Infinity Display and a rear fingerprint reader. USB-C, wireless charging and a 3.5mm headphone socket are part of its design.",
+    "priceAmount": 499.99,
+    "source": "https://dummyjson.com/products/132",
+    "category": "mobile-phones",
+    "slug": "samsung-galaxy-s8",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/132-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S8, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/132-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S8, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/132-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S8, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s8/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  },
+  {
+    "id": 133,
+    "brand": "Samsung",
+    "name": "Galaxy S10",
+    "description": "A 6.1-inch Galaxy with a Dynamic AMOLED display and an ultrasonic in-display fingerprint reader. Wide, ultra-wide and telephoto rear cameras offer three different perspectives.",
+    "priceAmount": 699.99,
+    "source": "https://dummyjson.com/products/133",
+    "category": "mobile-phones",
+    "slug": "samsung-galaxy-s10",
+    "currency": null,
+    "status": "demo",
+    "retrievedAt": "2026-12-06",
+    "verifiedAt": null,
+    "priceSource": "DummyJSON demonstration record",
+    "specs": {
+      "Processor": null,
+      "Memory": null,
+      "Storage": null,
+      "Display": null,
+      "Rear camera": null,
+      "Battery": null,
+      "Operating system": null
+    },
+    "images": [
+      {
+        "src": "/images/mobile-phones/133-1.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S10, view 1",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/1.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/133-2.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S10, view 2",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/2.webp",
+        "credit": "DummyJSON"
+      },
+      {
+        "src": "/images/mobile-phones/133-3.webp",
+        "width": 1000,
+        "height": 1000,
+        "alt": "Samsung Galaxy S10, view 3",
+        "source": "https://cdn.dummyjson.com/product-images/smartphones/samsung-galaxy-s10/3.webp",
+        "credit": "DummyJSON"
+      }
+    ]
+  }
+]

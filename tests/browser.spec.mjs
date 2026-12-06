@@ -1,0 +1,282 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
+const laptops = products.filter(product => product.category === "laptops");
+const phones = products.filter(product => product.category === "mobile-phones");
+const payload = {
+  products: products.map((product) => ({
+    id: product.id,
+    title: product.name,
+    price: product.priceAmount,
+  })),
+};
+test.beforeEach(async ({ page }) => {
+  await page.route(
+    "https://dummyjson.com/products/category/laptops?limit=12",
+    (route) => route.fulfill({ json: payload }),
+  );
+  await page.route("https://dummyjson.com/products/category/smartphones?limit=0", route => route.fulfill({ json: { products: phones.map(product => ({ id: product.id, title: product.name, price: product.priceAmount })) } }));
+});
+
+test("catalog discovery, sorting, URL reload and history", async ({ page }) => {
+  await page.goto("/laptops/");
+  await expect(page.locator("[data-api-status]")).toContainText("updated");
+  await page.getByRole("searchbox").fill("  DELL  ");
+  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(["XPS 13 9300", "XPS 13 9310", "XPS 15 9500"]);
+  await page.reload();
+  await expect(page.getByRole("searchbox")).toHaveValue("  DELL  ");
+  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await page.getByRole("button", { name: "Reset filters" }).first().click();
+  await page.getByLabel("Demo price", { exact: true }).selectOption("1500");
+  await page.getByLabel("Sort by").selectOption("price-asc");
+  await expect(page.locator(".product-card:visible h3")).toHaveText([
+    "MacBook Air M1",
+    "Yoga 920",
+    "MacBook Air M2",
+    "Zenbook 14 OLED UX3402",
+    "MateBook X Pro",
+    "XPS 13 9300",
+  ]);
+  await page.getByLabel("Brand", { exact: true }).selectOption("Apple");
+  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+  await page.getByRole("searchbox").fill("missing model");
+  await expect(page.locator("#catalog-empty")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+});
+
+test("shortlist caps at three, persists, shares IDs and handles invalid URLs", async ({
+  page,
+}) => {
+  await page.goto("/laptops/");
+  await page.locator('[data-add="78"]').click();
+  await page.locator('[data-add="79"]').click();
+  await page.locator('[data-add="80"]').click();
+  await page.locator('[data-add="81"]').click();
+  await expect(page.locator(".toast")).toContainText("holds 3");
+  await expect(page.locator(".shortlist-item")).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator(".shortlist-item")).toHaveCount(3);
+  await page.locator("[data-compare-link]").click();
+  await expect(page).toHaveURL(/ids=78,79,80/);
+  await expect(page.locator(".comparison-table thead h2")).toHaveCount(3);
+  await page.getByLabel("Show differences only").check();
+  await expect(page.locator(".comparison-table tbody")).not.toContainText(
+    "Not provided",
+  );
+  await page.locator('.comparison-table [data-remove="79"]').click();
+  await expect(page).toHaveURL(/ids=78,80/);
+  await page.goBack();
+  await expect(page.locator(".comparison-table thead h2")).toHaveCount(3);
+  await page.goto("/compare/?ids=78,78,invalid,82,81,80");
+  await expect(page.locator(".comparison-table thead h2")).toHaveText([
+    "MacBook Pro 14",
+    "XPS 13 9300",
+    "Yoga 920",
+  ]);
+  await page.goto("/compare/?ids=invalid");
+  await expect(
+    page.getByRole("heading", { name: "Your shortlist starts with a device." }),
+  ).toBeVisible();
+});
+
+test("failed API retains useful content and retry refreshes demo prices", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route(
+    "https://dummyjson.com/products/category/laptops?limit=12",
+    (route) =>
+      ++requests === 1
+        ? route.fulfill({ status: 503 })
+        : route.fulfill({
+            json: { products: [{ id: 78, title: "Laptop", price: 2100 }] },
+          }),
+  );
+  await page.goto("/laptops/");
+  await expect(page.locator("[data-api-status]")).toContainText(
+    "Update unavailable",
+  );
+  await expect(page.locator(".product-card:visible")).toHaveCount(12);
+  await page.getByRole("button", { name: "Retry update" }).click();
+  await expect(page.locator('[data-price-id="78"]')).toHaveText("2,100.00");
+  await expect(page.locator("[data-api-status]")).toContainText("updated");
+});
+
+test("theme, mobile menu, keyboard and product gallery", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator("#mobile-menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#mobile-menu")).toBeHidden();
+  await page.goto("/laptops/apple-macbook-pro-14/");
+  await page.getByRole("button", { name: "View 2 of MacBook Pro 14" }).click();
+  await expect(page.locator(".detail-image")).toHaveAttribute(
+    "src",
+    "/images/laptops/78-2.webp",
+  );
+  const response = await page.goto("/does-not-exist/");
+  expect(response.status()).toBe(404);
+});
+
+test("server-rendered products survive disabled JavaScript and unavailable storage", async ({
+  browser,
+  page,
+}) => {
+  const noJS = await browser.newContext({ javaScriptEnabled: false });
+  const staticPage = await noJS.newPage();
+  await staticPage.goto("http://127.0.0.1:8765/laptops/");
+  await expect(staticPage.locator(".product-card")).toHaveCount(12);
+  await staticPage
+    .getByRole("link", { name: "MacBook Pro 14", exact: true })
+    .click();
+  await expect(
+    staticPage.getByRole("heading", { name: "MacBook Pro 14", exact: true }),
+  ).toBeVisible();
+  await staticPage.goto("http://127.0.0.1:8765/mobile-phones/");
+  await expect(staticPage.locator(".product-card")).toHaveCount(12);
+  await expect(staticPage.locator(".product-description")).toHaveCount(12);
+  await noJS.close();
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Storage unavailable");
+      },
+    }),
+  );
+  await page.goto("/laptops/");
+  await page.locator('[data-add="78"]').click();
+  await expect(page.locator(".shortlist-item")).toHaveCount(1);
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("mobile phones have independent filters, model details and a shared device comparison", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".product-card")).toHaveCount(12);
+  await page.getByRole("link", { name: "Browse mobile phones" }).click();
+  await expect(page).toHaveURL(/\/mobile-phones\/$/);
+  await expect(page.locator(".product-card:visible")).toHaveCount(12);
+  await expect(page.locator("#catalog-status")).toHaveText("12 of 12 phones");
+  await expect(page.locator(".product-description")).toHaveCount(12);
+  await expect(page.locator("#brand-filter option")).toHaveCount(5);
+  await page.getByLabel("Brand", { exact: true }).selectOption("Samsung");
+  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await page.getByLabel("Demo price", { exact: true }).selectOption("500");
+  await page.getByLabel("Sort by").selectOption("price-desc");
+  await expect(page.locator(".product-card:visible h3")).toHaveText(["Galaxy S8", "Galaxy S7"]);
+  await page.reload();
+  await expect(page.getByLabel("Brand", { exact: true })).toHaveValue("Samsung");
+  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+  await page.getByRole("searchbox").fill("missing");
+  await expect(page.getByRole("heading", { name: "No phones found." })).toBeVisible();
+  await page.locator("[data-reset]").click();
+  await page.locator('[data-add="123"]').click();
+  await page.getByRole("link", { name: "iPhone 13 Pro", exact: true }).click();
+  await expect(page).toHaveURL(/\/mobile-phones\/apple-iphone-13-pro\/$/);
+  await expect(page.locator(".breadcrumbs")).toContainText("Mobile phones");
+  await page.getByRole("button", { name: "View 2 of iPhone 13 Pro" }).click();
+  await expect(page.locator(".detail-image")).toHaveAttribute("src", "/images/mobile-phones/123-2.webp");
+  await page.goto("/laptops/");
+  await expect(page.locator("#brand-filter option")).toHaveCount(6);
+  await page.locator('[data-add="78"]').click();
+  await page.locator("[data-compare-link]").click();
+  await expect(page.locator(".comparison-table thead h2")).toHaveText(["iPhone 13 Pro", "MacBook Pro 14"]);
+  await page.getByRole("link", { name: "iPhone 13 Pro", exact: true }).click();
+  await expect(page).toHaveURL(/\/mobile-phones\/apple-iphone-13-pro\/$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator("#mobile-menu").getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("all public pages, responsive widths, image loading and accessibility", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240000);
+  const routes = [
+    "/",
+    "/laptops/",
+    "/mobile-phones/",
+    ...products.map((product) => `/${product.category}/${product.slug}/`),
+    "/compare/?ids=78,123",
+    "/compare/?ids=78,82",
+    "/guides/",
+    "/guides/choose-a-laptop/",
+    "/guides/understand-laptop-specs/",
+    "/guides/compare-laptops/",
+    "/about/",
+    "/contact/",
+    "/privacy/",
+    "/19-%20DynamicPage.html",
+  ];
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const failures = [];
+  const links = new Set();
+  for (const route of routes) {
+    await page.goto(route);
+    await page.locator("main").waitFor();
+    await page.evaluate(async () => {
+      document
+        .querySelectorAll("img")
+        .forEach((image) => (image.loading = "eager"));
+      await Promise.all(
+        [...document.images].map((image) => image.decode().catch(() => {})),
+      );
+    });
+    expect(await page.locator("h1").count(), route).toBe(1);
+    expect(await page.locator('a[href="#"]').count(), route).toBe(0);
+    expect(
+      await page.evaluate(() =>
+        [...document.images]
+          .filter((image) => !image.complete || !image.naturalWidth)
+          .map((image) => image.src),
+      ),
+      route,
+    ).toEqual([]);
+    (
+      await page
+        .locator('a[href^="/"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")))
+    ).forEach((link) => links.add(link));
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+        `${route} at ${width}`,
+      ).toBe(false);
+    }
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    if (results.violations.length)
+      failures.push({
+        route,
+        violations: results.violations.map((item) => ({
+          id: item.id,
+          nodes: item.nodes.map((node) => ({
+            target: node.target,
+            summary: node.failureSummary,
+          })),
+        })),
+      });
+  }
+  for (const link of links)
+    expect((await request.get(link)).status(), link).toBe(200);
+  expect(errors).toEqual([]);
+  expect(failures).toEqual([]);
+});

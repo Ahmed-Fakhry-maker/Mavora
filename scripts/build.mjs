@@ -1,0 +1,106 @@
+import { readFile, writeFile, mkdir, cp, rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { validateProducts } from "./validate-data.mjs";
+import { layout } from "../src/templates/components.mjs";
+import {
+  home,
+  catalog,
+  productPage,
+  comparePage,
+  guides,
+  guideHub,
+  guidePage,
+  infoPage,
+} from "../src/templates/pages.mjs";
+
+const products = validateProducts(
+  JSON.parse(await readFile("src/data/products.json", "utf8")),
+);
+const references = JSON.parse(await readFile("src/data/model-references.json", "utf8"));
+for (const product of products) product.modelSource = references[product.id] || product.source;
+const laptops = products.filter(product => product.category === "laptops");
+const phones = products.filter(product => product.category === "mobile-phones");
+const out = resolve("dist");
+// Fixed generated directory, never derived from content or user input.
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+await cp("public", out, { recursive: true });
+await cp("src/styles", `${out}/styles`, { recursive: true });
+await cp("src/scripts", `${out}/scripts`, { recursive: true });
+await mkdir(`${out}/data`, { recursive: true });
+await writeFile(`${out}/data/products.json`, JSON.stringify(products));
+async function page(route, options) {
+  const target = route.endsWith(".html")
+    ? `${out}/${route}`
+    : `${out}/${route}/index.html`;
+  await mkdir(resolve(target, ".."), { recursive: true });
+  await writeFile(target, layout(options));
+}
+await page("", {
+  title: "Find the laptop for your everyday",
+  description:
+    "Browse the Mavora laptop collection, compare up to three devices and read practical buying guides.",
+  content: home(laptops),
+  pageClass: "home-page",
+});
+await page("laptops", {
+  title: "Browse laptops",
+  description:
+    "Search and filter the Mavora demonstration laptop collection. Build a shortlist of up to three laptops.",
+  content: catalog(laptops),
+  active: "laptops",
+});
+await page("mobile-phones", {
+  title: "Browse mobile phones",
+  description: "Browse 12 real mobile phone models with distinct images, model descriptions and demonstration prices. Filter by brand and compare your shortlist.",
+  content: catalog(phones, "mobile-phones"),
+  active: "mobile-phones",
+  image: phones[0].images[0].src,
+});
+for (const product of products)
+  await page(`${product.category}/${product.slug}`, {
+    title: `${product.brand} ${product.name}`,
+    description: `Take a closer look at the ${product.brand} ${product.name}. Read the available demonstration information and add it to a comparison.`,
+    content: productPage(product),
+    active: product.category,
+    image: product.images[product.coverIndex || 0].src,
+  });
+await page("compare", {
+  title: "Compare devices",
+  description:
+    "Keep up to three laptops or mobile phones side by side in your Mavora shortlist. Compare available product information.",
+  content: comparePage,
+  active: "compare",
+});
+await page("guides", {
+  title: "Laptop buying guides",
+  description:
+    "Practical guides to choosing a laptop, understanding specifications and building a useful shortlist.",
+  content: guideHub,
+  active: "guides",
+});
+for (const guide of guides)
+  await page(`guides/${guide.slug}`, {
+    title: guide.title,
+    description: guide.intro,
+    content: guidePage(guide),
+    active: "guides",
+  });
+for (const type of ["about", "contact", "privacy"])
+  await page(type, infoPage(type));
+await page("404.html", {
+  title: "Page not found",
+  description:
+    "This page could not be found. Return to the Mavora laptop collection.",
+  content:
+    '<section class="wrap empty-state"><h1>This page took a different path.</h1><p>Find your way back to the laptop collection.</p><a class="button" href="/laptops/">Browse laptops →</a></section>',
+});
+await page("19- DynamicPage.html", {
+  title: "Browse laptops",
+  description: "The original laptop catalog, rebranded as Mavora.",
+  content: catalog(laptops),
+  active: "laptops",
+});
+console.log(
+  `Built Mavora: ${laptops.length} laptops, ${phones.length} mobile phones, ${guides.length} guides, catalogs, comparison and support pages.`,
+);

@@ -1,0 +1,7 @@
+# Mavora
+
+An English-language laptop and mobile phone discovery and buying-guide prototype. The user confirmed Mavora and the rebranding report's clear technology direction on 6 December 2026, then requested 12 products, multiple models per brand, real descriptions and a mobile phones page.
+
+The site helps visitors browse 12 real laptop models and 12 real mobile phone models, read model-specific descriptions on cards and detail pages, and compare a shortlist of up to three devices across collections. It is not a retailer. Original records and phone images originate in DummyJSON; additional laptop references and imagery come from Apple Newsroom and Notebookcheck. Each image retains its origin in the catalog and image provenance file. Prices have no confirmed currency and must be identified as demo values; the seven added laptop prices are illustrative catalog values. Descriptions identify model families, not verified purchasable configurations. Missing exact specifications remain unknown. No ratings, sales claims, merchant inventory or purchase flow may be implied.
+
+Use semantic generated HTML, CSS tokens, shared templates and native JavaScript modules. Keep content useful without JavaScript. Store only theme and shortlist preferences, with graceful failure. No analytics or visitor submissions are configured. Publishing a real catalog requires verified product data, authorized imagery, currency, a domain and a contact destination.

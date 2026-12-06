@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { once } from "node:events";
+
+async function occupy(t, port = 0) {
+  const server = createServer();
+  server.listen(port, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return server.address().port;
+}
+
+function launch(t, port) {
+  const env = { ...process.env };
+  delete env.PORT;
+  if (port !== undefined) env.PORT = String(port);
+  const child = spawn(process.execPath, ["scripts/serve.mjs"], {
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (data) => (output += data));
+  child.stderr.on("data", (data) => (output += data));
+  const exited = once(child, "exit");
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await exited;
+  });
+  return {
+    exited,
+    output: () => output,
+    async url() {
+      for await (const chunk of child.stdout) {
+        const match = output.match(/Mavora is running at (http:\/\/[^\s]+)/);
+        if (match) return match[1];
+      }
+      throw new Error(`Server exited before listening: ${output}`);
+    },
+  };
+}
+
+test(
+  "dev server serves the site on a fallback port when 8765 is occupied",
+  { timeout: 15000 },
+  async (t) => {
+    try {
+      await occupy(t, 8765);
+    } catch (error) {
+      // A pre-existing listener also supplies the conflict being tested.
+      if (error.code !== "EADDRINUSE") throw error;
+    }
+    const server = launch(t);
+    const url = await server.url();
+    const port = Number(new URL(url).port);
+    assert.ok(port > 8765 && port <= 8785);
+    assert.match(server.output(), /Port 8765 is in use; trying 8766/);
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /Mavora/);
+  },
+);
+
+test(
+  "an occupied explicit PORT exits with an actionable error",
+  { timeout: 15000 },
+  async (t) => {
+    const port = await occupy(t);
+    const server = launch(t, port);
+    const [code] = await server.exited;
+    assert.equal(code, 1);
+    assert.match(server.output(), new RegExp(`port ${port} is in use`));
+    assert.match(server.output(), /Set PORT to an available port/);
+    assert.doesNotMatch(server.output(), /Unhandled|Mavora is running/);
+  },
+);
+
+test(
+  "an invalid PORT exits with a clear validation error",
+  { timeout: 15000 },
+  async (t) => {
+    const server = launch(t, "invalid");
+    const [code] = await server.exited;
+    assert.equal(code, 1);
+    assert.match(
+      server.output(),
+      /PORT must be an integer between 1 and 65535/,
+    );
+  },
+);
