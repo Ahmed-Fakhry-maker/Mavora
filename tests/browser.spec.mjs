@@ -24,7 +24,7 @@ test("category tabs show all 12 product cards on desktop and mobile", async ({ p
       await expect(page.locator(".product-card").last()).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     }
-    await expect(page.getByRole("navigation", { name: "Browse pages" }).getByRole("link", { name: "Live laptop specs", exact: true })).toHaveAttribute("href", "/laptops/");
+    await expect(page.getByRole("navigation", { name: "Browse pages" }).getByRole("link")).toHaveText(["Laptop collection", "All phones", "Compare devices", "Buying guides"]);
     await page.screenshot({ path: `test-results/browse-12-laptops-${width}.png`, fullPage: true });
   }
 });
@@ -34,8 +34,7 @@ test("Browse groups related pages by device category and keeps phone comparison 
   const categories = page.getByRole("navigation", { name: "Browse categories" });
   const sections = page.getByRole("navigation", { name: "Browse pages" });
   await expect(categories.getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(sections.getByRole("link")).toHaveText(["Laptop collection", "Live laptop specs", "All phones", "Specifications", "Compare devices", "Buying guides"]);
-  await expect(sections.getByRole("link", { name: "Specifications", exact: true })).toHaveAttribute("href", "/devices/");
+  await expect(sections.getByRole("link")).toHaveText(["Laptop collection", "All phones", "Compare devices", "Buying guides"]);
   await expect(page.locator(".product-card")).toHaveCount(12);
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("Samsung");
   await expect(page.locator(".product-card:visible")).toHaveCount(3);
@@ -224,7 +223,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://dummyjson.com/products/category/smartphones?limit=0", route => route.fulfill({ json: { products: phones.map(product => ({ id: product.id, title: product.name, price: product.priceAmount })) } }));
 });
 
-test("shared navigation and instant prefix search work across the site", async ({ page, browser }) => {
+test("shared navigation isolates page content and Browse keeps instant prefix search", async ({ page, browser }) => {
   let navigation;
   const primaryLinks = [["Browse", "/browse/"], ["About Mavora", "/about/"], ["Help & contact", "/contact/"]];
   for (const route of ["/", "/about/", "/privacy/", "/contact/", "/guides/", "/sample-laptops/", "/mobile-phones/", "/devices/", "/404.html"]) {
@@ -240,11 +239,31 @@ test("shared navigation and instant prefix search work across the site", async (
         }
       }
     }
-    const links = await page.getByRole("navigation", { name: "Browse pages" }).locator("a").evaluateAll(nodes => nodes.map(node => [node.textContent, node.getAttribute("href")]));
-    if (navigation) expect(links).toEqual(navigation);
-    navigation = links;
-    await expect(page.getByRole("searchbox", { name: "Search all devices", exact: true })).toBeVisible();
+    const inBrowse = ["/guides/", "/sample-laptops/", "/mobile-phones/", "/devices/"].includes(route);
+    await expect(page.locator(".browse-navigation")).toHaveCount(inBrowse ? 1 : 0);
+    await expect(page.getByRole("searchbox", { name: "Search all devices", exact: true })).toHaveCount(inBrowse ? 1 : 0);
+    if (inBrowse) {
+      const links = await page.getByRole("navigation", { name: "Browse pages" }).locator("a").evaluateAll(nodes => nodes.map(node => [node.textContent, node.getAttribute("href")]));
+      if (navigation) expect(links).toEqual(navigation);
+      navigation = links;
+    }
   }
+  await page.goto("/browse/");
+  const primary = page.getByRole("navigation", { name: "Main", exact: true });
+  for (const [name, heading] of [["About Mavora", "A little clarity for your next device."], ["Help & contact", "A useful place to start."]]) {
+    await primary.getByRole("link", { name, exact: true }).click();
+    await expect(primary.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.locator(".browse-navigation")).toHaveCount(0);
+    await expect(page.locator(".product-card")).toHaveCount(0);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: `test-results/${name === "About Mavora" ? "about" : "contact"}-${width}.png` });
+    }
+  }
+  await primary.getByRole("link", { name: "Browse", exact: true }).click();
+  await expect(page.locator(".browse-navigation")).toHaveCount(1);
+  await expect(page.locator(".product-card:visible")).toHaveCount(12);
   const input = page.getByRole("searchbox", { name: "Search all devices", exact: true });
   const results = page.getByRole("region", { name: "Matching devices" });
   for (const width of [1440, 390]) {
@@ -287,6 +306,8 @@ test("shared navigation and instant prefix search work across the site", async (
     for (const link of await primary.getByRole("link").all()) await expect(link).toBeInViewport();
     await primary.getByRole("link", { name: "Help & contact", exact: true }).click();
     await expect(primary.getByRole("link", { name: "Help & contact", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(fallback.locator(".browse-navigation")).toHaveCount(0);
+    await primary.getByRole("link", { name: "Browse", exact: true }).click();
     await fallback.getByLabel("Search all devices", { exact: true }).fill("Apple");
     await fallback.getByRole("search", { name: "All devices", exact: true }).getByRole("button", { name: "Search", exact: true }).click();
     await expect(fallback.locator(".product-card:visible")).toHaveCount(6);

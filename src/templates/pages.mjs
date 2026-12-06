@@ -1,5 +1,6 @@
 import { card, picture, icon, amount, escapeHTML } from "./components.mjs";
-import { selectProducts } from "../scripts/search.js";
+import { paginateProducts, catalogStatus } from "../scripts/search.js";
+import { paginationLinks } from "../scripts/pagination.js";
 
 export const guides = [
   {
@@ -104,9 +105,10 @@ export function catalog(products, category = "laptops", catalogRoute = `/${categ
   const noun = all ? "devices" : phones ? "phones" : "laptops";
   const heading = all ? "Search laptops and phones." : phones ? "Mobile phones, with a little clarity." : "Laptops, with a little clarity.";
   const budgets = phones ? [300, 500, 1000] : [1000, 1500, 1800];
-  const matches = selectProducts(products, state || {});
-  const ids = new Set(matches.map(product => product.id));
-  const renderedCards = [...matches, ...products.filter(product => !ids.has(product.id))]
+  const result = paginateProducts(products, state || {});
+  const { matches, items } = result;
+  const ids = new Set(items.map(product => product.id));
+  const renderedCards = [...items, ...products.filter(product => !ids.has(product.id))]
     .map(product => ids.has(product.id) ? card(product) : card(product).replace('<article ', '<article hidden ')).join("");
   const selected = (key, value) => state?.[key] === String(value) ? " selected" : "";
   return `<section class="catalog-page wrap"><div class="page-heading"><div><h1>${heading}</h1><p>${phones ? "Compare familiar models, camera features and everyday designs." : "Find a familiar brand. Take a closer look. Build your shortlist."}</p></div><span class="collection-count">${products.length} ${noun} in the collection</span></div>
@@ -116,9 +118,10 @@ export function catalog(products, category = "laptops", catalogRoute = `/${categ
       .join(
         "",
       )}</select></div><div class="select-field"><label for="budget-filter">Demo price</label><select id="budget-filter" name="budget"><option value="">Any demo price</option>${budgets.map(value => `<option value="${value}"${selected("budget", value)}>Up to ${value.toLocaleString("en")}</option>`).join("")}</select></div><div class="select-field"><label for="sort-order">Sort by</label><select id="sort-order" name="sort"><option value="">Collection order</option>${[["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["name", "Name: A–Z"]].map(([value, label]) => `<option value="${value}"${selected("sort", value)}>${label}</option>`).join("")}</select></div><noscript>${all ? '<button class="button" type="submit">Apply filters</button><a class="text-link" href="/search/">Reset filters</a>' : `<p>All ${noun} are shown below. Enable JavaScript to search, filter or compare.</p>`}</noscript></form>
-    <div class="results-bar"><p id="catalog-status" role="status" aria-live="polite">${matches.length} of ${products.length} ${noun}</p><button class="text-button reset-filters" hidden>Reset filters ${icon("close")}</button></div>
+    <div class="results-bar"><p id="catalog-status" role="status" aria-live="polite" tabindex="-1">${catalogStatus(result, noun)}</p><button class="text-button reset-filters" hidden>Reset filters ${icon("close")}</button></div>
     <div class="product-grid" id="laptop-list"${matches.length ? "" : " hidden"}>${renderedCards}</div><div class="empty-state" id="catalog-empty"${matches.length ? " hidden" : ""}>${icon("search")}<h2>No ${noun} found.</h2><p>Try a different name, or reset your filters to see the full collection.</p><button class="button" data-reset hidden>Reset filters ${icon("arrow")}</button><noscript><a class="button" href="${catalogRoute}">Reset filters</a></noscript></div>
-    <div class="catalog-note"><p>About this collection</p><span>Real model names and model-specific descriptions, with demonstration prices rather than live offers. Prices have no confirmed currency. Some models are from earlier generations; check exact configurations and software support before buying.</span><div class="api-status"><span data-api-status>Saved collection available offline.</span><button class="text-button" data-refresh hidden>Retry update</button></div></div></section>`;
+    <nav class="catalog-pagination" aria-label="${noun === "devices" ? "Device" : phones ? "Phone" : "Laptop"} pages"${result.totalPages <= 1 ? " hidden" : ""}>${paginationLinks(result, state || {}, catalogRoute)}</nav>
+    <div class="catalog-note"><p>About this collection</p><span>Real model names and model-specific descriptions, with demonstration prices rather than live offers. Prices have no confirmed currency. Some models are from earlier generations; check exact configurations and software support before buying. Cards marked “Illustrative image” use a reference photo rather than an exact model photo.</span><div class="api-status"><span data-api-status>Saved collection available offline.</span><button class="text-button" data-refresh hidden>Retry update</button></div></div></section>`;
 }
 
 export function productPage(product) {

@@ -44,13 +44,30 @@ export function validSelection(ids, products) {
 export function readState(search) {
   const params = new URLSearchParams(search);
   return Object.fromEntries(
-    ["q", "brand", "budget", "sort"].map((key) => [key, params.get(key) || ""]),
+    ["q", "brand", "budget", "sort", "page"].map((key) => [key, params.get(key) || ""]),
   );
 }
 
 export function stateURL(state, pathname) {
   const params = new URLSearchParams();
-  for (const key of ["q", "brand", "budget", "sort"])
+  for (const key of ["q", "brand", "budget", "sort", "page"])
     if (state[key]) params.set(key, state[key]);
   return pathname + (params.size ? `?${params}` : "");
+}
+
+export const PAGE_SIZE = 12;
+
+export function paginateProducts(products, state = {}) {
+  const matches = selectProducts(products, state);
+  const totalPages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const requested = /^\d+$/.test(String(state.page)) ? Number(state.page) : 1;
+  const page = Math.min(totalPages, Math.max(1, requested));
+  const start = (page - 1) * PAGE_SIZE;
+  return { matches, page, totalPages, start, items: matches.slice(start, start + PAGE_SIZE) };
+}
+
+export function catalogStatus(result, noun) {
+  return result.matches.length
+    ? `Showing ${result.start + 1}–${result.start + result.items.length} of ${result.matches.length} ${noun}`
+    : `0 ${noun} found`;
 }

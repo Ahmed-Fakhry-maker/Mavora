@@ -3,7 +3,10 @@ import {
   validSelection,
   readState,
   stateURL,
+  paginateProducts,
+  catalogStatus,
 } from "./search.js";
+import { paginationLinks } from "./pagination.js";
 import { fetchUpdates, PRODUCTS_API_URL, PHONES_API_URL } from "./api.js";
 import { initializeLaptopTabs } from "./laptop-tabs.js";
 import { initializeSiteSearch } from "./site-search.js";
@@ -270,23 +273,28 @@ async function initializeCatalog() {
   }
   function renderCatalog() {
     if (!form) return;
-    const matches = selectProducts(catalogProducts, state);
-    const ids = new Set(matches.map((product) => String(product.id)));
+    const result = paginateProducts(catalogProducts, state);
+    const { matches, items } = result;
+    state.page = result.page > 1 ? String(result.page) : "";
+    const ids = new Set(items.map((product) => String(product.id)));
     const grid = $("#laptop-list");
     const cards = [...grid.children];
     cards.forEach((card) => {
       card.hidden = !ids.has(card.dataset.productId);
     });
-    matches.forEach((product) => {
+    items.forEach((product) => {
       grid.append(
         cards.find((card) => card.dataset.productId === String(product.id)),
       );
     });
     $("#catalog-status").textContent =
-      `${matches.length} of ${catalogProducts.length} ${form.dataset.noun}`;
+      catalogStatus(result, form.dataset.noun);
+    const pagination = $(".catalog-pagination");
+    pagination.innerHTML = paginationLinks(result, state, location.pathname);
+    pagination.hidden = result.totalPages <= 1;
     $("#catalog-empty").hidden = matches.length > 0;
     grid.hidden = matches.length === 0;
-    $(".reset-filters").hidden = !Object.values(state).some(Boolean);
+    $(".reset-filters").hidden = !["q", "brand", "budget", "sort"].some(key => state[key]);
   }
   if (form) {
     $$("[data-reset]").forEach(button => { button.hidden = false; });
@@ -305,6 +313,17 @@ async function initializeCatalog() {
     });
     $("#keyboard").addEventListener("input", setFilters);
     form.addEventListener("change", setFilters);
+    $(".catalog-pagination").addEventListener("click", event => {
+      const link = event.target.closest("[data-catalog-page]");
+      if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      state.page = link.dataset.catalogPage;
+      history.pushState(null, "", stateURL(state, location.pathname));
+      renderCatalog();
+      const status = $("#catalog-status");
+      status.focus({ preventScroll: true });
+      status.scrollIntoView({ block: "start" });
+    });
     $$(".reset-filters,[data-reset]").forEach((button) =>
       button.addEventListener("click", () => {
         state = { q: "", brand: "", budget: "", sort: "" };
