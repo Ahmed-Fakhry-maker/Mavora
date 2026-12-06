@@ -1,9 +1,65 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { createDevicePageHandler } from "../scripts/live-devices.mjs";
+import { TechSpecsError } from "../scripts/techspecs.mjs";
 const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 const laptops = products.filter(product => product.category === "laptops");
 const phones = products.filter(product => product.category === "mobile-phones");
+
+test("live device form, specifications, quota recovery and responsive themes", async ({ page, baseURL }) => {
+  const id = "111111111111111111111111";
+  // Deliberately synthetic data; browser regressions never spend provider quota.
+  const handler = createDevicePageHandler({
+    search: async ({ query, category, page }) => {
+      if (query === "quota") throw new TechSpecsError("private upstream message", 429);
+      return { status: "success", page, total_pages: 1, total_results: query === "missing" ? 0 : 1,
+        data: query === "missing" ? [] : [{ Product: { id, Model: "Synthetic Test Device", Brand: "Test Brand", Category: category, Version: "TEST-1" } }] };
+    },
+    details: async () => ({ status: "success", data: { _id: id,
+      Product: { Model: "Synthetic Test Device", Brand: "Test Brand", Category: "Laptops", Version: "TEST-1" },
+      Inside: { RAM: { Capacity: "16 GB" } } } }),
+  });
+  const server = createServer(async (request, response) => {
+    if (await handler(request, response)) return;
+    const asset = await fetch(new URL(request.url, baseURL));
+    response.writeHead(asset.status, { "Content-Type": asset.headers.get("content-type") || "text/plain" });
+    response.end(Buffer.from(await asset.arrayBuffer()));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    await page.goto(`${origin}/devices/`);
+    await page.getByLabel("Device name").fill("Synthetic Test Device");
+    await page.getByLabel("Device type").selectOption("Smartphones");
+    await page.getByRole("button", { name: "Search devices" }).click();
+    await expect(page.locator(".device-results")).toContainText("TEST-1");
+    await expect(page.getByLabel("Device type")).toHaveValue("Smartphones");
+    await page.getByRole("link", { name: "View specifications" }).click();
+    await expect(page.locator(".device-spec-groups")).toContainText("16 GB");
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const width of [1440, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      }
+      expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+    }
+    await page.goto(`${origin}/devices/?q=quota`);
+    await expect(page.getByRole("alert")).toContainText("request limit");
+    await expect(page.getByLabel("Device name")).toHaveValue("quota");
+    await page.getByLabel("Device name").fill("missing");
+    await page.getByRole("button", { name: "Search devices" }).click();
+    await expect(page.getByRole("heading", { name: "No matching devices." })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("private upstream message");
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
 const payload = {
   products: products.map((product) => ({
     id: product.id,

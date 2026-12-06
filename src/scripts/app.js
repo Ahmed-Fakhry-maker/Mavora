@@ -130,6 +130,19 @@ $$(".gallery-thumbs").forEach((gallery) => {
 });
 
 async function initializeCatalog() {
+  if (document.querySelector("[data-live-devices]")) {
+    const form = document.querySelector(".device-search-form");
+    const button = form?.querySelector('button[type="submit"]');
+    const reset = () => { if (button && !button.dataset.static) { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Search devices"; } };
+    if (button?.disabled) button.dataset.static = "true";
+    form?.addEventListener("submit", () => {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "Searching devices…";
+    });
+    window.addEventListener("pageshow", reset);
+    return;
+  }
   let products;
   try {
     const response = await fetch("/data/products.json");

@@ -1,11 +1,12 @@
 import { defineConfig } from "@playwright/test";
+const baseURL = process.env.MAVORA_TEST_URL || "http://127.0.0.1:8765";
 export default defineConfig({
   testDir: "./tests",
   testMatch: "browser.spec.mjs",
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: "http://127.0.0.1:8765",
+    baseURL,
     browserName: "chromium",
     channel: "msedge",
     headless: true,
@@ -13,7 +14,7 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run dev",
-    url: "http://127.0.0.1:8765",
+    url: baseURL,
     reuseExistingServer: true,
   },
   reporter: "list",

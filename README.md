@@ -4,7 +4,7 @@ A responsive laptop discovery and buying-guide website, rebranded using the [reb
 
 ## Run locally
 
-Requires Node.js 22 or newer. No production dependencies or API credentials are needed.
+Requires Node.js 22 or newer. The sample catalog needs no production dependencies or API credentials. Live device specifications require a TechSpecs API ID/key pair in `.env.local`, as described below.
 
 ```powershell
 npm install
@@ -15,11 +15,25 @@ Open the URL printed in the terminal (normally [Mavora](http://127.0.0.1:8765/))
 
 ## Build and deploy
 
+### TechSpecs connection setup
+
+The server-side client in `scripts/techspecs.mjs` supports TechSpecs v5 device search and product details. Copy `.env.example` to `.env.local` and supply **both** `TECHSPECS_API_ID` and `TECHSPECS_API_KEY` from TechSpecs Profile → API Keys. The local environment file is ignored by Git and is never copied into the static site.
+
+Run `npm run check:techspecs` to make one laptop search request, or `npm run check:techspecs -- "iPhone 14" Smartphones` for one phone search. This check does not download a catalog or persist provider responses. It reports errors without printing credentials or upstream error bodies.
+
+**Live integration:** open `/devices/` on the Node server, or choose **Find device specs** in the header. Search laptops or phones, navigate result pages, and open an exact configuration to read its specifications. Both category searches and a laptop specification record were verified against the live API. Search responses require a minimum page size of 10. The current account returns no product images; the live view displays device information without substituting unrelated photos. No retailer prices are supplied by this view.
+
+Requests run on the server and responses use `Cache-Control: no-store`. Search terms are sent to TechSpecs. No provider catalog is downloaded or saved into the repository. Search is submitted explicitly, rather than calling the provider on every keystroke. Opening a record or another results page makes a new API call, subject to the account quota. The original sample collections and their comparison tool remain separately labeled demonstration content; TechSpecs configuration IDs are never matched to DummyJSON IDs.
+
+Reference: [search](https://techspecs.readme.io/reference/search-products), [product details](https://techspecs.readme.io/reference/product-detail), [account setup and data-use conditions](https://techspecs.readme.io/reference/getting-started-with-your-api-1). TechSpecs provides launch prices rather than current retailer offers. Product image access depends on the account plan. API credentials require a server-side integration when deploying; they must never be added to a static browser bundle.
+
+### Static site
+
 ```powershell
 npm run build
 ```
 
-Deploy the contents of `dist/` to a static host. Configure its not-found response to serve `404.html` with HTTP 404. Keep directory index URLs and the generated legacy `19- DynamicPage.html` entry for existing links. Hosting and a domain have not been configured.
+The live `/devices/` view requires the Node server and server-side TechSpecs credentials. A static-only deployment of `dist/` serves the sample catalog and a disabled live-search page explaining that requirement. Configure its not-found response to serve `404.html` with HTTP 404. Keep directory index URLs and the generated legacy `19- DynamicPage.html` entry for existing links. Hosting and a domain have not been configured.
 
 ## Included experience
 
@@ -30,13 +44,14 @@ Deploy the contents of `dist/` to a static host. Configure its not-found respons
 - Light/dark themes, system preference and a saved override.
 - Local product images and a self-hosted Manrope variable font.
 - Generated product content that remains readable without JavaScript.
-- Demo-price refresh from the existing API, with timeout, retry and saved-data fallback.
+- Real laptop and phone configuration search and specification pages at `/devices/`, using TechSpecs from the Node server.
+- Demo-price refresh for the separate sample collections, with timeout, retry and saved-data fallback.
 
 ## Content and architecture
 
 `src/data/products.json` is the normalized build input. It records stable IDs, category, slugs, model descriptions, image dimensions and provenance, source URLs, retrieval date and explicit unknown specifications. `src/data/products-api.json` and `src/data/phones-api.json` retain the DummyJSON source snapshots. `scripts/import-catalog.mjs` refreshes the original laptop records while preserving the added models and authored descriptions. `scripts/expand-catalog.mjs` reproduces the expanded collection and optimized images using public sources; it requires network access and installed Edge. `src/data/model-references.json` links phone descriptions to manufacturer specifications or model references.
 
-`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates 37 HTML files, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves only `dist/` and returns real 404s.
+`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates 38 HTML files, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves only `dist/` and returns real 404s.
 
 The price-update APIs are `https://dummyjson.com/products/category/laptops?limit=12` and `https://dummyjson.com/products/category/smartphones?limit=0`. Each collection requests its own category; comparison requests both. Only validated updates for known IDs whose original source is the matching DummyJSON record are used. The seven additional laptop prices are illustrative and cannot be overwritten by an unrelated API ID. Failed requests leave the saved collection usable. Local storage holds only theme and shortlist preferences; unavailable storage does not prevent use.
 
@@ -54,6 +69,6 @@ npm run capture
 
 Browser tests and captures use installed Microsoft Edge through Playwright. Adjust `channel` in `playwright.config.mjs` and `scripts/capture.mjs` for another installed Chromium browser.
 
-Unit tests cover collection size, distinct models, multiple models per brand, local images, filtering/sorting, URL state, selection bounds, publication validation, API failures and server behavior. Browser scenarios cover both collections, phone search and filters, cross-category comparisons, galleries, navigation, persistence, JavaScript-disabled content, blocked storage, recovery, all public links, loaded images and accessibility. The route matrix checks widths 320, 390, 768, 1024 and 1440; axe checks WCAG A/AA rules at its mobile scan width.
+Twenty unit and HTTP tests cover TechSpecs credentials, query validation, response mapping, error redaction, quota failures, non-cached responses, collection size, distinct models, multiple models per brand, local images, filtering/sorting, URL state, selection bounds, publication validation, API failures and server behavior. Browser scenarios cover the live device form, synthetic specification records, quota recovery, responsive light/dark themes, both sample collections, phone search and filters, cross-category comparisons, galleries, navigation, persistence, JavaScript-disabled content, blocked storage, recovery, all public links, loaded images and accessibility. The route matrix checks widths 320, 390, 768, 1024 and 1440; axe checks WCAG A/AA rules at its mobile scan width.
 
 See [implementation and verification notes](docs/rebranding-implementation.md), [design system](DESIGN.md), and [screenshots](docs/verification/). The original proposal remains unchanged for historical context.

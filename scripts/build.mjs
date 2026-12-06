@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, cp, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { validateProducts } from "./validate-data.mjs";
 import { layout } from "../src/templates/components.mjs";
+import { deviceSearchPage } from "../src/templates/live-devices.mjs";
 import {
   home,
   catalog,
@@ -71,6 +72,13 @@ await page("compare", {
     "Keep up to three laptops or mobile phones side by side in your Mavora shortlist. Compare available product information.",
   content: comparePage,
   active: "compare",
+});
+await page("devices", {
+  title: "Find real device specifications",
+  description: "Search real laptop and phone specifications with TechSpecs.",
+  content: deviceSearchPage({ staticHost: true }),
+  active: "devices",
+  pageClass: "live-device-page",
 });
 await page("guides", {
   title: "Laptop buying guides",

@@ -2,6 +2,11 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import "./build.mjs";
+import { createTechSpecsClient, loadTechSpecsEnv } from "./techspecs.mjs";
+import { createDevicePageHandler } from "./live-devices.mjs";
+
+loadTechSpecsEnv();
+const handleDevicePage = createDevicePageHandler(createTechSpecsClient());
 
 const root = resolve("dist");
 const types = {
@@ -26,6 +31,7 @@ const lastPort = explicitPort ? port : port + 20;
 
 const server = createServer(async (request, response) => {
   try {
+    if (await handleDevicePage(request, response)) return;
     let file = resolve(
       root,
       "." +
