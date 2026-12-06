@@ -73,18 +73,18 @@ test("device search renders provider records, encoded links and pagination over 
   const url = await start(t, {
     search: async (params) => {
       assert.deepEqual(params, {
-        query: "Test & Brand",
+        query: "Test",
         category: "Laptops",
         page: 0,
       });
       return search;
     },
   });
-  const response = await fetch(`${url}/devices/?q=Test%20%26%20Brand`);
+  const response = await fetch(`${url}/devices/?q=Test`);
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.match(html, /22 matching configurations/);
+  assert.match(html, /1 names starting with.*22 provider matches/);
   assert.match(html, /Test Laptop &lt;script&gt;/);
   assert.match(html, /Configuration T-1/);
   assert.match(html, /Next page/);

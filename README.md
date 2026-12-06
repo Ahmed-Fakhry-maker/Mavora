@@ -13,7 +13,9 @@ npm run dev
 
 Open the URL printed in the terminal (normally [Mavora](http://127.0.0.1:8765/)). If port 8765 is busy, the server tries the next available port, up to 8785. To require a specific port in PowerShell, set `$env:PORT = "9000"` before running `npm run dev`; an occupied explicit port reports an error. The server builds on startup. Run `npm run build` after source edits to update the running preview.
 
-Choose **Browse** in the navigation to open `/browse/`. Its **Laptops** and **Mobile phones** category tabs group the related pages. Laptops includes configurations, the sample collection, specification search, comparison and buying guides. Mobile phones includes the phone collection, specification search and comparison. Category navigation remains visible on related detail pages, and phone comparisons retain their category at `/browse/mobile-phones/compare/`. These navigation tabs work without JavaScript; the existing page URLs remain available.
+Every page uses the same header, search, category navigation, section links and footer, including guides, support and error pages. Choose **Browse** to open `/browse/`. **Laptops** and **Mobile phones** select the category; the section links stay in the same order everywhere. Existing page URLs remain available, and phone shortlists retain their comparison context.
+
+**Search all devices** responds to typing and searches all 24 sample models. It returns every match whose model name, brand or brand-plus-model starts with the input, ignoring case and repeated whitespace. Results support Arrow Up/Down, Tab and Escape. Submit to open `/search/`, with filters, sorting, reloadable URLs and the same prefix matching. The Node server also renders these search results without JavaScript; static hosting requires JavaScript to apply query filters. Sample catalog searches use the same matcher. Live specification searches remain explicit API requests; each provider page is filtered by prefix, with page-specific counts and provider pagination retained. No whole-provider-catalog completeness is implied.
 
 ## Build and deploy
 
@@ -44,7 +46,7 @@ The live `/laptops/` and `/devices/` views require the Node server and server-si
 ## Included experience
 
 - Branded home page with 12 laptops, a laptop catalog and a mobile phones catalog with 12 models each, 24 detail pages, device comparison, three buying guides, About, Help and Privacy.
-- Case-insensitive search, brand and demo-price filters, sorting, result counts, reset and empty states.
+- Instant case-insensitive prefix search across the sample catalog, brand and demo-price filters, sorting, result counts, reset and empty states.
 - Filter URLs with reload and browser history support.
 - A saved shortlist of up to three laptops or phones, shareable comparison URLs and a differences-only view.
 - Light/dark themes, system preference and a saved override.

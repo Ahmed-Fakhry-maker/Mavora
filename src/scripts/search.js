@@ -1,12 +1,25 @@
 export function normalizeQuery(value = "") {
-  return String(value).trim().toLocaleLowerCase();
+  return String(value).trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+// Model names may already include their brand. Accept either way of typing
+// the beginning of a name, but never match an arbitrary substring.
+export function matchesPrefix(product, value = "") {
+  const query = normalizeQuery(value);
+  const name = normalizeQuery(product.name);
+  const brand = normalizeQuery(product.brand);
+  const model = brand && name.startsWith(`${brand} `)
+    ? name.slice(brand.length + 1)
+    : name;
+  return [name, brand, model, `${brand} ${model}`.trim()]
+    .some((candidate) => candidate.startsWith(query));
 }
 
 export function selectProducts(products, state = {}) {
   const query = normalizeQuery(state.q);
   const matches = products.filter(
     (product) =>
-      normalizeQuery(`${product.name} ${product.brand}`).includes(query) &&
+      matchesPrefix(product, query) &&
       (!state.brand || product.brand === state.brand) &&
       (!state.budget || product.priceAmount <= Number(state.budget)),
   );

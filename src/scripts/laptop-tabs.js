@@ -37,6 +37,7 @@ export function initializeLaptopTabs(root) {
       );
       try {
         const response = await fetch(`/api/laptops/${id}`, {
+          signal: AbortSignal.timeout(20000),
           cache: "no-store",
           headers: { accept: "application/json" },
         });

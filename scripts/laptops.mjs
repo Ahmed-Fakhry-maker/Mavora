@@ -1,7 +1,7 @@
 import { layout } from "../src/templates/components.mjs";
 import { laptopPage, laptopSpecifications } from "../src/templates/laptops.mjs";
 import { laptopCardImage } from "../src/templates/laptop-images.mjs";
-import { normalizeDeviceSearch } from "./live-devices.mjs";
+import { normalizeDeviceSearch, filterDevicePrefixes } from "./live-devices.mjs";
 import { TechSpecsError } from "./techspecs.mjs";
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -151,7 +151,7 @@ export function createLaptopPageHandler(client) {
         const raw = query.trim()
           ? await client.search({ query, category: "Laptops", page, size: 20 })
           : await client.list({ category: "Laptops", page, size: 20 });
-        const results = normalizeLaptopListing(raw);
+        const results = filterDevicePrefixes(normalizeLaptopListing(raw), query);
         let device = null,
           detailError = "";
         if (selectedId) {

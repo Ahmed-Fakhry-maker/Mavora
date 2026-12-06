@@ -4,6 +4,12 @@ import {
   deviceDetailsPage,
 } from "../src/templates/live-devices.mjs";
 import { TechSpecsError } from "./techspecs.mjs";
+import { matchesPrefix } from "../src/scripts/search.js";
+
+export function filterDevicePrefixes(results, query) {
+  if (!query.trim()) return results;
+  return { ...results, prefixFiltered: true, devices: results.devices.filter(device => matchesPrefix(device, query)) };
+}
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 export function normalizeDeviceSearch(result) {
@@ -156,9 +162,9 @@ export function createDevicePageHandler(client) {
         content = deviceDetailsPage(device, { query, category, page });
       } else {
         const results = query.trim()
-          ? normalizeDeviceSearch(
+          ? filterDevicePrefixes(normalizeDeviceSearch(
               await client.search({ query, category, page }),
-            )
+            ), query)
           : null;
         content = deviceSearchPage({ query, category, page, results });
       }

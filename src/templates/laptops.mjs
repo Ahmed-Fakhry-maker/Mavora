@@ -37,7 +37,7 @@ export function laptopPage({
     ${error ? `<div class="device-feedback" role="alert"><h2>Laptop data is unavailable.</h2><p>${e(error)}</p><a class="text-link" href="${e(laptopURL({ query, page }))}">Retry laptop retrieval ${icon("arrow")}</a></div>` : ""}
     ${
       results
-        ? `<div class="results-bar"><p>${results.total.toLocaleString("en")} ${query ? "matching" : "available"} configurations · Page ${page + 1} of ${results.totalPages}</p><span>TechSpecs API</span></div>
+        ? `<div class="results-bar"><p>${results.prefixFiltered ? `${devices.length} names starting with “${e(query.trim())}” on this page · ${results.total.toLocaleString("en")} provider matches` : `${results.total.toLocaleString("en")} available configurations`} · Page ${page + 1} of ${results.totalPages}</p><span>TechSpecs API</span></div>
       ${
         devices.length
           ? `<div class="laptop-bulk-actions"><button class="button button-small" type="button" data-load-all hidden>Retrieve all specifications on this page</button><button class="text-button" type="button" data-stop-loading hidden>Stop retrieval</button><p data-laptop-progress role="status" aria-live="polite">${device ? "1" : "0"} of ${devices.length} specification records retrieved.</p></div>
@@ -52,7 +52,7 @@ export function laptopPage({
       </section>`,
         )
         .join("")}</div>`
-          : '<div class="empty-state"><h2>No matching laptops.</h2><p>Try another name or browse all available configurations.</p><a class="button" href="/laptops/">Browse all laptops</a></div>'
+          : `<div class="empty-state"><h2>No matching laptops${results.hasNext || page > 0 ? " on this page" : ""}.</h2><p>${results.hasNext ? "Continue to the next result page, or try another beginning of a name or brand." : "Try another beginning of a name or brand, or browse all available configurations."}</p><a class="button" href="/laptops/">Browse all laptops</a></div>`
       }
       <nav class="device-pagination" aria-label="Laptop result pages">${page > 0 ? `<a class="text-link" href="${e(laptopURL({ query, page: page - 1 }))}">Previous page</a>` : ""}${results.hasNext ? `<a class="text-link" href="${e(laptopURL({ query, page: page + 1 }))}">Next page ${icon("arrow")}</a>` : ""}</nav>`
         : ""

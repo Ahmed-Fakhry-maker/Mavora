@@ -56,6 +56,18 @@ test("search combines normalized title, brand, budget and sorting without changi
     original,
   );
 });
+test("prefix search includes all matching names and brands and excludes internal substrings", () => {
+  const names = q => selectProducts(catalog, { q }).map(product => product.name);
+  assert.equal(names("aPp").length, 6);
+  assert.equal(names("  Apple   MacBook  ").length, 3);
+  assert.equal(names("iPh").length, 3);
+  assert.equal(names("Samsung G").length, 3);
+  assert.deepEqual(names("Book"), []);
+  assert.deepEqual(names("13 Pro"), []);
+  assert.deepEqual(names("<script>"), []);
+  assert.equal(names("   ").length, catalog.length);
+});
+
 test("shortlists reject unknown IDs, deduplicate and cap at three", () => {
   assert.deepEqual(
     validSelection(["78", "78", "invalid", "81", "82", "80"], products),

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { once } from "node:events";
+import { rename } from "node:fs/promises";
+import { resolve } from "node:path";
 
 async function occupy(t, port = 0) {
   const server = createServer();
@@ -59,6 +61,19 @@ test(
     const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
     assert.equal(response.status, 200);
     assert.match(await response.text(), /Mavora/);
+    // Rebuilding temporarily removes generated files, including the 404 page.
+    // The server must still answer and remain alive during that interval.
+    const errorPage = resolve("dist/404.html");
+    const backup = resolve("dist/404-rebuild-test.html");
+    await rename(errorPage, backup);
+    try {
+      const missing = await fetch(`${url}/missing-during-rebuild/`, { signal: AbortSignal.timeout(5000) });
+      assert.equal(missing.status, 404);
+      assert.match(await missing.text(), /Mavora/);
+    } finally {
+      await rename(backup, errorPage);
+    }
+    assert.equal((await fetch(url)).status, 200);
   },
 );
 

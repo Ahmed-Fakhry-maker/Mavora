@@ -6,6 +6,7 @@ import {
 } from "./search.js";
 import { fetchUpdates, PRODUCTS_API_URL, PHONES_API_URL } from "./api.js";
 import { initializeLaptopTabs } from "./laptop-tabs.js";
+import { initializeSiteSearch } from "./site-search.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -134,12 +135,12 @@ async function initializeCatalog() {
   const laptopWorkspace = document.querySelector("[data-laptop-workspace]");
   if (laptopWorkspace) {
     initializeLaptopTabs(laptopWorkspace);
-    return;
   }
   if (document.querySelector("[data-live-devices]")) {
     const form = document.querySelector(".device-search-form");
     const button = form?.querySelector('button[type="submit"]');
-    const reset = () => { if (button && !button.dataset.static) { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = "Search devices"; } };
+    const originalLabel = button?.textContent;
+    const reset = () => { if (button && !button.dataset.static) { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = originalLabel; } };
     if (button?.disabled) button.dataset.static = "true";
     form?.addEventListener("submit", () => {
       button.disabled = true;
@@ -147,7 +148,6 @@ async function initializeCatalog() {
       button.textContent = "Searching devices…";
     });
     window.addEventListener("pageshow", reset);
-    return;
   }
   let products;
   try {
@@ -161,6 +161,7 @@ async function initializeCatalog() {
         "Interactive tools are unavailable. Product pages remain available below.";
     return;
   }
+  initializeSiteSearch(products);
   let selection = [];
   const onCompare = Boolean($("#comparison-content"));
   const saved = store.read("mavora-shortlist", []);
@@ -286,7 +287,7 @@ async function initializeCatalog() {
   renderSelection();
 
   const form = $(".catalog-toolbar");
-  const catalogProducts = form ? products.filter(product => product.category === form.dataset.category) : [];
+  const catalogProducts = form ? products.filter(product => form.dataset.category === "all" || product.category === form.dataset.category) : [];
   let state = readState(location.search);
   function reflectState() {
     if (!form) return;
@@ -314,6 +315,7 @@ async function initializeCatalog() {
     $(".reset-filters").hidden = !Object.values(state).some(Boolean);
   }
   if (form) {
+    $$("[data-reset]").forEach(button => { button.hidden = false; });
     reflectState();
     renderCatalog();
     function setFilters() {
@@ -370,7 +372,7 @@ async function initializeCatalog() {
     if (apiStatus) apiStatus.textContent = "Checking the latest demo prices…";
     try {
       const isPhonePage = form?.dataset.category === "mobile-phones" || location.pathname.startsWith("/mobile-phones/");
-      const urls = onCompare ? [PRODUCTS_API_URL, PHONES_API_URL] : [isPhonePage ? PHONES_API_URL : PRODUCTS_API_URL];
+      const urls = onCompare || form?.dataset.category === "all" ? [PRODUCTS_API_URL, PHONES_API_URL] : [isPhonePage ? PHONES_API_URL : PRODUCTS_API_URL];
       const updates = (await Promise.all(urls.map(url => fetchUpdates(fetch, 12000, url)))).flat();
       for (const update of updates) {
         const product = products.find((product) => product.id === update.id);

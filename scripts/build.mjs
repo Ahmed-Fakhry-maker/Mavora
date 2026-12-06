@@ -59,6 +59,11 @@ await page("browse/mobile-phones", {
   active: "mobile-phones",
   image: phones[0].images[0].src,
 });
+await page("search", {
+  title: "Search all devices",
+  description: "Find every sample laptop and phone whose name or brand starts with your search.",
+  content: catalog(products, "all", "/search/"),
+});
 await page("browse/mobile-phones/compare", {
   title: "Compare mobile phones",
   description: "Compare your mobile phone shortlist and its available model information.",

@@ -5,12 +5,16 @@ import "./build.mjs";
 import { createTechSpecsClient, loadTechSpecsEnv } from "./techspecs.mjs";
 import { createDevicePageHandler } from "./live-devices.mjs";
 import { createLaptopPageHandler } from "./laptops.mjs";
+import { createCatalogSearchHandler } from "./catalog-search.mjs";
 
 loadTechSpecsEnv();
 const handleDevicePage = createDevicePageHandler(createTechSpecsClient());
 const handleLaptopPage = createLaptopPageHandler(createTechSpecsClient());
 
 const root = resolve("dist");
+// Keep error handling available while a separate build replaces dist/.
+const notFoundPage = await readFile(resolve(root, "404.html"));
+const handleCatalogSearch = createCatalogSearchHandler(JSON.parse(await readFile(resolve(root, "data/products.json"), "utf8")));
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
@@ -33,6 +37,7 @@ const lastPort = explicitPort ? port : port + 20;
 
 const server = createServer(async (request, response) => {
   try {
+    if (await handleCatalogSearch(request, response)) return;
     if (await handleLaptopPage(request, response)) return;
     if (await handleDevicePage(request, response)) return;
     let file = resolve(
@@ -50,7 +55,7 @@ const server = createServer(async (request, response) => {
     response.end(data);
   } catch {
     response.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    response.end(await readFile(resolve(root, "404.html")));
+    response.end(notFoundPage);
   }
 });
 
