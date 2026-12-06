@@ -1,5 +1,6 @@
 import { layout } from "../src/templates/components.mjs";
 import { laptopPage, laptopSpecifications } from "../src/templates/laptops.mjs";
+import { laptopCardImage } from "../src/templates/laptop-images.mjs";
 import { normalizeDeviceSearch } from "./live-devices.mjs";
 import { TechSpecsError } from "./techspecs.mjs";
 
@@ -111,7 +112,7 @@ export function createLaptopPageHandler(client) {
   return async function handleLaptopPage(request, response) {
     const url = new URL(request.url, "http://localhost");
     const apiMatch = url.pathname.match(/^\/api\/laptops\/([^/]+)$/);
-    if (!apiMatch && !["/laptops", "/laptops/"].includes(url.pathname))
+    if (!apiMatch && !["/browse", "/browse/", "/laptops", "/laptops/"].includes(url.pathname))
       return false;
     const query = url.searchParams.get("q") || "";
     const pageValue = url.searchParams.get("page") || "0";
@@ -143,6 +144,7 @@ export function createLaptopPageHandler(client) {
           id: device.id,
           name: device.name,
           version: device.version,
+          cardImage: laptopCardImage(device),
           html: laptopSpecifications(device),
         });
       } else {
@@ -208,7 +210,7 @@ export function createLaptopPageHandler(client) {
         : isJSON
           ? body
           : layout({
-              title: "Laptop configurations and full specifications",
+              title: url.pathname.startsWith("/browse") ? "Browse" : "Laptop configurations and full specifications",
               description:
                 "Browse laptop configurations in tabs and retrieve their complete TechSpecs records on one page.",
               content: body,

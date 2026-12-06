@@ -1,3 +1,5 @@
+import { browseNavigation } from "./browse.mjs";
+
 export const escapeHTML = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -52,10 +54,13 @@ export function layout({
   content,
   active = "",
   pageClass = "",
+  browseCategory = active === "mobile-phones" ? "mobile-phones" : "laptops",
+  browseSection = ({ laptops: "configurations", "mobile-phones": "collection", devices: "specifications", guides: "guides", compare: "compare" })[active],
   image = "/images/laptops/78-1.webp",
 }) {
+  const inBrowse = Boolean(browseSection);
   const navLink = (url, text, key) =>
-    `<a href="${url}"${active === key ? ' aria-current="page"' : ""}>${text}</a>`;
+    `<a href="${url}"${(key === "browse" ? inBrowse : active === key) ? ' aria-current="page"' : ""}>${text}</a>`;
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
@@ -66,11 +71,11 @@ export function layout({
     <link rel="stylesheet" href="/styles/site.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
   </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Mavora home">${logo}</a>
-      <nav class="desktop-nav" aria-label="Main">${navLink("/laptops/", "Laptops", "laptops")}${navLink("/mobile-phones/", "Mobile phones", "mobile-phones")}${navLink("/compare/", `Compare <span class="nav-count" data-compare-count>0</span>`, "compare")}${navLink("/guides/", "Buying guides", "guides")}</nav>
-      <div class="header-actions"><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button><a class="button button-small header-cta" href="/devices/">Find device specs ${icon("arrow")}</a><button class="icon-button menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation" hidden>${icon("menu")}</button></div>
-    </div><nav id="mobile-menu" class="mobile-nav" aria-label="Mobile" hidden>${navLink("/devices/", "Find device specs", "devices")}${navLink("/laptops/", "Laptops", "laptops")}${navLink("/mobile-phones/", "Mobile phones", "mobile-phones")}${navLink("/compare/", "Compare devices", "compare")}${navLink("/guides/", "Buying guides", "guides")}${navLink("/about/", "About Mavora", "about")}</nav></header>
-    <main id="main" tabindex="-1">${content}</main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A little clarity.<br>A better device decision.</p></div><div class="footer-links"><div><h2>Explore</h2><a href="/laptops/">All laptops</a><a href="/mobile-phones/">Mobile phones</a><a href="/compare/">Compare devices</a><a href="/guides/">Buying guides</a></div><div><h2>About</h2><a href="/about/">About Mavora</a><a href="/contact/">Help & contact</a><a href="/privacy/">Privacy</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Device guide. No purchases or live offers.</span><a href="https://developer.techspecs.io/">Specs: TechSpecs ${icon("arrow")}</a><a href="https://dummyjson.com/docs/products">Sample data: DummyJSON ${icon("arrow")}</a><span>Additional model images: Apple Newsroom &amp; Notebookcheck</span></div></div></footer>
+      <nav class="desktop-nav" aria-label="Main">${navLink("/browse/", "Browse", "browse")}${navLink("/about/", "About Mavora", "about")}${navLink("/contact/", "Help & contact", "contact")}</nav>
+      <div class="header-actions"><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button><a class="button button-small header-cta" href="/devices/?category=${browseCategory === "mobile-phones" ? "Smartphones" : "Laptops"}">Find device specs ${icon("arrow")}</a><button class="icon-button menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation" hidden>${icon("menu")}</button></div>
+    </div><nav id="mobile-menu" class="mobile-nav" aria-label="Mobile" hidden>${navLink("/browse/", "Browse", "browse")}${navLink("/about/", "About Mavora", "about")}${navLink("/contact/", "Help & contact", "contact")}</nav></header>
+    <main id="main" tabindex="-1">${inBrowse ? browseNavigation(browseCategory, browseSection) : ""}${content}</main>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A little clarity.<br>A better device decision.</p></div><div class="footer-links"><div><h2>Explore</h2><a href="/browse/">Browse</a><a href="/laptops/">All laptops</a><a href="/mobile-phones/">Mobile phones</a><a href="/compare/">Compare devices</a><a href="/guides/">Buying guides</a></div><div><h2>About</h2><a href="/about/">About Mavora</a><a href="/contact/">Help & contact</a><a href="/privacy/">Privacy</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Device guide. No purchases or live offers.</span><a href="https://developer.techspecs.io/">Specs: TechSpecs ${icon("arrow")}</a><a href="https://dummyjson.com/docs/products">Sample data: DummyJSON ${icon("arrow")}</a><span>Additional model images: Apple Newsroom &amp; Notebookcheck</span></div></div></footer>
     <aside class="shortlist-bar" aria-label="Device shortlist" hidden><div class="shortlist-items"></div><div class="shortlist-actions"><button class="text-button" data-clear-shortlist>Clear</button><a class="button" data-compare-link href="/compare/">Compare <span data-compare-count>0</span> ${icon("arrow")}</a></div></aside><p class="toast" role="status" aria-live="polite" hidden></p>
   </body></html>`;
 }

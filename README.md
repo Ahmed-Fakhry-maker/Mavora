@@ -13,6 +13,8 @@ npm run dev
 
 Open the URL printed in the terminal (normally [Mavora](http://127.0.0.1:8765/)). If port 8765 is busy, the server tries the next available port, up to 8785. To require a specific port in PowerShell, set `$env:PORT = "9000"` before running `npm run dev`; an occupied explicit port reports an error. The server builds on startup. Run `npm run build` after source edits to update the running preview.
 
+Choose **Browse** in the navigation to open `/browse/`. Its **Laptops** and **Mobile phones** category tabs group the related pages. Laptops includes configurations, the sample collection, specification search, comparison and buying guides. Mobile phones includes the phone collection, specification search and comparison. Category navigation remains visible on related detail pages, and phone comparisons retain their category at `/browse/mobile-phones/compare/`. These navigation tabs work without JavaScript; the existing page URLs remain available.
+
 ## Build and deploy
 
 ### TechSpecs connection setup

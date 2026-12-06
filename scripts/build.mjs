@@ -45,6 +45,30 @@ await page("", {
   content: home(laptops),
   pageClass: "home-page",
 });
+await page("browse", {
+  title: "Browse",
+  description: "Browse laptops and mobile phones, find specifications and compare devices.",
+  content: laptopPage({ staticHost: true }),
+  active: "laptops",
+  pageClass: "live-device-page",
+});
+await page("browse/mobile-phones", {
+  title: "Browse mobile phones",
+  description: "Browse mobile phones, find specifications and compare your shortlist.",
+  content: catalog(phones, "mobile-phones", "/browse/mobile-phones/"),
+  active: "mobile-phones",
+  image: phones[0].images[0].src,
+});
+await page("browse/mobile-phones/compare", {
+  title: "Compare mobile phones",
+  description: "Compare your mobile phone shortlist and its available model information.",
+  content: comparePage
+    .replaceAll('/laptops/', '/browse/mobile-phones/')
+    .replaceAll('Browse laptops', 'Browse mobile phones')
+    .replaceAll('laptop catalog', 'phone catalog'),
+  active: "compare",
+  browseCategory: "mobile-phones",
+});
 await page("laptops", {
   title: "Laptop configurations and full specifications",
   description: "Browse real laptop configurations in tabs and read their complete TechSpecs records.",
@@ -58,6 +82,7 @@ await page("sample-laptops", {
     "Search and filter the Mavora demonstration laptop collection. Build a shortlist of up to three laptops.",
   content: catalog(laptops, "laptops", "/sample-laptops/"),
   active: "laptops",
+  browseSection: "sample",
 });
 await page("mobile-phones", {
   title: "Browse mobile phones",
@@ -72,6 +97,7 @@ for (const product of products)
     description: `Take a closer look at the ${product.brand} ${product.name}. Read the available demonstration information and add it to a comparison.`,
     content: productPage(product),
     active: product.category,
+    browseSection: product.category === "mobile-phones" ? "collection" : "sample",
     image: product.images[product.coverIndex || 0].src,
   });
 await page("compare", {
@@ -116,6 +142,7 @@ await page("19- DynamicPage.html", {
   description: "The original laptop catalog, rebranded as Mavora.",
   content: catalog(laptops),
   active: "laptops",
+  browseSection: "sample",
 });
 console.log(
   `Built Mavora: ${laptops.length} laptops, ${phones.length} mobile phones, ${guides.length} guides, catalogs, comparison and support pages.`,

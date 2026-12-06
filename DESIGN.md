@@ -174,6 +174,8 @@ The recurring surface corner is gently curved (`radius`); forms, buttons and ico
 
 **Catalog fields.** Visible labels precede native search/select controls. Fields use the background role, a thin divider border, compact type and the field corner. Search has a leading inline search icon and additional left padding (38px). Result counts and feedback use polite live status. Reset remains a text action.
 
+**Live laptop cards.** Configuration tabs use the same surface, (12px) corners, pale blue imagery, Manrope and cobalt selection border. Cards retain native links without JavaScript and keyboard tab selection with it. Known models reuse local model-family photos; other records show explicitly labeled illustrative references. Retrieving a full record updates the card name and photo together. Images never assert a verified configuration appearance.
+
 **Navigation.** Desktop links are muted, turning ink on hover/current; the current route has a blue underline. A small outlined count accompanies comparison. Below (850px), a labeled menu toggle replaces desktop links and exposes an expanded state; its menu uses full-width rows (56px minimum height). Theme control updates its accessible name and pressed state. Footer links provide the same core routes.
 
 **Gallery and comparison.** Thumbnails are native buttons with accessible names and pressed states. The comparison table has row/column headers, a caption and removable products; missing specifications remain visibly “Not provided.” The differences control is a native checkbox. Empty states retain a clear browse action.

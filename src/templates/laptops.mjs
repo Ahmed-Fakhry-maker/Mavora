@@ -1,4 +1,5 @@
 import { escapeHTML as e, icon } from "./components.mjs";
+import { laptopCardImage } from "./laptop-images.mjs";
 
 export function laptopURL({ query = "", page = 0, id = "" } = {}) {
   const params = new URLSearchParams();
@@ -41,7 +42,7 @@ export function laptopPage({
         devices.length
           ? `<div class="laptop-bulk-actions"><button class="button button-small" type="button" data-load-all hidden>Retrieve all specifications on this page</button><button class="text-button" type="button" data-stop-loading hidden>Stop retrieval</button><p data-laptop-progress role="status" aria-live="polite">${device ? "1" : "0"} of ${devices.length} specification records retrieved.</p></div>
       <p class="laptop-tab-hint">${devices.length} laptop tabs. Scroll across to see more configurations.</p>
-      <nav class="laptop-tabs" aria-label="Laptop configurations">${devices.map((item) => `<a id="laptop-tab-${item.id}" class="laptop-tab" data-laptop-tab="${item.id}" href="${e(laptopURL({ query, page, id: item.id }))}" ${item.id === activeId ? 'aria-current="true"' : ""}><span>${e(item.name)}</span><small>${e(item.version || `Record ${item.id.slice(-6)}`)}</small></a>`).join("")}</nav>
+      <nav class="laptop-tabs" aria-label="Laptop configurations">${devices.map((item) => `<a id="laptop-tab-${item.id}" class="laptop-tab" data-laptop-tab="${item.id}" href="${e(laptopURL({ query, page, id: item.id }))}" ${item.id === activeId ? 'aria-current="true"' : ""}>${laptopCardImage(item)}<span class="laptop-tab-content"><span class="laptop-tab-brand">${e(item.brand || "Laptop")}</span><span class="laptop-tab-name">${e(item.name)}</span><small>${e(item.version || `Record ${item.id.slice(-6)}`)}</small><span class="laptop-tab-action">View specifications ${icon("arrow")}</span></span></a>`).join("")}</nav>
       <div class="laptop-panels">${devices
         .map(
           (
@@ -56,6 +57,6 @@ export function laptopPage({
       <nav class="device-pagination" aria-label="Laptop result pages">${page > 0 ? `<a class="text-link" href="${e(laptopURL({ query, page: page - 1 }))}">Previous page</a>` : ""}${results.hasNext ? `<a class="text-link" href="${e(laptopURL({ query, page: page + 1 }))}">Next page ${icon("arrow")}</a>` : ""}</nav>`
         : ""
     }
-    <p class="device-source-note">Browse every result page made available by your API account. Each tab retrieves its full record; “Retrieve all” loads the current page in sequence and stops if the provider’s request limit is reached. Records stay in this page only. Images and current retailer offers are not included in this account’s response.</p>
+    <p class="device-source-note">Browse every result page made available by your API account. Each tab retrieves its full record; “Retrieve all” loads the current page in sequence and stops if the provider’s request limit is reached. Records stay in this page only. Photos are model references from the sample collection; cards marked “Illustrative image” show a reference laptop, not the exact model. Images and current retailer offers are not included in this account’s response.</p>
   </section>`;
 }

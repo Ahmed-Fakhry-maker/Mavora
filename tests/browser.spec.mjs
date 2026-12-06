@@ -11,7 +11,69 @@ const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 const laptops = products.filter(product => product.category === "laptops");
 const phones = products.filter(product => product.category === "mobile-phones");
 
+test("Browse groups related pages by device category and keeps phone comparison context", async ({ page, browser }) => {
+  await page.goto("/browse/mobile-phones/");
+  const categories = page.getByRole("navigation", { name: "Browse categories" });
+  const sections = page.getByRole("navigation", { name: "Mobile phone pages" });
+  await expect(categories.getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(sections.getByRole("link")).toHaveText(["All phones", "Specifications", "Compare phones"]);
+  await expect(sections.getByRole("link", { name: "Specifications", exact: true })).toHaveAttribute("href", "/devices/?category=Smartphones");
+  await expect(page.locator(".product-card")).toHaveCount(12);
+  await page.getByRole("searchbox").fill("Samsung");
+  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await page.reload();
+  await expect(page.getByRole("searchbox")).toHaveValue("Samsung");
+  await page.locator(".reset-filters").click();
+  await page.locator('[data-add="123"]').click();
+  await page.locator("[data-compare-link]").click();
+  await expect(page).toHaveURL(/\/browse\/mobile-phones\/compare\/\?ids=123$/);
+  await page.getByRole("button", { name: "Remove iPhone 13 Pro from comparison" }).click();
+  await expect(page).toHaveURL(/\/browse\/mobile-phones\/compare\/\?ids=$/);
+  await expect(categories.getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("navigation", { name: "Mobile phone pages" }).getByRole("link", { name: "All phones", exact: true }).click();
+  await page.evaluate(async () => {
+    document.querySelectorAll("img").forEach(image => image.loading = "eager");
+    await Promise.all([...document.images].map(image => image.decode()));
+  });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      if ([1440, 390].includes(width)) {
+        await mkdir(".impeccable/review", { recursive: true });
+        // Rasterize the full catalog in the viewport; some Chromium captures
+        // leave decoded offscreen images blank when using fullPage alone.
+        for (const image of await page.locator(".product-image img").all()) {
+          await image.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(80);
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
+        await page.waitForTimeout(200);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await page.screenshot({ path: `.impeccable/review/browse-phones-${theme}-${width}.png` });
+        await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+      }
+    }
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+  }
+  await page.goto("/guides/");
+  await expect(categories.getByRole("link", { name: "Laptops", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Laptop pages" }).getByRole("link", { name: "Buying guides", exact: true })).toHaveAttribute("aria-current", "page");
+  const noJS = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const fallback = await noJS.newPage();
+    await fallback.goto(new URL("/browse/mobile-phones/", page.url()).href);
+    await fallback.getByRole("navigation", { name: "Browse categories" }).getByRole("link", { name: "Laptops", exact: true }).click();
+    await expect(fallback.locator("[data-laptop-workspace]")).toBeVisible();
+    await fallback.getByRole("navigation", { name: "Laptop pages" }).getByRole("link", { name: "Sample collection", exact: true }).click();
+    await expect(fallback.locator(".product-card")).toHaveCount(12);
+  } finally { await noJS.close(); }
+});
+
 test("laptop tabs keep full records on one page, support keyboard selection and resume bulk retrieval", async ({ page, baseURL, browser }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const ids = ["111111111111111111111111", "222222222222222222222222", "333333333333333333333333"];
   const calls = new Map();
   const records = ids.map((id, index) => ({ Product: { id, Model: `Synthetic laptop ${index + 1}`, Brand: "Test Brand", Category: "Laptops", Version: `TEST-${index + 1}` } }));
@@ -35,15 +97,21 @@ test("laptop tabs keep full records on one page, support keyboard selection and 
   server.listen(0, "127.0.0.1"); await once(server, "listening");
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
-    await page.goto(`${origin}/laptops/`);
+    await page.goto(`${origin}/browse/`);
+    await expect(page).toHaveTitle("Browse | Mavora");
+    await expect(page.getByRole("navigation", { name: "Browse categories" }).getByRole("link", { name: "Laptops", exact: true })).toHaveAttribute("aria-current", "page");
     const tabs = page.getByRole("tab");
     await expect(tabs).toHaveCount(3);
+    await expect(page.locator(".laptop-tab img")).toHaveCount(3);
     await expect(page.getByRole("tabpanel", { name: /Synthetic laptop 1/ })).toContainText("16 GB");
     await tabs.nth(0).focus(); await page.keyboard.press("ArrowRight");
     await expect(tabs.nth(1)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel", { name: /Synthetic laptop 2/ })).toContainText("Synthetic fixture");
+    await expect(tabs.nth(1).locator(".laptop-tab-name")).toHaveText("Synthetic laptop 2");
+    await expect(tabs.nth(1).locator("img")).toBeVisible();
+    await expect(tabs.nth(1).locator("img")).toHaveJSProperty("complete", true);
     expect(page.url()).toContain(`/laptops/?id=${ids[1]}`);
     await page.getByRole("button", { name: "Retrieve all specifications on this page" }).click();
     await expect(page.locator("[data-laptop-progress]")).toContainText("API request limit reached");
@@ -101,6 +169,7 @@ test("live device form, specifications, quota recovery and responsive themes", a
     await page.getByRole("button", { name: "Search devices" }).click();
     await expect(page.locator(".device-results")).toContainText("TEST-1");
     await expect(page.getByLabel("Device type")).toHaveValue("Smartphones");
+    await expect(page.locator("[data-browse-category]")).toHaveAttribute("data-browse-category", "mobile-phones");
     await page.getByRole("link", { name: "View specifications" }).click();
     await expect(page.locator(".device-spec-groups")).toContainText("16 GB");
     for (const theme of ["light", "dark"]) {
@@ -317,7 +386,7 @@ test("mobile phones have independent filters, model details and a shared device 
   await expect(page).toHaveURL(/\/mobile-phones\/apple-iphone-13-pro\/$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.locator("#mobile-menu").getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#mobile-menu").getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("all public pages, responsive widths, image loading and accessibility", async ({
@@ -327,6 +396,8 @@ test("all public pages, responsive widths, image loading and accessibility", asy
   test.setTimeout(240000);
   const routes = [
     "/",
+    "/browse/mobile-phones/",
+    "/browse/mobile-phones/compare/?ids=123,124",
     "/sample-laptops/",
     "/mobile-phones/",
     ...products.map((product) => `/${product.category}/${product.slug}/`),
@@ -396,7 +467,7 @@ test("all public pages, responsive widths, image loading and accessibility", asy
       });
   }
   for (const link of links)
-    expect((await (link.startsWith("/laptops/") ? request.head(link) : request.get(link))).status(), link).toBe(200);
+    expect((await (link === "/browse/" || link.startsWith("/laptops/") ? request.head(link) : request.get(link))).status(), link).toBe(200);
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });

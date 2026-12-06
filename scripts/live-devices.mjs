@@ -196,6 +196,7 @@ export function createDevicePageHandler(client) {
               "Find real laptop and phone configurations and read specifications from TechSpecs.",
             content,
             active: "devices",
+            browseCategory: category === "Smartphones" ? "mobile-phones" : "laptops",
             pageClass: "live-device-page",
           }),
     );

@@ -179,15 +179,16 @@ async function initializeCatalog() {
       maximumFractionDigits: 2,
     }).format(product.priceAmount);
   const productPath = (product) => `/${product.category}/${product.slug}/`;
-  const compareURL = () => "/compare/?ids=" + selection.join(",");
+  const phoneBrowse = $("[data-browse-category]")?.dataset.browseCategory === "mobile-phones";
+  const comparePath = phoneBrowse ? "/browse/mobile-phones/compare/" : "/compare/";
+  const compareURL = () => comparePath + "?ids=" + selection.join(",");
   let differencesOnly = false;
   const comparison = $("#comparison-content");
 
   function renderComparison() {
     if (!comparison) return;
     if (!selection.length) {
-      comparison.innerHTML =
-        '<div class="empty-state"><h2>Your shortlist starts with a device.</h2><p>Choose Compare on any laptop or phone to add it here. You can select up to three.</p><a class="button" href="/laptops/">Browse laptops →</a></div>';
+      comparison.innerHTML = `<div class="empty-state"><h2>Your shortlist starts with a device.</h2><p>Choose Compare on any laptop or phone to add it here. You can select up to three.</p><a class="button" href="${phoneBrowse ? "/browse/mobile-phones/" : "/browse/"}">Browse ${phoneBrowse ? "mobile phones" : "laptops"} →</a></div>`;
       return;
     }
     const chosen = selection.map((id) =>

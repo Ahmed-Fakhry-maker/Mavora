@@ -55,7 +55,9 @@ export function initializeLaptopTabs(root) {
         panel.dataset.state = "loaded";
         const tab = tabs.find((item) => item.dataset.laptopTab === id);
         if (typeof data.name === "string")
-          tab.querySelector("span").textContent = data.name;
+          tab.querySelector(".laptop-tab-name").textContent = data.name;
+        if (typeof data.cardImage === "string")
+          tab.querySelector(".laptop-tab-image").outerHTML = data.cardImage;
         if (typeof data.version === "string" && data.version)
           tab.querySelector("small").textContent = data.version;
         return { ok: true };

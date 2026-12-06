@@ -9,6 +9,17 @@ import {
 } from "../scripts/laptops.mjs";
 import { createTechSpecsClient } from "../scripts/techspecs.mjs";
 import { TechSpecsError } from "../scripts/techspecs.mjs";
+import { laptopImage, laptopCardImage } from "../src/templates/laptop-images.mjs";
+
+test("laptop photos match known models and disclose unmatched reference imagery", () => {
+  const exact = laptopImage({ brand: "Dell", name: "Dell XPS 13 9310", version: "16 GB" });
+  assert.equal(exact.src, "/images/laptops/1004-1.webp");
+  assert.equal(exact.matched, true);
+  const unknown = laptopImage({ brand: "Dell", name: "XPS 13 93100" });
+  assert.equal(unknown.matched, false);
+  assert.match(laptopCardImage({ brand: "HP", name: "Unknown model" }), /Illustrative image/);
+  assert.match(laptopCardImage({ brand: "Apple", name: "MacBook Air M2" }), /Model reference/);
+});
 
 // Synthetic records keep repeatable checks independent of the provider quota.
 const id = "111111111111111111111111";
@@ -153,6 +164,8 @@ test("laptop fragments provide escaped full specifications and sanitize quota er
   assert.equal(response.headers.get("cache-control"), "no-store");
   const data = await response.json();
   assert.equal(data.id, id);
+  assert.match(data.cardImage, /<img /);
+  assert.match(data.cardImage, /Illustrative image/);
   assert.match(data.html, /&lt;script&gt;/);
   assert.doesNotMatch(data.html, /<script>/);
   blocked = true;
