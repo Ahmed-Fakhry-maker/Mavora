@@ -5,6 +5,7 @@ import {
   stateURL,
 } from "./search.js";
 import { fetchUpdates, PRODUCTS_API_URL, PHONES_API_URL } from "./api.js";
+import { initializeLaptopTabs } from "./laptop-tabs.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -130,6 +131,11 @@ $$(".gallery-thumbs").forEach((gallery) => {
 });
 
 async function initializeCatalog() {
+  const laptopWorkspace = document.querySelector("[data-laptop-workspace]");
+  if (laptopWorkspace) {
+    initializeLaptopTabs(laptopWorkspace);
+    return;
+  }
   if (document.querySelector("[data-live-devices]")) {
     const form = document.querySelector(".device-search-form");
     const button = form?.querySelector('button[type="submit"]');

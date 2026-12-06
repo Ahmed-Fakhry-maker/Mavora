@@ -23,7 +23,7 @@ export function deviceSearchPage({
 } = {}) {
   const devices = results?.devices || [];
   return `<section class="wrap catalog-page live-devices" data-live-devices>
-    <div class="page-heading"><div><h1>Find the exact device.</h1><p>Search real laptop and phone records. Open a configuration to read its specifications.</p></div><a class="text-link" href="/laptops/">Browse the sample collection ${icon("arrow")}</a></div>
+    <div class="page-heading"><div><h1>Find the exact device.</h1><p>Search real laptop and phone records. Open a configuration to read its specifications.</p></div><a class="text-link" href="/laptops/">Open laptop tabs ${icon("arrow")}</a></div>
     <form class="device-search-form" method="get" action="/devices/" role="search">
       <div><label for="device-query">Device name</label><input id="device-query" type="search" name="q" value="${e(query)}" placeholder="Try MacBook Air or iPhone 14" required maxlength="200"></div>
       <div><label for="device-category">Device type</label><select id="device-category" name="category"><option value="Laptops" ${category === "Laptops" ? "selected" : ""}>Laptops</option><option value="Smartphones" ${category === "Smartphones" ? "selected" : ""}>Mobile phones</option></select></div>

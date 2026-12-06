@@ -20,6 +20,18 @@ export function createTechSpecsClient({
   fetcher = fetch,
   timeout = 15000,
 } = {}) {
+  function validateListing({ category, page, size }) {
+    if (!["", "Laptops", "Smartphones"].includes(category))
+      throw new TechSpecsError("Category must be Laptops or Smartphones.");
+    if (
+      !Number.isInteger(page) ||
+      page < 0 ||
+      !Number.isInteger(size) ||
+      size < 10 ||
+      size > 20
+    )
+      throw new TechSpecsError("Invalid search page or result count (10–20).");
+  }
   async function request(path, params) {
     if (!apiId?.trim() || !apiKey?.trim()) {
       throw new TechSpecsError(
@@ -73,6 +85,15 @@ export function createTechSpecsClient({
   }
 
   return {
+    list({ category = "Laptops", page = 0, size = 20 } = {}) {
+      validateListing({ category, page, size });
+      return request("products/search/", {
+        category,
+        page,
+        size,
+        keepCasing: true,
+      });
+    },
     search({ query, category = "", page = 0, size = 10 }) {
       if (typeof query !== "string" || !query.trim() || query.length > 200)
         throw new TechSpecsError(

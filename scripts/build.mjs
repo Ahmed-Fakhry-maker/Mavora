@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { validateProducts } from "./validate-data.mjs";
 import { layout } from "../src/templates/components.mjs";
 import { deviceSearchPage } from "../src/templates/live-devices.mjs";
+import { laptopPage } from "../src/templates/laptops.mjs";
 import {
   home,
   catalog,
@@ -45,10 +46,17 @@ await page("", {
   pageClass: "home-page",
 });
 await page("laptops", {
+  title: "Laptop configurations and full specifications",
+  description: "Browse real laptop configurations in tabs and read their complete TechSpecs records.",
+  content: laptopPage({ staticHost: true }),
+  active: "laptops",
+  pageClass: "live-device-page",
+});
+await page("sample-laptops", {
   title: "Browse laptops",
   description:
     "Search and filter the Mavora demonstration laptop collection. Build a shortlist of up to three laptops.",
-  content: catalog(laptops),
+  content: catalog(laptops, "laptops", "/sample-laptops/"),
   active: "laptops",
 });
 await page("mobile-phones", {

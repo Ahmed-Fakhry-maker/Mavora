@@ -97,14 +97,14 @@ export function home(products) {
     <section class="section wrap"><div class="section-heading"><div><h2>A little knowledge goes a long way.</h2><p>Practical reading for a decision you’ll use every day.</p></div><a class="text-link" href="/guides/">All buying guides ${icon("arrow")}</a></div>${guideCards()}</section>`;
 }
 
-export function catalog(products, category = "laptops") {
+export function catalog(products, category = "laptops", catalogRoute = `/${category}/`) {
   const phones = category === "mobile-phones";
   const noun = phones ? "phones" : "laptops";
   const heading = phones ? "Mobile phones, with a little clarity." : "Laptops, with a little clarity.";
   const budgets = phones ? [300, 500, 1000] : [1000, 1500, 1800];
   return `<section class="catalog-page wrap"><div class="page-heading"><div><h1>${heading}</h1><p>${phones ? "Compare familiar models, camera features and everyday designs." : "Find a familiar brand. Take a closer look. Build your shortlist."}</p></div><span class="collection-count">${products.length} ${noun} in the collection</span></div>
     <nav class="collection-tabs" aria-label="Product collections"><a href="/laptops/" ${!phones ? 'aria-current="page"' : ""}>Laptops</a><a href="/mobile-phones/" ${phones ? 'aria-current="page"' : ""}>Mobile phones</a><a href="/devices/?category=${phones ? "Smartphones" : "Laptops"}">Find real specifications ${icon("arrow")}</a></nav>
-    <form class="catalog-toolbar" data-category="${category}" data-noun="${noun}" action="/${category}/" method="get" role="search"><div class="search-field"><label for="keyboard">Search ${noun}</label><div class="input-with-icon">${icon("search")}<input id="keyboard" name="q" type="search" placeholder="${phones ? "Try Apple, Samsung, or a model…" : "Try Apple, Dell, or a model…"}" autocomplete="off"></div></div><div class="select-field"><label for="brand-filter">Brand</label><select id="brand-filter" name="brand"><option value="">All brands</option>${[...new Set(products.map(product => product.brand))]
+    <form class="catalog-toolbar" data-category="${category}" data-noun="${noun}" action="${catalogRoute}" method="get" role="search"><div class="search-field"><label for="keyboard">Search ${noun}</label><div class="input-with-icon">${icon("search")}<input id="keyboard" name="q" type="search" placeholder="${phones ? "Try Apple, Samsung, or a model…" : "Try Apple, Dell, or a model…"}" autocomplete="off"></div></div><div class="select-field"><label for="brand-filter">Brand</label><select id="brand-filter" name="brand"><option value="">All brands</option>${[...new Set(products.map(product => product.brand))]
       .map((brand) => `<option>${escapeHTML(brand)}</option>`)
       .sort()
       .join(

@@ -5,9 +5,72 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { createDevicePageHandler } from "../scripts/live-devices.mjs";
 import { TechSpecsError } from "../scripts/techspecs.mjs";
+import { createLaptopPageHandler } from "../scripts/laptops.mjs";
+import { mkdir } from "node:fs/promises";
 const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 const laptops = products.filter(product => product.category === "laptops");
 const phones = products.filter(product => product.category === "mobile-phones");
+
+test("laptop tabs keep full records on one page, support keyboard selection and resume bulk retrieval", async ({ page, baseURL, browser }) => {
+  const ids = ["111111111111111111111111", "222222222222222222222222", "333333333333333333333333"];
+  const calls = new Map();
+  const records = ids.map((id, index) => ({ Product: { id, Model: `Synthetic laptop ${index + 1}`, Brand: "Test Brand", Category: "Laptops", Version: `TEST-${index + 1}` } }));
+  const handler = createLaptopPageHandler({
+    list: async () => ({ status: "success", total_results: 3, page: 0, total_pages: 1, data: records }),
+    search: async () => ({ status: "success", total_results: 3, page: 0, total_pages: 1, data: records }),
+    details: async id => {
+      const count = (calls.get(id) || 0) + 1; calls.set(id, count);
+      if (id === ids[2] && count === 1) throw new TechSpecsError("Synthetic quota", 429);
+      return { status: "success", data: { _id: id, Product: records[ids.indexOf(id)].Product,
+        Inside: { RAM: { Capacity: "16 GB", Unknown: null } }, Metadata: { Source: "Synthetic fixture" },
+        Accessories: [{ Name: "Test adapter" }], HasTouchscreen: false } };
+    },
+  });
+  const server = createServer(async (request, response) => {
+    if (await handler(request, response)) return;
+    const asset = await fetch(new URL(request.url, baseURL));
+    response.writeHead(asset.status, { "Content-Type": asset.headers.get("content-type") || "text/plain" });
+    response.end(Buffer.from(await asset.arrayBuffer()));
+  });
+  server.listen(0, "127.0.0.1"); await once(server, "listening");
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await page.goto(`${origin}/laptops/`);
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(3);
+    await expect(page.getByRole("tabpanel", { name: /Synthetic laptop 1/ })).toContainText("16 GB");
+    await tabs.nth(0).focus(); await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel", { name: /Synthetic laptop 2/ })).toContainText("Synthetic fixture");
+    expect(page.url()).toContain(`/laptops/?id=${ids[1]}`);
+    await page.getByRole("button", { name: "Retrieve all specifications on this page" }).click();
+    await expect(page.locator("[data-laptop-progress]")).toContainText("API request limit reached");
+    await expect(page.locator("[data-laptop-progress]")).toContainText("2 of 3");
+    await page.getByRole("button", { name: "Retrieve all specifications on this page" }).click();
+    await expect(page.locator("[data-laptop-progress]")).toContainText("3 of 3");
+    expect(calls.get(ids[0])).toBe(1); expect(calls.get(ids[1])).toBe(1);
+    await tabs.nth(0).click();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+      for (const width of [1440, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+        if (theme === "light" && [1440,390].includes(width)) {
+          await mkdir(".impeccable/review", { recursive: true });
+          await page.screenshot({ path: `.impeccable/review/laptop-${width}.png`, fullPage: true });
+        }
+      }
+      expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+    }
+    const noJS = await browser.newContext({ javaScriptEnabled: false });
+    const fallback = await noJS.newPage();
+    await fallback.goto(`${origin}/laptops/?id=${ids[0]}`);
+    await expect(fallback.locator(".laptop-panel:visible")).toContainText("Test adapter");
+    await noJS.close();
+  } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+});
 
 test("live device form, specifications, quota recovery and responsive themes", async ({ page, baseURL }) => {
   const id = "111111111111111111111111";
@@ -76,7 +139,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("catalog discovery, sorting, URL reload and history", async ({ page }) => {
-  await page.goto("/laptops/");
+  await page.goto("/sample-laptops/");
   await expect(page.locator("[data-api-status]")).toContainText("updated");
   await page.getByRole("searchbox").fill("  DELL  ");
   await expect(page.locator(".product-card:visible")).toHaveCount(3);
@@ -106,7 +169,7 @@ test("catalog discovery, sorting, URL reload and history", async ({ page }) => {
 test("shortlist caps at three, persists, shares IDs and handles invalid URLs", async ({
   page,
 }) => {
-  await page.goto("/laptops/");
+  await page.goto("/sample-laptops/");
   await page.locator('[data-add="78"]').click();
   await page.locator('[data-add="79"]').click();
   await page.locator('[data-add="80"]').click();
@@ -151,7 +214,7 @@ test("failed API retains useful content and retry refreshes demo prices", async 
             json: { products: [{ id: 78, title: "Laptop", price: 2100 }] },
           }),
   );
-  await page.goto("/laptops/");
+  await page.goto("/sample-laptops/");
   await expect(page.locator("[data-api-status]")).toContainText(
     "Update unavailable",
   );
@@ -189,10 +252,11 @@ test("theme, mobile menu, keyboard and product gallery", async ({ page }) => {
 test("server-rendered products survive disabled JavaScript and unavailable storage", async ({
   browser,
   page,
+  baseURL,
 }) => {
   const noJS = await browser.newContext({ javaScriptEnabled: false });
   const staticPage = await noJS.newPage();
-  await staticPage.goto("http://127.0.0.1:8765/laptops/");
+  await staticPage.goto(`${baseURL}/sample-laptops/`);
   await expect(staticPage.locator(".product-card")).toHaveCount(12);
   await staticPage
     .getByRole("link", { name: "MacBook Pro 14", exact: true })
@@ -200,7 +264,7 @@ test("server-rendered products survive disabled JavaScript and unavailable stora
   await expect(
     staticPage.getByRole("heading", { name: "MacBook Pro 14", exact: true }),
   ).toBeVisible();
-  await staticPage.goto("http://127.0.0.1:8765/mobile-phones/");
+  await staticPage.goto(`${baseURL}/mobile-phones/`);
   await expect(staticPage.locator(".product-card")).toHaveCount(12);
   await expect(staticPage.locator(".product-description")).toHaveCount(12);
   await noJS.close();
@@ -211,7 +275,7 @@ test("server-rendered products survive disabled JavaScript and unavailable stora
       },
     }),
   );
-  await page.goto("/laptops/");
+  await page.goto("/sample-laptops/");
   await page.locator('[data-add="78"]').click();
   await expect(page.locator(".shortlist-item")).toHaveCount(1);
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
@@ -244,7 +308,7 @@ test("mobile phones have independent filters, model details and a shared device 
   await expect(page.locator(".breadcrumbs")).toContainText("Mobile phones");
   await page.getByRole("button", { name: "View 2 of iPhone 13 Pro" }).click();
   await expect(page.locator(".detail-image")).toHaveAttribute("src", "/images/mobile-phones/123-2.webp");
-  await page.goto("/laptops/");
+  await page.goto("/sample-laptops/");
   await expect(page.locator("#brand-filter option")).toHaveCount(6);
   await page.locator('[data-add="78"]').click();
   await page.locator("[data-compare-link]").click();
@@ -263,7 +327,7 @@ test("all public pages, responsive widths, image loading and accessibility", asy
   test.setTimeout(240000);
   const routes = [
     "/",
-    "/laptops/",
+    "/sample-laptops/",
     "/mobile-phones/",
     ...products.map((product) => `/${product.category}/${product.slug}/`),
     "/compare/?ids=78,123",
@@ -332,7 +396,7 @@ test("all public pages, responsive widths, image loading and accessibility", asy
       });
   }
   for (const link of links)
-    expect((await request.get(link)).status(), link).toBe(200);
+    expect((await (link.startsWith("/laptops/") ? request.head(link) : request.get(link))).status(), link).toBe(200);
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });
