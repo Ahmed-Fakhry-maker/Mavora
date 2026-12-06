@@ -13,9 +13,11 @@ npm run dev
 
 Open the URL printed in the terminal (normally [Mavora](http://127.0.0.1:8765/)). If port 8765 is busy, the server tries the next available port, up to 8785. To require a specific port in PowerShell, set `$env:PORT = "9000"` before running `npm run dev`; an occupied explicit port reports an error. The server builds on startup. Run `npm run build` after source edits to update the running preview.
 
-Every page uses the same header, search, category navigation, section links and footer, including guides, support and error pages. Choose **Browse** to open `/browse/`. **Laptops** and **Mobile phones** select the category; the section links stay in the same order everywhere. Existing page URLs remain available, and phone shortlists retain their comparison context.
+Every page uses the same header, search, category navigation, section links and footer, including guides, support and error pages. Choose **Browse** to open `/browse/` with all 12 laptop cards. **Laptops** and **Mobile phones** each open their complete 12-product collection; the section links stay in the same order everywhere. **Live laptop specs** opens the separate TechSpecs workspace at `/laptops/`. Existing page URLs remain available, and phone shortlists retain their comparison context.
 
 **Search all devices** responds to typing and searches all 24 sample models. It returns every match whose model name, brand or brand-plus-model starts with the input, ignoring case and repeated whitespace. Results support Arrow Up/Down, Tab and Escape. Submit to open `/search/`, with filters, sorting, reloadable URLs and the same prefix matching. The Node server also renders these search results without JavaScript; static hosting requires JavaScript to apply query filters. Sample catalog searches use the same matcher. Live specification searches remain explicit API requests; each provider page is filtered by prefix, with page-specific counts and provider pagination retained. No whole-provider-catalog completeness is implied.
+
+**Primary navigation:** Browse, About Mavora, and Help & contact appear in that order in the header and footer on every page. All three stay visible on mobile and work without JavaScript. Category tabs and device tools are secondary links within Browse. Current-page indicators cover both the static pages and server-rendered device/search pages. Restart `npm run dev` after changing server-side templates; rebuilding alone only updates generated files.
 
 ## Build and deploy
 

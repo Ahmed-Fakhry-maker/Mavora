@@ -59,8 +59,13 @@ export function layout({
   image = "/images/laptops/78-1.webp",
 }) {
   const inBrowse = Boolean(browseSection);
-  const navLink = (url, text, key) =>
-    `<a href="${url}"${(key === "browse" ? inBrowse : active === key) ? ' aria-current="page"' : ""}>${text}</a>`;
+  const primaryLinks = [
+    ["/browse/", "Browse", "browse"],
+    ["/about/", "About Mavora", "about"],
+    ["/contact/", "Help & contact", "contact"],
+  ].map(([url, text, key]) =>
+    `<a href="${url}"${(key === "browse" ? inBrowse || active === "browse" : active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
+  ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
@@ -71,11 +76,11 @@ export function layout({
     <link rel="stylesheet" href="/styles/site.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
   </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Mavora home">${logo}</a>
-      <nav class="desktop-nav" aria-label="Main">${navLink("/browse/", "Browse", "browse")}${navLink("/about/", "About Mavora", "about")}${navLink("/contact/", "Help & contact", "contact")}</nav>
-      <div class="header-actions"><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button><a class="button button-small header-cta" href="/devices/?category=${browseCategory === "mobile-phones" ? "Smartphones" : "Laptops"}">Find device specs ${icon("arrow")}</a><button class="icon-button menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open navigation" hidden>${icon("menu")}</button></div>
-    </div><nav id="mobile-menu" class="mobile-nav" aria-label="Mobile" hidden>${navLink("/browse/", "Browse", "browse")}${navLink("/about/", "About Mavora", "about")}${navLink("/contact/", "Help & contact", "contact")}</nav></header>
+      <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
+      <div class="header-actions"><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button><a class="text-link header-cta" href="/devices/?category=${browseCategory === "mobile-phones" ? "Smartphones" : "Laptops"}">Find device specs ${icon("arrow")}</a></div>
+    </div></header>
     <main id="main" tabindex="-1">${browseNavigation(browseCategory, browseSection)}<div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A little clarity.<br>A better device decision.</p></div><div class="footer-links"><div><h2>Explore</h2><a href="/browse/">Browse</a><a href="/laptops/">All laptops</a><a href="/mobile-phones/">Mobile phones</a><a href="/compare/">Compare devices</a><a href="/guides/">Buying guides</a></div><div><h2>About</h2><a href="/about/">About Mavora</a><a href="/contact/">Help & contact</a><a href="/privacy/">Privacy</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Device guide. No purchases or live offers.</span><a href="https://developer.techspecs.io/">Specs: TechSpecs ${icon("arrow")}</a><a href="https://dummyjson.com/docs/products">Sample data: DummyJSON ${icon("arrow")}</a><span>Additional model images: Apple Newsroom &amp; Notebookcheck</span></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A little clarity.<br>A better device decision.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Device tools</h2><a href="/laptops/">All laptops</a><a href="/mobile-phones/">Mobile phones</a><a href="/compare/">Compare devices</a><a href="/guides/">Buying guides</a><a href="/devices/">Find device specs</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Device guide. No purchases or live offers.</span><a href="/privacy/">Privacy</a><a href="https://developer.techspecs.io/">Specs: TechSpecs ${icon("arrow")}</a><a href="https://dummyjson.com/docs/products">Sample data: DummyJSON ${icon("arrow")}</a><span>Additional model images: Apple Newsroom &amp; Notebookcheck</span></div></div></footer>
     <aside class="shortlist-bar" aria-label="Device shortlist" hidden><div class="shortlist-items"></div><div class="shortlist-actions"><button class="text-button" data-clear-shortlist>Clear</button><a class="button" data-compare-link href="/compare/">Compare <span data-compare-count>0</span> ${icon("arrow")}</a></div></aside><p class="toast" role="status" aria-live="polite" hidden></p>
   </body></html>`;
 }

@@ -17,6 +17,7 @@ export function createCatalogSearchHandler(products) {
     });
     response.end(request.method === "HEAD" ? "" : layout({
       title: "Search all devices",
+      active: "browse",
       description: "Find sample laptops and phones by the beginning of their name or brand.",
       content: status === 200 ? catalog(products, "all", "/search/", state)
         : '<section class="wrap empty-state"><h1>Check your search.</h1><p>Use the search form with a name of up to 200 characters.</p><a class="button" href="/search/">Search devices</a></section>',

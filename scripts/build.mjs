@@ -48,9 +48,9 @@ await page("", {
 await page("browse", {
   title: "Browse",
   description: "Browse laptops and mobile phones, find specifications and compare devices.",
-  content: laptopPage({ staticHost: true }),
+  content: catalog(laptops, "laptops", "/browse/"),
   active: "laptops",
-  pageClass: "live-device-page",
+  browseSection: "sample",
 });
 await page("browse/mobile-phones", {
   title: "Browse mobile phones",
@@ -61,6 +61,7 @@ await page("browse/mobile-phones", {
 });
 await page("search", {
   title: "Search all devices",
+  active: "browse",
   description: "Find every sample laptop and phone whose name or brand starts with your search.",
   content: catalog(products, "all", "/search/"),
 });

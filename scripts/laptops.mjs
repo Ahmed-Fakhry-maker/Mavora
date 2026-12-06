@@ -112,7 +112,7 @@ export function createLaptopPageHandler(client) {
   return async function handleLaptopPage(request, response) {
     const url = new URL(request.url, "http://localhost");
     const apiMatch = url.pathname.match(/^\/api\/laptops\/([^/]+)$/);
-    if (!apiMatch && !["/browse", "/browse/", "/laptops", "/laptops/"].includes(url.pathname))
+    if (!apiMatch && !["/laptops", "/laptops/"].includes(url.pathname))
       return false;
     const query = url.searchParams.get("q") || "";
     const pageValue = url.searchParams.get("page") || "0";

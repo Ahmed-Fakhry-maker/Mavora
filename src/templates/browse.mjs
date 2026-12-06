@@ -3,8 +3,8 @@ export function browseNavigation(category = "laptops", section = "") {
   const phones = category === "mobile-phones";
   const current = (selected) => selected ? ' aria-current="page"' : "";
   const sections = [
-        ["configurations", "/browse/", "All laptops"],
-        ["sample", "/sample-laptops/", "Sample collection"],
+        ["sample", "/browse/", "Laptop collection"],
+        ["configurations", "/laptops/", "Live laptop specs"],
         ["collection", "/browse/mobile-phones/", "All phones"],
         ["specifications", "/devices/", "Specifications"],
         ["compare", "/compare/", "Compare devices"],

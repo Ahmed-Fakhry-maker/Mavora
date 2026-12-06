@@ -160,6 +160,7 @@ export function infoPage(type) {
   }[type];
   return {
     title: info[0],
+    active: type,
     content: `<section class="wrap info-page"><div class="info-intro"><h1>${info[0]}</h1><p class="lead">${info[1]}</p></div><div class="prose">${info[2]}<a class="text-link" href="/laptops/">Browse laptops ${icon("arrow")}</a></div></section>`,
   };
 }

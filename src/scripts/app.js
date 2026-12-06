@@ -89,32 +89,6 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener(
   },
 );
 
-const menuButton = $(".menu-toggle");
-const menu = $("#mobile-menu");
-menuButton.hidden = false;
-function closeMenu() {
-  menu.hidden = true;
-  menuButton.setAttribute("aria-expanded", "false");
-  menuButton.setAttribute("aria-label", "Open navigation");
-}
-menuButton.addEventListener("click", () => {
-  menu.hidden = !menu.hidden;
-  menuButton.setAttribute("aria-expanded", String(!menu.hidden));
-  menuButton.setAttribute(
-    "aria-label",
-    menu.hidden ? "Open navigation" : "Close navigation",
-  );
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !menu.hidden) {
-    closeMenu();
-    menuButton.focus();
-  }
-});
-matchMedia("(min-width: 851px)").addEventListener("change", (event) => {
-  if (event.matches) closeMenu();
-});
-
 $$(".gallery-thumbs").forEach((gallery) => {
   gallery.hidden = false;
   gallery.addEventListener("click", (event) => {
