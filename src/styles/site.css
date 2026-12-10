@@ -82,7 +82,7 @@
 .commerce-page { padding-bottom: 88px; min-height: 65vh; overflow-wrap: anywhere; }
 .shop-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-block: 16px; border-bottom: 1px solid var(--border); }
 .shop-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 650; }
-.shop-nav a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
+.shop-nav a:hover, .shop-nav a[aria-current="page"] { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
 .shop-heading { padding-block: 44px 28px; max-width: 960px; }
 .shop-heading h1 { margin-block: 12px 20px; }
 .shop-heading .lead { max-width: 740px; color: var(--muted); }

@@ -128,9 +128,13 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).toHaveURL(`${shop.url}/shop/products/${ids.product}/`);
       await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Save to wishlist" }).click()]);
-      await expect(page.locator(".shop-session")).toContainText(
-        "Test customer",
-      );
+      const accountLink = page.locator(".shop-session").getByRole("link", { name: "Account", exact: true });
+      await expect(accountLink).toHaveAttribute("href", "/account/");
+      await expect(page.locator(".shop-session")).not.toContainText("Test customer");
+      await accountLink.click();
+      await expect(page).toHaveURL(`${shop.url}/account/`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your shop account");
+      await page.goto(`${shop.url}/shop/products/${ids.product}/`);
       await page.getByLabel("Your review").fill("Useful product details.");
       await page.getByRole("radio", { name: "4 stars", exact: true }).check();
       await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Submit review" }).click()]);

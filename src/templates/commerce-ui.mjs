@@ -33,14 +33,19 @@ export function price(value, currency) {
     ? new Intl.NumberFormat("en", { style: "currency", currency }).format(value)
     : `${amount} · currency unconfirmed`;
 }
-export const shopNav = `<nav class="shop-nav" aria-label="Shop"><a href="/shop/">Shop products</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Cart</a><a href="/account/">Account</a><a href="/account/addresses/">Addresses</a><a href="/account/orders/">Orders</a></nav>`;
+export const shopNav = (active = "") => `<nav class="shop-nav" aria-label="Shop">${[
+  ["/wishlist/", "Wishlist", "wishlist"],
+  ["/account/", "Account", "account"],
+  ["/account/addresses/", "Addresses", "addresses"],
+  ["/account/orders/", "Orders", "orders"],
+].map(([href, label, key]) => `<a href="${href}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`;
 export function shell(
   title,
   intro,
   body,
-  { session, accountsEnabled = false, notice = "", heading = true, accountNavigation = true, pageType = "", serviceNotice = true } = {},
+  { session, accountsEnabled = false, notice = "", heading = true, accountNavigation = true, pageType = "", serviceNotice = true, active = "" } = {},
 ) {
-  return `<div class="wrap commerce-page ${e(pageType)}">${accountNavigation && accountsEnabled ? shopNav : ""}${heading ? `<header class="shop-heading" data-enter><h1>${e(title)}</h1>${intro ? `<p class="lead">${e(intro)}</p>` : ""}</header>` : ""}${notice ? `<p class="shop-notice" role="status">${e(notice)}</p>` : ""}${session?.user ? `<div class="shop-session"><span>Signed in as ${e(session.user.name)}</span>${form("logout", session.csrf, "", "Sign out", { back: "/shop/", className: "shop-inline" })}</div>` : ""}${body}${!accountsEnabled && serviceNotice ? `<div class="shop-service-note"><span>${icon("book")} Accounts and checkout are currently unavailable. You can still explore the full collection.</span><a href="/contact/#orders">Shopping help ${icon("arrow")}</a></div>` : ""}<script type="module" src="/scripts/commerce-api.js"></script></div>`;
+  return `<div class="wrap commerce-page ${e(pageType)}">${accountNavigation && accountsEnabled ? shopNav(active) : ""}${heading ? `<header class="shop-heading" data-enter><h1>${e(title)}</h1>${intro ? `<p class="lead">${e(intro)}</p>` : ""}</header>` : ""}${notice ? `<p class="shop-notice" role="status">${e(notice)}</p>` : ""}${session?.user ? `<div class="shop-session"><a class="text-link" href="/account/">Account</a>${form("logout", session.csrf, "", "Sign out", { back: "/shop/", className: "shop-inline" })}</div>` : ""}${body}${!accountsEnabled && serviceNotice ? `<div class="shop-service-note"><span>${icon("book")} Accounts and checkout are currently unavailable. You can still explore the full collection.</span><a href="/contact/#orders">Shopping help ${icon("arrow")}</a></div>` : ""}<script type="module" src="/scripts/commerce-api.js"></script></div>`;
 }
 export function pager(
   result,

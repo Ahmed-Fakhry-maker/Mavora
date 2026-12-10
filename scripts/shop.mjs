@@ -257,6 +257,11 @@ export async function createCommerceHandler({
         path,
       );
     if (!api && !page) return false;
+    const active = path.startsWith("/account/")
+      ? ["addresses", "orders"].includes(path.split("/")[2])
+        ? path.split("/")[2]
+        : "account"
+      : path.split("/")[1] || "home";
     // Keep old bookmarks and query state on the single Shop listing route.
     if (["/browse", "/browse/", "/shop"].includes(path) && ["GET", "HEAD"].includes(request.method)) {
       response.writeHead(308, { Location: `/shop/${url.search}` });
@@ -288,7 +293,7 @@ export async function createCommerceHandler({
           description: "Explore fashion, electronics, home and more with Mavora.",
           image,
           content,
-          active: path === "/" ? "home" : path.startsWith("/account/") ? "account" : "shop",
+          active,
           pageClass: "commerce",
         }),
       );
@@ -313,6 +318,7 @@ export async function createCommerceHandler({
         );
       session = sid && (await sessions.get(sid));
       const options = () => ({
+        active,
         session,
         accountsEnabled: config.accountsEnabled,
         keywordSearchEnabled: config.keywordSearchEnabled,
@@ -670,7 +676,7 @@ export async function createCommerceHandler({
               : "The shop needs a moment",
             message,
             `<a class="button" href="${e(safeReturn(path, "/shop/"))}">Return to this page</a> <a class="text-link" href="/shop/">Browse all products</a>`,
-            { accountsEnabled: config.accountsEnabled },
+            { accountsEnabled: config.accountsEnabled, active },
           ),
         );
     }
