@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed in the terminal (normally http://127.0.0.1:8765/). The server builds on startup and chooses another port if the default is busy. Run `npm run build` after source edits; restart the server after changing server-side templates or handlers.
+Open the URL printed in the terminal (normally http://127.0.0.1:8765/). `npm run dev` watches templates, server code, styles, browser scripts, public assets and `.env.local`; changes automatically rebuild and restart the server. Refresh the page after the restart to see your edits. Development responses disable browser caching. If the port is already occupied, development reports an error instead of silently serving a second copy on another port. Stop the existing server or set `PORT` to use a different port.
 
 The homepage retrieves the current Route categories and six featured products. **Shop** opens `/shop/` with all provider categories, category-specific headings, brand and price filters, sorting and 12 products per page. Category images and IDs come from the API; categories with no inventory show an empty state. Category links reset other filters and pagination. Forms, pagination and product breadcrumbs work without JavaScript. Legacy `/browse/` links redirect to `/shop/` and preserve filters, sorting and pagination.
 

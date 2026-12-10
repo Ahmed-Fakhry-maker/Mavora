@@ -31,9 +31,12 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error("PORT must be an integer between 1 and 65535.");
   process.exit(1);
 }
-const lastPort = explicitPort ? port : port + 20;
+// Watched development must not silently open a second site on another port.
+const lastPort = explicitPort || process.env.MAVORA_DEV_SERVER === "true" ? port : port + 20;
 
 const server = createServer(async (request, response) => {
+  if (process.env.NODE_ENV !== "production")
+    response.setHeader("Cache-Control", "no-store");
   try {
     if (await handleCommerce(request, response)) return;
     let file = resolve(

@@ -14,8 +14,8 @@ async function occupy(t, port = 0) {
   return server.address().port;
 }
 
-function launch(t, port) {
-  const env = { ...process.env };
+function launch(t, port, overrides = {}) {
+  const env = { ...process.env, ...overrides };
   env.COMMERCE_ENABLED = "false";
   delete env.PORT;
   if (port !== undefined) env.PORT = String(port);
@@ -116,5 +116,22 @@ test(
       server.output(),
       /PORT must be an integer between 1 and 65535/,
     );
+  },
+);
+
+test(
+  "watched development refuses an occupied default port instead of opening another copy",
+  { timeout: 15000 },
+  async t => {
+    try {
+      await occupy(t, 8765);
+    } catch (error) {
+      if (error.code !== "EADDRINUSE") throw error;
+    }
+    const server = launch(t, undefined, { MAVORA_DEV_SERVER: "true" });
+    const [code] = await server.exited;
+    assert.equal(code, 1);
+    assert.match(server.output(), /port 8765 is in use/);
+    assert.doesNotMatch(server.output(), /trying 8766|Mavora is running/);
   },
 );
