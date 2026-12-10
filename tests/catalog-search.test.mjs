@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createCatalogSearchHandler } from "../scripts/catalog-search.mjs";
 import { filterDevicePrefixes } from "../scripts/live-devices.mjs";
+import { paginateProducts, catalogStatus } from "../src/scripts/search.js";
 const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 
 test("shared search renders all prefix matches without JavaScript and rejects invalid requests", async t => {
@@ -17,10 +18,18 @@ test("shared search renders all prefix matches without JavaScript and rejects in
   const response = await fetch(`${origin}/search/?q=aPp`);
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.match(html, /6 of 24 devices/);
+  assert.ok(html.includes(catalogStatus(paginateProducts(products, { q: "aPp" }), "devices")));
   assert.match(html, /value="aPp"/);
-  assert.equal((html.match(/<article class="product-card"/g) || []).length, 6);
-  assert.match(await (await fetch(`${origin}/search/?q=Book`)).text(), /0 of 24 devices/);
+  assert.equal((html.match(/<article class="product-card"/g) || []).length, paginateProducts(products, { q: "aPp" }).items.length);
+  assert.match(await (await fetch(`${origin}/search/?q=missing-model`)).text(), /0 devices found/);
+  for (const route of ["/browse/", "/browse/mobile-phones/", "/sample-laptops/", "/mobile-phones/"]) {
+    const page = await (await fetch(`${origin}${route}?page=9`)).text();
+    assert.equal((page.match(/<article class="product-card"/g) || []).length, 4);
+    assert.match(page, /Showing 97–100 of 100/);
+    assert.match(page, /data-catalog-page="8"/);
+    assert.match(page, /aria-current="page">9/);
+    assert.doesNotMatch(page, /rel="next"/);
+  }
   const unsafe = await (await fetch(`${origin}/search/?q=%3Cimg%3E`)).text();
   assert.match(unsafe, /value="&lt;img&gt;"/);
   assert.equal((await fetch(`${origin}/search/?q=${"a".repeat(201)}`)).status, 400);

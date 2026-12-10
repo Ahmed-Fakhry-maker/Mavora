@@ -6,24 +6,44 @@ import {
   validSelection,
   readState,
   stateURL,
+  paginateProducts,
 } from "../src/scripts/search.js";
 import { fetchUpdates, normalizeUpdates } from "../src/scripts/api.js";
 import { validateProducts } from "../scripts/validate-data.mjs";
 const catalog = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 const products = catalog.filter(product => product.id >= 78 && product.id <= 82);
 
-test("both collections contain 12 distinct real models with local images and model descriptions", () => {
-  assert.equal(validateProducts(catalog).length, 24);
+test("each category paginates 100 records without gaps or duplicates and clamps invalid pages", () => {
   for (const category of ["laptops", "mobile-phones"]) {
     const collection = catalog.filter(product => product.category === category);
-    assert.equal(collection.length, 12);
-    assert.equal(new Set(collection.map(product => product.slug)).size, 12);
-    assert.equal(new Set(collection.map(product => product.images[0].src)).size, 12);
-    assert.equal(new Set(collection.map(product => product.description)).size, 12);
+    const ids = [];
+    for (let page = 1; page <= 9; page++) {
+      const result = paginateProducts(collection, { page: String(page) });
+      assert.equal(result.totalPages, 9);
+      assert.equal(result.items.length, page === 9 ? 4 : 12);
+      ids.push(...result.items.map(product => product.id));
+    }
+    assert.equal(new Set(ids).size, 100);
+    assert.deepEqual(ids, [...collection].sort((a, b) => a.id - b.id).map(product => product.id));
+    for (const page of ["-1", "bad", "0", "1.5"]) assert.equal(paginateProducts(collection, { page }).page, 1);
+    assert.equal(paginateProducts(collection, { page: "9999" }).page, 9);
+    assert.equal(paginateProducts(collection, { q: "missing model", page: "9" }).items.length, 0);
+    const result = paginateProducts(collection, { brand: "Apple", sort: "price-asc" });
+    assert.ok(result.items.every(product => product.brand === "Apple"));
+    assert.ok(result.items.every((product, index, items) => !index || items[index - 1].priceAmount <= product.priceAmount));
+  }
+});
+
+test("both collections contain 100 distinct sourced records with local images and descriptions", () => {
+  assert.equal(validateProducts(catalog).length, 200);
+  for (const category of ["laptops", "mobile-phones"]) {
+    const collection = catalog.filter(product => product.category === category);
+    assert.equal(collection.length, 100);
+    assert.equal(new Set(collection.map(product => product.slug)).size, 100);
+    assert.equal(new Set(collection.map(product => product.description)).size, 100);
+    assert.ok(collection.filter(product => product.illustrativeImage).every(product => product.images[0].alt.includes("Illustrative")));
     assert.ok(collection.every(product => product.description.length > 100));
     assert.ok(collection.every(product => product.source.startsWith("https://")));
-    const brands = [...new Set(collection.map(product => product.brand))];
-    assert.ok(brands.every(brand => collection.filter(product => product.brand === brand).length > 1));
   }
 });
 
@@ -57,7 +77,8 @@ test("search combines normalized title, brand, budget and sorting without changi
   );
 });
 test("prefix search includes all matching names and brands and excludes internal substrings", () => {
-  const names = q => selectProducts(catalog, { q }).map(product => product.name);
+  const originalCatalog = catalog.filter(product => product.id < 2000);
+  const names = q => selectProducts(originalCatalog, { q }).map(product => product.name);
   assert.equal(names("aPp").length, 6);
   assert.equal(names("  Apple   MacBook  ").length, 3);
   assert.equal(names("iPh").length, 3);
@@ -65,7 +86,7 @@ test("prefix search includes all matching names and brands and excludes internal
   assert.deepEqual(names("Book"), []);
   assert.deepEqual(names("13 Pro"), []);
   assert.deepEqual(names("<script>"), []);
-  assert.equal(names("   ").length, catalog.length);
+  assert.equal(names("   ").length, originalCatalog.length);
 });
 
 test("shortlists reject unknown IDs, deduplicate and cap at three", () => {
@@ -81,6 +102,7 @@ test("filter URLs round trip reserved characters and preserve only supported fie
     brand: "",
     budget: "1500",
     sort: "price-asc",
+    page: "2",
   };
   const url = stateURL(state, "/laptops/");
   assert.deepEqual(readState(url.slice(url.indexOf("?"))), state);

@@ -7,11 +7,106 @@ import { createDevicePageHandler } from "../scripts/live-devices.mjs";
 import { TechSpecsError } from "../scripts/techspecs.mjs";
 import { createLaptopPageHandler } from "../scripts/laptops.mjs";
 import { mkdir } from "node:fs/promises";
+import { selectProducts, paginateProducts, catalogStatus } from "../src/scripts/search.js";
 const products = JSON.parse(readFileSync("src/data/products.json", "utf8"));
 const laptops = products.filter(product => product.category === "laptops");
 const phones = products.filter(product => product.category === "mobile-phones");
+const visibleNames = (collection, state = {}) => paginateProducts(collection, state).items.map(product => product.name);
 
-test("category tabs show all 12 product cards on desktop and mobile", async ({ page }) => {
+test("category pagination covers 100 products, remembers URLs and resets filters", async ({ page, browser, baseURL }) => {
+  test.setTimeout(90000);
+  for (const [route, category] of [["/browse/", "laptops"], ["/browse/mobile-phones/", "mobile-phones"]]) {
+    await page.goto(route);
+    await expect(page.locator("[data-api-status]")).toContainText("updated");
+    const seen = new Set();
+    const pager = page.locator(".catalog-pagination");
+    for (let number = 1; number <= 9; number++) {
+      await expect(page.locator(".product-card:visible")).toHaveCount(number === 9 ? 4 : 12);
+      await expect(pager.locator('[aria-current="page"]')).toHaveText(String(number));
+      const ids = await page.locator(".product-card:visible").evaluateAll(cards => cards.map(card => card.dataset.productId));
+      for (const id of ids) { expect(seen.has(id)).toBe(false); seen.add(id); }
+      if (number < 9) await pager.getByRole("link", { name: "Next", exact: true }).click();
+    }
+    expect(seen.size).toBe(100);
+    await expect(pager.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".product-card:visible")).toHaveCount(4);
+    await pager.getByRole("link", { name: "Previous", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${route}\\?page=8$`));
+    await page.goBack();
+    await expect(pager.locator('[aria-current="page"]')).toHaveText("9");
+    await page.getByLabel("Brand", { exact: true }).selectOption("Apple");
+    await expect(page).not.toHaveURL(/page=/);
+    const collection = products.filter(product => product.category === category);
+    await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(collection, { brand: "Apple" }));
+    await page.locator(".reset-filters").click();
+    await pager.getByRole("link", { name: "Page 2", exact: true }).click();
+    const add = page.locator(".product-card:visible [data-add]").first();
+    const id = await add.getAttribute("data-add");
+    await add.click();
+    await pager.getByRole("link", { name: "Page 1", exact: true }).click();
+    await expect(page.locator(`.shortlist-item [data-remove="${id}"]`)).toBeVisible();
+    await page.locator("[data-clear-shortlist]").click();
+    await page.getByRole("navigation", { name: "Browse categories" }).getByRole("link", { name: category === "laptops" ? "Mobile phones" : "Laptops", exact: true }).click();
+    await expect(page.locator('.catalog-pagination [aria-current="page"]')).toHaveText("1");
+  }
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const fallback = await context.newPage();
+    await fallback.goto(`${baseURL}/browse/mobile-phones/?page=9`);
+    await expect(fallback.locator(".product-card:visible")).toHaveCount(4);
+    await fallback.locator(".catalog-pagination").getByRole("link", { name: "Previous", exact: true }).click();
+    await expect(fallback.locator(".product-card:visible")).toHaveCount(12);
+    await fallback.getByLabel("Brand", { exact: true }).selectOption("Apple");
+    await fallback.getByRole("button", { name: "Apply filters", exact: true }).click();
+    await expect(fallback).not.toHaveURL(/page=/);
+    await expect(fallback.locator(".product-card:visible h3")).toHaveText(visibleNames(phones, { brand: "Apple" }));
+  } finally { await context.close(); }
+});
+
+test("page content stays within its route with and without JavaScript", async ({ browser, baseURL }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled, baseURL });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const route of ["/", "/about/", "/contact/", "/privacy/", "/404.html"]) {
+          await page.goto(route);
+          await expect(page.locator("main h1")).toHaveCount(1);
+          await expect(page.locator("main .browse-navigation")).toHaveCount(0);
+          await expect(page.getByRole("search", { name: "All devices", exact: true })).toHaveCount(0);
+        }
+        await page.goto("/browse/");
+        const primary = page.getByRole("navigation", { name: "Main", exact: true });
+        for (const [name, heading] of [["About Mavora", "A little clarity for your next device."], ["Help & contact", "A useful place to start."]]) {
+          await primary.getByRole("link", { name, exact: true }).click();
+          await expect(primary.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+          await expect(page.locator("main h1")).toHaveText(heading);
+          await expect(page.locator("main .browse-navigation, main .product-card")).toHaveCount(0);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+          if (javaScriptEnabled) {
+            await page.screenshot({ path: `test-results/isolated-${name === "About Mavora" ? "about" : "contact"}-${width}.png` });
+          }
+        }
+        await primary.getByRole("link", { name: "Browse", exact: true }).click();
+        await expect(page).toHaveURL(/\/browse\/$/);
+        await expect(page.locator("main .browse-navigation")).toHaveCount(1);
+        await expect(page.locator("main .product-card:visible").first()).toBeVisible();
+        await page.goBack();
+        await expect(page.locator("main h1")).toHaveText("A useful place to start.");
+        await expect(page.locator("main .browse-navigation, main .product-card")).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("category tabs show 12 of 100 product cards on desktop and mobile", async ({ page }) => {
   const categories = page.getByRole("navigation", { name: "Browse categories" });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -19,9 +114,9 @@ test("category tabs show all 12 product cards on desktop and mobile", async ({ p
     for (const [category, noun] of [["Laptops", "laptops"], ["Mobile phones", "phones"], ["Laptops", "laptops"]]) {
       await categories.getByRole("link", { name: category, exact: true }).click();
       await expect(page.locator(".product-card:visible")).toHaveCount(12);
-      await expect(page.locator("#catalog-status")).toHaveText(`12 of 12 ${noun}`);
-      await page.locator(".product-card").last().scrollIntoViewIfNeeded();
-      await expect(page.locator(".product-card").last()).toBeInViewport();
+      await expect(page.locator("#catalog-status")).toHaveText(`Showing 1–12 of 100 ${noun}`);
+      await page.locator(".product-card:visible").last().scrollIntoViewIfNeeded();
+      await expect(page.locator(".product-card:visible").last()).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     }
     await expect(page.getByRole("navigation", { name: "Browse pages" }).getByRole("link")).toHaveText(["Laptop collection", "All phones", "Compare devices", "Buying guides"]);
@@ -35,9 +130,9 @@ test("Browse groups related pages by device category and keeps phone comparison 
   const sections = page.getByRole("navigation", { name: "Browse pages" });
   await expect(categories.getByRole("link", { name: "Mobile phones", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(sections.getByRole("link")).toHaveText(["Laptop collection", "All phones", "Compare devices", "Buying guides"]);
-  await expect(page.locator(".product-card")).toHaveCount(12);
+  await expect(page.locator(".product-card:visible")).toHaveCount(12);
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("Samsung");
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(phones, { q: "Samsung" }));
   await page.reload();
   await expect(page.locator(".catalog-toolbar").getByRole("searchbox")).toHaveValue("Samsung");
   await page.locator(".reset-filters").click();
@@ -61,7 +156,7 @@ test("Browse groups related pages by device category and keeps phone comparison 
         await mkdir(".impeccable/review", { recursive: true });
         // Rasterize the full catalog in the viewport; some Chromium captures
         // leave decoded offscreen images blank when using fullPage alone.
-        for (const image of await page.locator(".product-image img").all()) {
+        for (const image of await page.locator(".product-image:visible img").all()) {
           await image.scrollIntoViewIfNeeded();
           await page.waitForTimeout(80);
         }
@@ -84,7 +179,7 @@ test("Browse groups related pages by device category and keeps phone comparison 
     await fallback.goto(new URL("/browse/mobile-phones/", page.url()).href);
     await expect(fallback.getByRole("navigation", { name: "Browse categories" }).getByRole("link", { name: "Laptops", exact: true })).toHaveAttribute("href", "/browse/");
     await fallback.getByRole("navigation", { name: "Browse categories" }).getByRole("link", { name: "Laptops", exact: true }).click();
-    await expect(fallback.locator(".product-card")).toHaveCount(12);
+    await expect(fallback.locator(".product-card:visible")).toHaveCount(12);
   } finally { await noJS.close(); }
 });
 
@@ -271,32 +366,32 @@ test("shared navigation isolates page content and Browse keeps instant prefix se
     await page.screenshot({ path: `test-results/primary-navigation-${width}.png` });
   }
   await input.fill("a");
-  await expect(results.locator("li")).toHaveCount(9);
+  await expect(results.locator("li")).toHaveCount(selectProducts(products, { q: "a" }).length);
   await input.fill("  aPp  ");
-  await expect(results.locator("li")).toHaveCount(6);
+  await expect(results.locator("li")).toHaveCount(selectProducts(products, { q: "app" }).length);
   await input.press("ArrowDown");
   await expect(results.locator("li a").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(input).toBeFocused();
   await expect(results).toBeHidden();
-  await input.fill("Book");
+  await input.fill("missing-model");
   await expect(results).toContainText("No matching devices");
   await expect(results.locator("li")).toHaveCount(0);
   await input.fill("<script>");
   await expect(results).toContainText("No matching devices");
   await input.fill("Apple Mac");
-  await expect(results.locator("li")).toHaveCount(3);
+  await expect(results.locator("li")).toHaveCount(selectProducts(products, { q: "Apple Mac" }).length);
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   }
   await input.press("Enter");
   await expect(page).toHaveURL(/\/search\/\?q=Apple\+Mac/);
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(products, { q: "Apple Mac" }));
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("iPh");
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(products, { q: "iPh" }));
   await page.reload();
-  await expect(page.locator(".product-card:visible h3")).toHaveText(["iPhone 6", "iPhone 13 Pro", "iPhone X"]);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(products, { q: "iPh" }));
   const noJS = await browser.newContext({ javaScriptEnabled: false });
   try {
     const fallback = await noJS.newPage();
@@ -310,8 +405,8 @@ test("shared navigation isolates page content and Browse keeps instant prefix se
     await primary.getByRole("link", { name: "Browse", exact: true }).click();
     await fallback.getByLabel("Search all devices", { exact: true }).fill("Apple");
     await fallback.getByRole("search", { name: "All devices", exact: true }).getByRole("button", { name: "Search", exact: true }).click();
-    await expect(fallback.locator(".product-card:visible")).toHaveCount(6);
-    await expect(fallback.locator("#catalog-status")).toHaveText("6 of 24 devices");
+    await expect(fallback.locator(".product-card:visible h3")).toHaveText(visibleNames(products, { q: "Apple" }));
+    await expect(fallback.locator("#catalog-status")).toHaveText(catalogStatus(paginateProducts(products, { q: "Apple" }), "devices"));
   } finally { await noJS.close(); }
 });
 
@@ -319,28 +414,20 @@ test("catalog discovery, sorting, URL reload and history", async ({ page }) => {
   await page.goto("/sample-laptops/");
   await expect(page.locator("[data-api-status]")).toContainText("updated");
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("  DELL  ");
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
-  await expect(page.locator(".product-card:visible h3")).toHaveText(["XPS 13 9300", "XPS 13 9310", "XPS 15 9500"]);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(laptops, { q: "Dell" }));
   await page.reload();
   await expect(page.locator(".catalog-toolbar").getByRole("searchbox")).toHaveValue("  DELL  ");
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(laptops, { q: "Dell" }));
   await page.getByRole("button", { name: "Reset filters" }).first().click();
   await page.getByLabel("Demo price", { exact: true }).selectOption("1500");
   await page.getByLabel("Sort by").selectOption("price-asc");
-  await expect(page.locator(".product-card:visible h3")).toHaveText([
-    "MacBook Air M1",
-    "Yoga 920",
-    "MacBook Air M2",
-    "Zenbook 14 OLED UX3402",
-    "MateBook X Pro",
-    "XPS 13 9300",
-  ]);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(laptops, { budget: "1500", sort: "price-asc" }));
   await page.getByLabel("Brand", { exact: true }).selectOption("Apple");
-  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(laptops, { brand: "Apple", budget: "1500", sort: "price-asc" }));
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("missing model");
   await expect(page.locator("#catalog-empty")).toBeVisible();
   await page.goBack();
-  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(laptops, { brand: "Apple", budget: "1500", sort: "price-asc" }));
 });
 
 test("shortlist caps at three, persists, shares IDs and handles invalid URLs", async ({
@@ -438,7 +525,7 @@ test("server-rendered products survive disabled JavaScript and unavailable stora
   const noJS = await browser.newContext({ javaScriptEnabled: false });
   const staticPage = await noJS.newPage();
   await staticPage.goto(`${baseURL}/sample-laptops/`);
-  await expect(staticPage.locator(".product-card")).toHaveCount(12);
+  await expect(staticPage.locator(".product-card:visible")).toHaveCount(12);
   await staticPage
     .getByRole("link", { name: "MacBook Pro 14", exact: true })
     .click();
@@ -446,8 +533,8 @@ test("server-rendered products survive disabled JavaScript and unavailable stora
     staticPage.getByRole("heading", { name: "MacBook Pro 14", exact: true }),
   ).toBeVisible();
   await staticPage.goto(`${baseURL}/mobile-phones/`);
-  await expect(staticPage.locator(".product-card")).toHaveCount(12);
-  await expect(staticPage.locator(".product-description")).toHaveCount(12);
+  await expect(staticPage.locator(".product-card:visible")).toHaveCount(12);
+  await expect(staticPage.locator(".product-description:visible")).toHaveCount(12);
   await noJS.close();
   await page.addInitScript(() =>
     Object.defineProperty(window, "localStorage", {
@@ -469,17 +556,17 @@ test("mobile phones have independent filters, model details and a shared device 
   await page.getByRole("link", { name: "Browse mobile phones" }).click();
   await expect(page).toHaveURL(/\/mobile-phones\/$/);
   await expect(page.locator(".product-card:visible")).toHaveCount(12);
-  await expect(page.locator("#catalog-status")).toHaveText("12 of 12 phones");
-  await expect(page.locator(".product-description")).toHaveCount(12);
-  await expect(page.locator("#brand-filter option")).toHaveCount(5);
+  await expect(page.locator("#catalog-status")).toHaveText("Showing 1–12 of 100 phones");
+  await expect(page.locator(".product-description:visible")).toHaveCount(12);
+  await expect(page.locator("#brand-filter option")).toHaveCount(new Set(phones.map(product => product.brand)).size + 1);
   await page.getByLabel("Brand", { exact: true }).selectOption("Samsung");
-  await expect(page.locator(".product-card:visible")).toHaveCount(3);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(phones, { brand: "Samsung" }));
   await page.getByLabel("Demo price", { exact: true }).selectOption("500");
   await page.getByLabel("Sort by").selectOption("price-desc");
-  await expect(page.locator(".product-card:visible h3")).toHaveText(["Galaxy S8", "Galaxy S7"]);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(phones, { brand: "Samsung", budget: "500", sort: "price-desc" }));
   await page.reload();
   await expect(page.getByLabel("Brand", { exact: true })).toHaveValue("Samsung");
-  await expect(page.locator(".product-card:visible")).toHaveCount(2);
+  await expect(page.locator(".product-card:visible h3")).toHaveText(visibleNames(phones, { brand: "Samsung", budget: "500", sort: "price-desc" }));
   await page.locator(".catalog-toolbar").getByRole("searchbox").fill("missing");
   await expect(page.getByRole("heading", { name: "No phones found." })).toBeVisible();
   await page.locator("[data-reset]").click();
@@ -490,7 +577,7 @@ test("mobile phones have independent filters, model details and a shared device 
   await page.getByRole("button", { name: "View 2 of iPhone 13 Pro" }).click();
   await expect(page.locator(".detail-image")).toHaveAttribute("src", "/images/mobile-phones/123-2.webp");
   await page.goto("/sample-laptops/");
-  await expect(page.locator("#brand-filter option")).toHaveCount(6);
+  await expect(page.locator("#brand-filter option")).toHaveCount(new Set(laptops.map(product => product.brand)).size + 1);
   await page.locator('[data-add="78"]').click();
   await page.locator("[data-compare-link]").click();
   await expect(page.locator(".comparison-table thead h2")).toHaveText(["iPhone 13 Pro", "MacBook Pro 14"]);

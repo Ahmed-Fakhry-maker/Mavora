@@ -92,7 +92,7 @@ await page("sample-laptops", {
 });
 await page("mobile-phones", {
   title: "Browse mobile phones",
-  description: "Browse 12 real mobile phone models with distinct images, model descriptions and demonstration prices. Filter by brand and compare your shortlist.",
+  description: "Browse 100 mobile phone models, 12 per page, with model descriptions and demonstration prices. Filter by brand and compare your shortlist.",
   content: catalog(phones, "mobile-phones"),
   active: "mobile-phones",
   image: phones[0].images[0].src,
