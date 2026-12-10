@@ -4,7 +4,7 @@ Checked 10 December 2026. This report distinguishes local application fixes from
 
 ## Orders
 
-The local environment has `ROUTE_ACCOUNTS_ENABLED=true`, but `ROUTE_ORDER_HISTORY_ENABLED=false`. The orders page therefore cannot load history. This is an explicit server configuration gate, not a missing navigation link. The page now explains the unavailable state and links to shopping help.
+The reported failure was caused by `ROUTE_ORDER_HISTORY_ENABLED=false` in `.env.local`, despite accounts being enabled. The local environment now enables order history. The previous investigation only explained the disabled state and did not remove this blocker.
 
 The previous order display provided a raw timestamp, status, product names and total. It had no delivery address, item prices, product links or detailed receipt. These are now available in native expandable order details, with readable dates, newest orders first, and a cash-order receipt. Shipping and tax are shown only when returned by the provider. Payment and delivery states still come from provider records.
 
@@ -18,7 +18,9 @@ The wishlist is useful as a saved-for-later list across visits. Adding an item t
 
 ## Checkout
 
-The local environment has `ROUTE_CASH_ORDERS_ENABLED=false`, `ROUTE_ONLINE_CHECKOUT_ENABLED=false`, and no `ROUTE_CURRENCY`. Along with disabled history, these settings prevent purchasing. They have not been changed by this investigation.
+The reported checkout failure was caused by `ROUTE_CASH_ORDERS_ENABLED=false`, `ROUTE_ONLINE_CHECKOUT_ENABLED=false`, disabled history and no `ROUTE_CURRENCY`. The local environment now enables both methods and history, and configures EGP for display. `.env.example` contains the same working local configuration. EGP remains a launch configuration to confirm with the provider; the public product schema does not identify currency.
+
+A regression test now loads `.env.example` through the real `commerceConfig` parser before exercising cash order creation, online payment-session redirect and order history over HTTP. Earlier tests forced all capabilities on in their mock server, so they could pass while the actual local settings disabled checkout.
 
 Application gaps addressed:
 

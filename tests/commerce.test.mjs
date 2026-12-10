@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 import { createRouteClient } from "../scripts/route-api.mjs";
 import {
   collection,
@@ -66,6 +67,28 @@ async function customer(t, config = {}) {
   }
   return { ...server, request, refresh, act, login, cookie: () => cookie };
 }
+
+test("documented local environment allows cash checkout, online checkout and order history", async t => {
+  const config = commerceConfig(parseEnv(await readFile(new URL("../.env.example", import.meta.url), "utf8")));
+  for (const paymentMethod of ["cash", "online"]) {
+    const c = await customer(t, config);
+    await c.login();
+    assert.equal((await c.act("cart-add", { productId: ids.product })).status, 200);
+    const cart = await (await c.request("/api/commerce/cart")).json();
+    const page = await c.request("/checkout/", { headers: { Accept: "text/html" } });
+    assert.match(await page.text(), /action="\/api\/commerce\/checkout"/);
+    const result = await c.act("checkout", {
+      cartId: cart.id, cartVersion: cartVersion(cart), paymentMethod,
+      details: "Test street", phone: "01000000000", city: "Cairo", postalCode: "12345",
+    });
+    assert.equal(result.status, 200);
+    const { redirect } = await result.json();
+    assert.match(redirect, paymentMethod === "cash" ? /^\/account\/orders\/$/ : /^https:\/\/checkout\.stripe\.com\/c\//);
+    const history = await c.request("/api/commerce/orders");
+    assert.equal(history.status, 200);
+    assert.equal((await history.json()).length, paymentMethod === "cash" ? 1 : 0);
+  }
+});
 
 test("wishlist cards use the signed-in cart action and retain saved products", async t => {
   const c = await customer(t);
