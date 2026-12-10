@@ -20,7 +20,7 @@ test("legacy Browse URLs redirect directly to Shop without fetching products or 
   }
 });
 
-test("home and Shop follow provider taxonomy, preserve category pagination and separate the archive", async t => {
+test("home and Shop use only provider taxonomy and preserve category pagination", async t => {
   const shop = await startCommerceServer({ accountsEnabled: false });
   t.after(shop.close);
   const category = shop.state.categories[0];
@@ -34,6 +34,7 @@ test("home and Shop follow provider taxonomy, preserve category pagination and s
   assert.match(home, /New &amp; &lt;Seasonal&gt;/);
   assert.match(home, /src="\/images\/shop-unavailable.svg"/);
   assert.doesNotMatch(home, /class="browse-navigation"|class="hero-laptop"|data-product-id=/);
+  assert.doesNotMatch(home, /Device guide archive|Sample laptops|Sample phones|DummyJSON|TechSpecs|href="\/(?:laptops|mobile-phones|devices|compare|guides|sample-search|sample-laptops)\//);
   const browse = await (await fetch(`${shop.url}/shop/?category=${category._id}&page=2`)).text();
   assert.match(browse, /<h1>Women&#39;s Fashion<\/h1>/);
   assert.match(browse, /Page 2 of 2/);
@@ -66,4 +67,19 @@ test("provider failure is visible on the homepage and never substitutes device s
   const html = await result.text();
   assert.match(html, /The shop needs a moment/);
   assert.doesNotMatch(html, /data-provider="route"|data-product-id=/);
+});
+
+test("an empty API Mobiles category never adds local phones or laptop categories", async t => {
+  const shop = await startCommerceServer({ accountsEnabled: false });
+  t.after(shop.close);
+  const category = shop.state.categories[1];
+  category.name = "Mobiles";
+  const home = await (await fetch(shop.url + "/")).text();
+  assert.match(home, />Mobiles</);
+  assert.doesNotMatch(home, />Laptops</);
+  const result = await fetch(`${shop.url}/shop/?category=${category._id}`);
+  assert.equal(result.status, 200);
+  const html = await result.text();
+  assert.match(html, /No products in Mobiles right now/);
+  assert.doesNotMatch(html, /data-provider="route"|data-product-id=|iPhone|MacBook|DummyJSON|TechSpecs/);
 });

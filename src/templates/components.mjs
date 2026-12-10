@@ -1,4 +1,3 @@
-import { browseNavigation } from "./browse.mjs";
 
 export const escapeHTML = (value) =>
   String(value ?? "").replace(
@@ -57,11 +56,8 @@ export function layout({
   content,
   active = "",
   pageClass = "",
-  browseCategory = active === "mobile-phones" ? "mobile-phones" : "laptops",
-  browseSection = ({ laptops: "configurations", "mobile-phones": "collection", guides: "guides", compare: "compare" })[active],
   image = "/images/shop-unavailable.svg",
 }) {
-  const inBrowse = Boolean(browseSection) || active === "browse";
   const primaryLinks = [
     ["/shop/", "Shop", "shop"],
     ["/about/", "About Mavora", "about"],
@@ -72,7 +68,7 @@ export function layout({
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
-    <meta name="page-type" content="product"><meta name="site-kind" content="${inBrowse ? "tech" : "other"}"><meta name="theme-color" content="#f7f8fa">
+    <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f7f8fa">
     <meta property="og:title" content="${escapeHTML(title)} | Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
@@ -82,8 +78,7 @@ export function layout({
       <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
       <div class="header-actions"><nav class="commerce-access" aria-label="Shop access"><a href="/cart/" aria-label="Cart">${icon("bag")}<span>Cart</span></a><a href="/account/" aria-label="Account"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>Account</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
-    <main id="main" tabindex="-1">${inBrowse ? browseNavigation(browseCategory, browseSection) : ""}<div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a><details class="device-archive"><summary>Device guide archive</summary><a href="/sample-laptops/">Sample laptops</a><a href="/mobile-phones/">Sample phones</a><a href="/compare/">Compare sample devices</a><a href="/guides/">Device buying guides</a><a href="/devices/">Find device specs</a></details></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a><span>Device archive sources: DummyJSON, TechSpecs, Apple Newsroom &amp; Notebookcheck.</span></div></div></footer>
-    <aside class="shortlist-bar" aria-label="Device shortlist" hidden><div class="shortlist-items"></div><div class="shortlist-actions"><button class="text-button" data-clear-shortlist>Clear</button><a class="button" data-compare-link href="/compare/">Compare <span data-compare-count>0</span> ${icon("arrow")}</a></div></aside><p class="toast" role="status" aria-live="polite" hidden></p>
+    <main id="main" tabindex="-1"><div class="site-content">${content}</div></main>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a></div></div></footer>
   </body></html>`;
 }

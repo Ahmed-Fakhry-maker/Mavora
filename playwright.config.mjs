@@ -14,7 +14,8 @@ export default defineConfig({
   },
   webServer: {
     command: "npm run dev",
-    url: baseURL,
+    // Readiness must not depend on the external catalog API being available.
+    url: `${baseURL}/about/`,
     reuseExistingServer: true,
   },
   reporter: "list",

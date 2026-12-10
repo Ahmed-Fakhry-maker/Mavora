@@ -62,6 +62,19 @@ test(
     const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
     assert.equal(response.status, 200);
     assert.match(await response.text(), /Mavora/);
+    for (const path of [
+      "/sample-laptops/", "/laptops/", "/laptops/apple-macbook-pro-14/",
+      "/mobile-phones/", "/mobile-phones/apple-iphone-13-pro/",
+      "/browse/mobile-phones/", "/browse/mobile-phones/compare/",
+      "/search/", "/sample-search/", "/compare/", "/devices/", "/guides/",
+      "/19-%20DynamicPage.html", "/data/products.json",
+      "/images/laptops/78-1.webp", "/images/mobile-phones/3000-1.jpg",
+      "/scripts/api.js", "/scripts/laptop-tabs.js", "/api/laptops/example",
+    ]) {
+      const retired = await fetch(url + path, { signal: AbortSignal.timeout(5000) });
+      assert.equal(retired.status, 404, path);
+      assert.doesNotMatch(await retired.text(), /data-product-id=|DummyJSON|TechSpecs/);
+    }
     // Rebuilding temporarily removes generated files, including the 404 page.
     // The server must still answer and remain alive during that interval.
     const errorPage = resolve("dist/404.html");

@@ -1,23 +1,18 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import { createTechSpecsClient, loadTechSpecsEnv } from "./techspecs.mjs";
-import { createDevicePageHandler } from "./live-devices.mjs";
-import { createLaptopPageHandler } from "./laptops.mjs";
-import { createCatalogSearchHandler } from "./catalog-search.mjs";
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { createCommerceHandler } from "./shop.mjs";
 
-loadTechSpecsEnv();
+if (existsSync(".env.local")) loadEnvFile(".env.local");
 // Production serves a prebuilt tree; development preserves build-on-start behavior.
 if (process.env.NODE_ENV !== "production") await import("./build.mjs");
 const handleCommerce = await createCommerceHandler();
-const handleDevicePage = createDevicePageHandler(createTechSpecsClient());
-const handleLaptopPage = createLaptopPageHandler(createTechSpecsClient());
 
 const root = resolve("dist");
 // Keep error handling available while a separate build replaces dist/.
 const notFoundPage = await readFile(resolve(root, "404.html"));
-const handleCatalogSearch = createCatalogSearchHandler(JSON.parse(await readFile(resolve(root, "data/products.json"), "utf8")));
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
@@ -41,9 +36,6 @@ const lastPort = explicitPort ? port : port + 20;
 const server = createServer(async (request, response) => {
   try {
     if (await handleCommerce(request, response)) return;
-    if (await handleCatalogSearch(request, response)) return;
-    if (await handleLaptopPage(request, response)) return;
-    if (await handleDevicePage(request, response)) return;
     let file = resolve(
       root,
       "." +
