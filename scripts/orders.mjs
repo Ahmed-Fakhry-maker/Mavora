@@ -1,4 +1,7 @@
 import { CommerceError, id, order, text } from "./commerce-models.mjs";
+import { cartVersion } from "./cart.mjs";
+export const checkoutBlocked = (attempt, cartId) => Boolean(attempt &&
+  (attempt.state !== "confirmed" || attempt.cartId === cartId));
 export function paymentURL(value) {
   let url;
   try {
@@ -42,14 +45,15 @@ export function orderService(
       const rows = Array.isArray(result) ? result : result.data;
       if (!Array.isArray(rows))
         throw new CommerceError("Unsupported order history response.", 502);
-      const orders = rows.map(order);
+      const orders = rows.map(value => order(value,
+        value._id === session.checkoutAttempt?.orderId ? session.checkoutAttempt.order?.items || [] : []));
       if (orders.some((o) => o.userId !== session.user.id))
         throw new CommerceError(
           "The provider returned inconsistent order ownership.",
           502,
           "ownership",
         );
-      return orders;
+      return orders.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     },
     async checkout(action, body, session) {
       if (
@@ -63,9 +67,7 @@ export function orderService(
           "feature_disabled",
         );
       if (
-        session.checkoutAttempt &&
-        (session.checkoutAttempt.state !== "confirmed" ||
-          session.checkoutAttempt.cartId === body.cartId)
+        checkoutBlocked(session.checkoutAttempt, body.cartId)
       )
         throw new CommerceError(
           "A checkout was already submitted. Check order history before contacting the shop operator. Do not submit it again.",
@@ -80,13 +82,19 @@ export function orderService(
           "Your cart changed. Review it before checking out.",
           409,
         );
+      if (body.cartVersion != null && body.cartVersion !== cartVersion(current))
+        throw new CommerceError(
+          "Your cart quantities or prices changed. Review checkout again before placing your order.",
+          409,
+          "cart_changed",
+        );
       const shippingAddress = {
-        details: text(body.details, "address details", 500),
-        phone: text(body.phone, "phone", 30, 7),
-        city: text(body.city, "city", 80),
+        details: text(typeof body.details === "string" ? body.details.trim() : body.details, "address details", 500),
+        phone: text(typeof body.phone === "string" ? body.phone.trim() : body.phone, "phone", 30, 7),
+        city: text(typeof body.city === "string" ? body.city.trim() : body.city, "city", 80),
       };
       if (action === "order-cash")
-        shippingAddress.postalCode = text(body.postalCode, "postal code", 20);
+        shippingAddress.postalCode = text(typeof body.postalCode === "string" ? body.postalCode.trim() : body.postalCode, "postal code", 20);
       if (
         !checkoutStore ||
         !(await checkoutStore.claimCheckout(session.user.id, current.id))
@@ -110,7 +118,7 @@ export function orderService(
             token: session.token,
             body: { shippingAddress },
           });
-          const created = order(result.data);
+          const created = order(result.data, current.items);
           if (created.userId !== session.user.id)
             throw new CommerceError(
               "The provider returned inconsistent order ownership.",
@@ -120,6 +128,7 @@ export function orderService(
             ...session.checkoutAttempt,
             state: "confirmed",
             orderId: created.id,
+            order: created,
           };
           return { order: created };
         }
@@ -129,11 +138,12 @@ export function orderService(
             method: "POST",
             token: session.token,
             body: { shippingAddress },
-            query: { url: `${origin}/checkout/return/` },
+            query: { url: origin },
           },
         );
         const redirect = paymentURL(result.session?.url);
         session.checkoutAttempt.state = "redirected";
+        session.checkoutAttempt.redirect = redirect;
         return { redirect };
       } catch (error) {
         // A definitive rejection permits a corrected submission. Unknown outcomes remain blocked.

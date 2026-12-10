@@ -57,6 +57,15 @@ for (const form of document.querySelectorAll(".commerce-form")) {
           completed = true;
         } else if (result.error?.code === "unauthorized")
           location.assign("/account/sign-in/");
+        else if (result.error?.code === "cart_changed") {
+          status.replaceChildren(document.createTextNode(result.error.message + " "));
+          const review = document.createElement("a");
+          review.href = "/checkout/";
+          review.className = "text-link";
+          review.textContent = "Review updated checkout";
+          status.append(review);
+          completed = true;
+        }
         else
           status.textContent =
             result.error?.message || "The change could not be completed.";
@@ -100,3 +109,13 @@ document
           input.value = selected.dataset[key] || "";
         });
   });
+const paymentMethod = document.querySelector("[data-payment-method]");
+function updatePaymentMethod() {
+  if (!paymentMethod) return;
+  const form = paymentMethod.closest("form");
+  form.querySelector('[name="postalCode"]').required = paymentMethod.value === "cash";
+  form.querySelector('button[type="submit"]').textContent = paymentMethod.value === "cash"
+    ? "Place cash order" : "Continue to payment";
+}
+paymentMethod?.addEventListener("change", updatePaymentMethod);
+updatePaymentMethod();

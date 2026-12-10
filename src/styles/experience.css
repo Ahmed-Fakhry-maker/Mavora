@@ -242,6 +242,22 @@ input, select { accent-color: var(--blue); }
 .shop-account-panel { max-width: 540px; padding: 32px; }
 .commerce-form { gap: 20px; }
 .commerce-feedback:not(:empty) { padding: 12px 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
+.shop-address-choice { display: grid; gap: 16px; margin-block: 20px 28px; }
+.shop-address-choice button { justify-self: start; }
+.shop-checkout-split > .shop-summary { grid-column: 2; grid-row: 1; }
+.shop-checkout-split > section { grid-column: 1; grid-row: 1; }
+@media (max-width: 850px) {
+  .shop-checkout-split > .shop-summary, .shop-checkout-split > section { grid-column: 1; grid-row: auto; }
+}
+.shop-order { overflow-wrap: anywhere; }
+.shop-order-actions { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.shop-order-details { max-width: 760px; }
+.shop-order-details summary { min-height: 44px; padding-block: 12px; color: var(--blue); cursor: pointer; font-weight: 650; }
+.shop-order-details h3 { margin-block: 28px 12px; font-size: 18px; }
+.shop-order-details address { font-style: normal; line-height: 1.8; }
+.shop-order-totals { margin-block: 24px; }
+.shop-order-totals > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 8px; }
+.shop-order-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
 /* Information pages: clear wayfinding and readable answers. */
 .information-page { padding-block: 56px 88px; }
 .information-heading { max-width: 860px; margin-bottom: 56px; }

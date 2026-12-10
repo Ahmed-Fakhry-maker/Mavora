@@ -115,8 +115,9 @@ const actionFields = {
   "cart-remove": ["productId"],
   "cart-clear": [],
   "cart-coupon": ["couponName"],
-  "order-cash": ["cartId", "details", "phone", "city", "postalCode"],
-  "order-online": ["cartId", "details", "phone", "city"],
+  checkout: ["cartId", "cartVersion", "details", "phone", "city", "postalCode", "paymentMethod"],
+  "order-cash": ["cartId", "cartVersion", "details", "phone", "city", "postalCode"],
+  "order-online": ["cartId", "cartVersion", "details", "phone", "city"],
   "review-add": ["productId", "review", "rating"],
   "review-update": ["productId", "reviewId", "review", "rating"],
   "review-delete": ["productId", "reviewId"],
@@ -248,6 +249,18 @@ export async function createCommerceHandler({
   return async function handleCommerce(request, response) {
     const url = new URL(request.url, "http://localhost"),
       path = url.pathname;
+    // Provider deployments may append their own success/cancel paths to the base URL.
+    const normalizedPath = path.replace(/\/{2,}/g, "/").replace(/\/$/, "");
+    const paymentReturn = ["/allorders", "/checkout/return/allorders"].includes(normalizedPath);
+    const paymentCancel = normalizedPath === "/checkout/return/cart";
+    if (["GET", "HEAD"].includes(request.method) && (paymentReturn || paymentCancel || path === "/cart")) {
+      response.writeHead(303, {
+        Location: paymentReturn ? "/checkout/return/" : "/cart/",
+        "Cache-Control": "no-store",
+      });
+      response.end();
+      return true;
+    }
     const infoType = { "/about/": "about", "/contact/": "contact", "/privacy/": "privacy" }[path];
     if (infoType && config.enabled && config.accountsEnabled && ["GET", "HEAD"].includes(request.method)) {
       const sessionId = cookieId(request);
@@ -290,7 +303,7 @@ export async function createCommerceHandler({
     response.setHeader("Referrer-Policy", "same-origin");
     response.setHeader(
       "Content-Security-Policy",
-      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
     );
     const json = (status, data) => {
       response.writeHead(status, {
@@ -319,7 +332,7 @@ export async function createCommerceHandler({
       response.end();
     };
     let sid = cookieId(request),
-      session;
+      session, checkoutSubmission;
     const wantsJSON =
       (request.headers.accept || "").includes("application/json") ||
       (api && request.method === "GET");
@@ -379,6 +392,7 @@ export async function createCommerceHandler({
         rateLimit(request);
         const body = await readBody(request, action);
         requireCSRF(request, session, body, origin);
+        if (action === "checkout") checkoutSubmission = body;
         if (locks.has(sid))
           throw new CommerceError(
             "Another change is in progress. Wait for it to finish, then reload.",
@@ -442,12 +456,20 @@ export async function createCommerceHandler({
             await carts.mutate(action, body, session);
           else if (action.startsWith("review-"))
             await reviews.mutate(action, body, session);
-          else if (action.startsWith("order-")) {
+          else if (action.startsWith("order-") || action === "checkout") {
+            let checkoutAction = action;
+            if (action === "checkout") {
+              if (!["cash", "online"].includes(body.paymentMethod))
+                throw new CommerceError("Choose a payment method.");
+              if (typeof body.cartVersion !== "string" || !/^[a-f\d]{64}$/.test(body.cartVersion))
+                throw new CommerceError("Reload checkout to review your current cart.", 409, "cart_changed");
+              checkoutAction = body.paymentMethod === "cash" ? "order-cash" : "order-online";
+            }
             Object.defineProperty(session, "persist", {
               value: () => sessions.set(sid, session),
               configurable: true,
             });
-            const result = await orders.checkout(action, body, session);
+            const result = await orders.checkout(checkoutAction, body, session);
             destination = result.redirect || "/account/orders/";
           }
           if (session) await sessions.set(sid, session);
@@ -629,16 +651,36 @@ export async function createCommerceHandler({
               cartPage({ cart: await carts.get(session), ...options() }),
             );
             await sessions.set(sid, session);
-          } else if (path === "/checkout/")
+          } else if (path === "/checkout/") {
+            const currentCart = await carts.get(session);
+            let addresses = [], addressesUnavailable = false;
+            if (config.ordersEnabled && config.currency && (config.cashEnabled || config.onlineEnabled)) {
+              try { addresses = await accounts.addresses(session); }
+              catch (error) {
+                if (error.status === 401) throw error;
+                addressesUnavailable = true;
+              }
+            }
+            const addressId = url.searchParams.get("addressId");
+            const selectedAddress = addressId ? addresses.find(a => a.id === id(addressId)) : undefined;
+            if (addressId && !selectedAddress && !addressesUnavailable)
+              throw new CommerceError("Choose an address saved in your account.", 403);
             html(
               200,
               checkoutPage({
-                cart: await carts.get(session),
-                addresses: await accounts.addresses(session),
+                cart: currentCart,
+                addresses,
+                selectedAddress,
+                addressesUnavailable,
                 ...options(),
               }),
             );
-          else if (["/account/orders/", "/checkout/return/"].includes(path))
+            await sessions.set(sid, session);
+          } else if (["/account/orders/", "/checkout/return/"].includes(path)) {
+            if (!config.ordersEnabled) {
+              html(503, shell("Orders are unavailable", "Order history is currently unavailable. Contact the shop for help with an existing order.", '<a class="button" href="/contact/#orders">Get shopping help</a> <a class="text-link" href="/shop/">Browse products</a>', options()), "Your orders");
+              return true;
+            }
             html(
               200,
               ordersPage({
@@ -647,7 +689,7 @@ export async function createCommerceHandler({
                 ...options(),
               }),
             );
-          else
+          } else
             html(
               200,
               accountPage({
@@ -683,7 +725,18 @@ export async function createCommerceHandler({
         redirect(
           `/account/sign-in/?next=${encodeURIComponent(safeReturn(path))}`,
         );
-      else
+      else if (checkoutSubmission && session?.user && status !== 401) {
+        try {
+          html(status, checkoutPage({
+            ...config, session, cart: await carts.get(session), values: checkoutSubmission,
+            notice: message, active: "checkout",
+          }), "Checkout");
+        } catch {
+          html(status, shell("Checkout could not be confirmed", message,
+            '<a class="button" href="/account/orders/">Check your orders</a> <a class="text-link" href="/checkout/">Review checkout</a>',
+            { session, accountsEnabled: config.accountsEnabled }), "Checkout");
+        }
+      } else
         html(
           status,
           shell(

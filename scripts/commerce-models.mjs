@@ -157,22 +157,47 @@ export function cart(value) {
     }),
   };
 }
-export function order(value) {
+const providerDate = (value) => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+};
+export function order(value, fallbackItems = []) {
   const v = object(value);
   if (!Array.isArray(v.cartItems)) return bad();
   return {
     id: providerId(v._id),
+    number: Number.isSafeInteger(v.id) && v.id > 0 ? v.id : null,
     userId: providerId(typeof v.user === "string" ? v.user : v.user?._id),
     total: number(v.totalOrderPrice),
     paid: v.isPaid === true,
     delivered: v.isDelivered === true,
     method: providerText(v.paymentMethodType),
-    createdAt: typeof v.createdAt === "string" ? v.createdAt : "",
-    items: v.cartItems.map((line) => ({
-      title: providerText(line.product?.title),
-      count: number(line.count),
-      price: number(line.price),
-    })),
+    createdAt: providerDate(v.createdAt),
+    paidAt: providerDate(v.paidAt),
+    deliveredAt: providerDate(v.deliveredAt),
+    shippingPrice: v.shippingPrice == null ? null : number(v.shippingPrice),
+    taxPrice: v.taxPrice == null ? null : number(v.taxPrice),
+    shippingAddress: v.shippingAddress == null ? null : {
+      details: providerText(v.shippingAddress.details ?? ""),
+      city: providerText(v.shippingAddress.city ?? ""),
+      phone: providerText(v.shippingAddress.phone ?? ""),
+      postalCode: providerText(v.shippingAddress.postalCode ?? ""),
+    },
+    items: v.cartItems.map((line) => {
+      const p = line.product;
+      const productId = p == null ? null : providerId(typeof p === "string" ? p : p._id || p.id);
+      const fallback = fallbackItems.find(item => item.productId === productId);
+      const count = number(line.count);
+      if (!Number.isInteger(count) || count < 1) return bad();
+      return {
+        productId,
+        title: p?.title == null ? fallback?.title || "Product details unavailable" : providerText(p.title),
+        image: imageURL(p?.imageCover || fallback?.image),
+        count,
+        price: number(line.price),
+      };
+    }),
   };
 }
 export function listData(value, normalize) {

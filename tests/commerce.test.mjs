@@ -9,11 +9,13 @@ import {
   product,
   shopQuery,
   imageURL,
+  order,
   CommerceError,
 } from "../scripts/commerce-models.mjs";
 import { createSessionStore, sessionCookie } from "../scripts/session.mjs";
 import { commerceConfig, safeReturn } from "../scripts/shop.mjs";
 import { paymentURL } from "../scripts/orders.mjs";
+import { cartVersion } from "../scripts/cart.mjs";
 import { startCommerceServer, ids } from "./helpers/commerce-server.mjs";
 
 async function customer(t, config = {}) {
@@ -64,6 +66,143 @@ async function customer(t, config = {}) {
   }
   return { ...server, request, refresh, act, login, cookie: () => cookie };
 }
+
+test("wishlist cards use the signed-in cart action and retain saved products", async t => {
+  const c = await customer(t);
+  await c.login();
+  await c.act("wishlist-add", { productId: ids.product });
+  await c.act("wishlist-add", { productId: ids.other });
+  c.state.products[1].quantity = 0;
+  const page = await c.request("/wishlist/", { headers: { Accept: "text/html" } });
+  const html = await page.text();
+  assert.match(html, /action="\/api\/commerce\/cart-add"/);
+  assert.match(html, /disabled>Out of stock/);
+  assert.doesNotMatch(html, /Cart currently unavailable/);
+  assert.equal((await c.act("cart-add", { productId: ids.product })).status, 200);
+  assert.deepEqual(c.state.wishlist, [ids.product, ids.other]);
+  assert.equal(c.state.cart[0].product._id, ids.product);
+});
+
+test("checkout rejects stale quantities and prices before creating an order and accepts a refreshed review", async t => {
+  const c = await customer(t);
+  await c.login();
+  await c.act("cart-add", { productId: ids.product });
+  const preview = await (await c.request("/api/commerce/cart")).json();
+  const body = { cartId: preview.id, cartVersion: cartVersion(preview), paymentMethod: "cash",
+    details: "Test street", phone: "01000000000", city: "Cairo", postalCode: "12345" };
+  c.state.cart[0].count = 2;
+  let result = await c.act("checkout", body);
+  assert.equal(result.status, 409);
+  assert.equal((await result.json()).error.code, "cart_changed");
+  assert.equal(c.state.orders.length, 0);
+  body.cartVersion = cartVersion(await (await c.request("/api/commerce/cart")).json());
+  c.state.cart[0].price += 10;
+  assert.equal((await c.act("checkout", body)).status, 409);
+  body.cartVersion = cartVersion(await (await c.request("/api/commerce/cart")).json());
+  assert.equal((await c.act("checkout", { ...body, paymentMethod: "invented" })).status, 400);
+  assert.equal((await c.act("checkout", { ...body, details: "   " })).status, 400);
+  assert.equal((await c.act("checkout", { ...body, cartVersion: "" })).status, 409);
+  c.state.referenceOrderProducts = true;
+  result = await c.act("checkout", body);
+  assert.equal(result.status, 200);
+  assert.equal(c.state.orders.length, 1);
+  assert.equal((await c.act("checkout", body)).status, 409);
+  const session = await c.sessions.get(c.cookie().split("=")[1]);
+  assert.equal(session.checkoutAttempt.state, "confirmed");
+  assert.equal(session.checkoutAttempt.order.items[0].title, c.state.products[0].title);
+  const history = await c.request("/account/orders/", { headers: { Accept: "text/html" } });
+  const html = await history.text();
+  assert.match(html, /was received/);
+  assert.match(html, /Delivery address/);
+  assert.match(html, /Test street/);
+  assert.match(html, /Dec 10, 2026/);
+  c.state.orders[0].isPaid = true;
+  const paidHTML = await (await c.request("/account/orders/", { headers: { Accept: "text/html" } })).text();
+  assert.match(paidHTML, /Payment confirmed\./);
+  assert.doesNotMatch(paidHTML, /Payment is due on delivery/);
+  await c.act("cart-add", { productId: ids.other });
+  const next = await c.request("/checkout/", { headers: { Accept: "text/html" } });
+  const nextHTML = await next.text();
+  assert.match(nextHTML, /action="\/api\/commerce\/checkout"/);
+  assert.doesNotMatch(nextHTML, /A checkout has already been submitted/);
+});
+
+test("checkout saved addresses work on the server and address failures allow manual entry", async t => {
+  const c = await customer(t);
+  await c.login();
+  await c.act("cart-add", { productId: ids.product });
+  await c.act("address-add", { name: "Home", details: 'Street <script> & home', city: "Cairo", phone: "01000000000" });
+  const result = await c.request(`/checkout/?addressId=${ids.address}`, { headers: { Accept: "text/html" } });
+  const html = await result.text();
+  assert.match(html, /value="Street &lt;script&gt; &amp; home"/);
+  assert.equal((html.match(/name="details"/g) || []).length, 1);
+  assert.equal((await c.request(`/checkout/?addressId=${ids.stranger}`)).status, 403);
+  c.state.addressesUnavailable = true;
+  const fallback = await c.request("/checkout/", { headers: { Accept: "text/html" } });
+  assert.equal(fallback.status, 200);
+  assert.match(await fallback.text(), /Saved addresses could not be loaded/);
+  const preview = await (await c.request("/api/commerce/cart")).json();
+  const invalid = await c.act("checkout", {
+    cartId: preview.id, cartVersion: cartVersion(preview), paymentMethod: "cash", details: "Test street",
+    phone: "01000000000", city: "Cairo", postalCode: "",
+  }, { headers: { Accept: "text/html" } });
+  assert.equal(invalid.status, 400);
+  const invalidHTML = await invalid.text();
+  assert.match(invalidHTML, /Check postal code/);
+  assert.match(invalidHTML, /value="Test street"/);
+  assert.match(invalidHTML, /value="01000000000"/);
+  assert.equal(c.state.orders.length, 0);
+});
+
+test("order history tolerates unpopulated or deleted products and rejects foreign ownership", async t => {
+  const c = await customer(t);
+  await c.login();
+  const raw = { _id: ids.order, user: ids.user, totalOrderPrice: 300, paymentMethodType: "card",
+    isPaid: true, isDelivered: true, createdAt: "invalid", cartItems: [
+      { product: ids.product, count: 1, price: 100 },
+      { product: null, count: 2, price: 100 },
+    ] };
+  c.state.orders = [raw];
+  const result = await c.request("/api/commerce/orders");
+  assert.equal(result.status, 200);
+  const [normalized] = await result.json();
+  assert.equal(normalized.createdAt, null);
+  assert.equal(normalized.items[0].productId, ids.product);
+  assert.equal(normalized.items[1].productId, null);
+  assert.equal(normalized.paid, true);
+  assert.throws(() => order({ ...raw, cartItems: [{ product: ids.product, count: 0.5, price: 100 }] }), CommerceError);
+  const page = await c.request("/account/orders/", { headers: { Accept: "text/html" } });
+  assert.match(await page.text(), /Product details unavailable/);
+  c.state.foreignOrders = true;
+  assert.equal((await c.request("/api/commerce/orders")).status, 502);
+});
+
+test("online returns preserve pending state and resume the existing payment without resubmission", async t => {
+  const c = await customer(t);
+  await c.login();
+  await c.act("cart-add", { productId: ids.product });
+  const result = await c.act("checkout", {
+    cartId: ids.cart, cartVersion: cartVersion(await (await c.request("/api/commerce/cart")).json()),
+    paymentMethod: "online", details: "Test street", phone: "01000000000", city: "Cairo", postalCode: "",
+  });
+  assert.equal(result.status, 200);
+  assert.match((await result.json()).redirect, /^https:\/\/checkout.stripe.com\/c\//);
+  for (const path of ["/allorders", "/allorders/", "/checkout/return//allorders"]) {
+    const r = await c.request(path);
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get("location"), "/checkout/return/");
+  }
+  const cancel = await c.request("/checkout/return//cart");
+  assert.equal(cancel.headers.get("location"), "/cart/");
+  const returned = await c.request("/checkout/return/?success=true", { headers: { Accept: "text/html" } });
+  const html = await returned.text();
+  assert.match(html, /does not confirm success/);
+  assert.match(html, /Continue existing payment/);
+  const blocked = await c.request("/checkout/", { headers: { Accept: "text/html" } });
+  assert.doesNotMatch(await blocked.text(), /action="\/api\/commerce\/checkout"/);
+  assert.equal(c.state.calls.filter(call => call.path.includes("checkout-session")).length, 1);
+  assert.equal(c.state.orders.length, 0);
+});
 
 test("Route normalization keeps string identities, escapes remote image origins and rejects malformed contracts", async () => {
   const fixture = JSON.parse(
@@ -492,7 +631,7 @@ test("online checkout constructs a configured return and review writes enforce o
   const checkout = c.state.calls.find((call) =>
     call.path.includes("checkout-session"),
   );
-  assert.equal(checkout.query.get("url"), c.url + "/checkout/return/");
+  assert.equal(checkout.query.get("url"), c.url);
   assert.equal(
     (
       await c.act("review-add", {

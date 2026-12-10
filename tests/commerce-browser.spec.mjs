@@ -16,6 +16,114 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("wishlist adds to cart and checkout rejects a changed review with and without JavaScript", async ({ browser }) => {
+  test.setTimeout(90000);
+  for (const javaScriptEnabled of [true, false]) {
+    const local = await startCommerceServer();
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.route("https://ecommerce.routemisr.com/**", route => route.abort());
+    try {
+      await page.goto(local.url + "/account/sign-in/");
+      await page.getByLabel("Email", { exact: true }).fill("customer@example.test");
+      await page.getByLabel("Password (at least 8 characters)", { exact: true }).fill("test-password");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page).toHaveURL(local.url + "/account/");
+      await page.goto(`${local.url}/shop/products/${ids.product}/`);
+      await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Save to wishlist", exact: true }).click()]);
+      await page.goto(local.url + "/wishlist/");
+      await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+      await expect(page).toHaveURL(local.url + "/cart/");
+      expect(local.state.wishlist).toEqual([ids.product]);
+      expect(local.state.cart[0].product._id).toBe(ids.product);
+      await page.getByRole("link", { name: "Review checkout", exact: true }).click();
+      const checkout = page.locator('form[action="/api/commerce/checkout"]');
+      await expect(checkout.getByLabel("Street and delivery details")).toHaveCount(1);
+      await checkout.getByLabel("Street and delivery details").fill("Test street");
+      await checkout.getByLabel("Phone", { exact: true }).fill("01000000000");
+      await checkout.getByLabel("City", { exact: true }).fill("Cairo");
+      await checkout.getByLabel("Postal code").fill("12345");
+      local.state.cart[0].count = 2;
+      await checkout.getByRole("button", { name: /Place cash order|Continue with selected payment/ }).click();
+      await expect(page.getByText(/Your cart quantities or prices changed/)).toBeVisible();
+      expect(local.state.orders).toHaveLength(0);
+      if (javaScriptEnabled) await page.getByRole("link", { name: "Review updated checkout" }).click();
+      else await expect(page.getByLabel("Street and delivery details")).toHaveValue("Test street");
+      await expect(page.locator(".shop-summary")).toContainText("× 2");
+    } finally { await context.close(); await local.close(); }
+  }
+});
+
+test("online checkout redirects once and returns to an unconfirmed status with and without JavaScript", async ({ browser }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const local = await startCommerceServer();
+    const context = await browser.newContext({ javaScriptEnabled });
+    const page = await context.newPage();
+    await page.route("https://ecommerce.routemisr.com/**", route => route.abort());
+    await page.route("https://checkout.stripe.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Mock payment provider</h1>" }));
+    try {
+      await page.goto(local.url + "/account/sign-in/");
+      await page.getByLabel("Email", { exact: true }).fill("customer@example.test");
+      await page.getByLabel("Password (at least 8 characters)", { exact: true }).fill("test-password");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page).toHaveURL(local.url + "/account/");
+      await page.goto(`${local.url}/shop/products/${ids.product}/`);
+      await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+      await page.getByRole("link", { name: "Review checkout", exact: true }).click();
+      const checkout = page.locator('form[action="/api/commerce/checkout"]');
+      await checkout.getByLabel("Street and delivery details").fill("Test street");
+      await checkout.getByLabel("Phone", { exact: true }).fill("01000000000");
+      await checkout.getByLabel("City", { exact: true }).fill("Cairo");
+      await checkout.getByLabel("Payment method").selectOption("online");
+      await checkout.getByRole("button", { name: /Continue to payment|Continue with selected payment/ }).click();
+      await expect(page).toHaveURL(/^https:\/\/checkout.stripe.com\/c\//);
+      await page.goto(local.url + "/allorders?success=true");
+      await expect(page).toHaveURL(local.url + "/checkout/return/");
+      await expect(page.getByText(/Returning from payment does not confirm success/)).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue existing payment" })).toBeVisible();
+      await page.goto(local.url + "/checkout/");
+      await expect(page.locator('form[action="/api/commerce/checkout"]')).toHaveCount(0);
+      expect(local.state.calls.filter(call => call.path.includes("checkout-session"))).toHaveLength(1);
+      expect(local.state.orders).toHaveLength(0);
+    } finally { await context.close(); await local.close(); }
+  }
+});
+
+test("wishlist, checkout and expanded orders fit both themes and pass accessibility checks", async ({ page }) => {
+  test.setTimeout(120000);
+  const local = await startCommerceServer();
+  const product = local.state.products[0];
+  local.state.wishlist = [ids.product];
+  local.state.cart = [{ product, count: 2, price: product.price }];
+  local.state.addresses = [{ _id: ids.address, name: "Home", details: "Test street", city: "Cairo", phone: "01000000000" }];
+  local.state.orders = [{ _id: ids.order, id: 7, user: ids.user, paymentMethodType: "cash", totalOrderPrice: product.price * 2,
+    cartItems: [{ product, count: 2, price: product.price }], createdAt: "2026-12-10T12:00:00Z", shippingPrice: 0, taxPrice: 0,
+    shippingAddress: { details: "Test street", city: "Cairo", phone: "01000000000", postalCode: "12345" } }];
+  try {
+    await page.goto(local.url + "/account/sign-in/");
+    await page.getByLabel("Email", { exact: true }).fill("customer@example.test");
+    await page.getByLabel("Password (at least 8 characters)", { exact: true }).fill("test-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(local.url + "/account/");
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const theme of ["light", "dark"]) {
+        for (const [route, label] of [["/wishlist/", "wishlist"], ["/checkout/", "checkout"], ["/account/orders/", "orders"]]) {
+          await page.goto(local.url + route);
+          await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+          if (label === "orders") await page.getByText("View order details", { exact: true }).click();
+          expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+          if (width !== 320) {
+            const result = await new AxeBuilder({ page }).analyze();
+            expect(result.violations).toEqual([]);
+            await page.screenshot({ path: `test-results/commerce-${label}-${theme}-${width}.png`, fullPage: true });
+          }
+        }
+      }
+    }
+  } finally { await local.close(); }
+});
+
 test("storefront categories drive native browsing, empty states and product breadcrumbs", async ({ browser }) => {
   for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
@@ -174,16 +282,22 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
       await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Save address" }).click()]);
       await expect(page.locator(".shop-row")).toContainText("Test street");
       await page.goto(shop.url + "/checkout/");
-      const cash = page.locator('form[action="/api/commerce/order-cash"]');
-      await cash.getByLabel("Street and delivery details").fill("Test street");
-      await cash.getByLabel("Phone", { exact: true }).fill("01000000000");
-      await cash.getByLabel("City", { exact: true }).fill("Cairo");
+      await page.getByLabel("Use a saved address").selectOption(ids.address);
+      await page.getByRole("button", { name: "Use address", exact: true }).click();
+      const cash = page.locator('form[action="/api/commerce/checkout"]');
+      await expect(cash.getByLabel("Street and delivery details")).toHaveValue("Test street");
+      await expect(cash.getByLabel("Phone", { exact: true })).toHaveValue("01000000000");
+      await expect(cash.getByLabel("City", { exact: true })).toHaveValue("Cairo");
       await cash.getByLabel("Postal code").fill("12345");
-      await cash.getByRole("button", { name: "Place cash order" }).click();
+      await cash.getByRole("button", { name: /Place cash order|Continue with selected payment/ }).click();
       await expect(page).toHaveURL(`${shop.url}/account/orders/`);
       await expect(page.locator(".shop-row")).toContainText(
         "Payment due on delivery",
       );
+      await expect(page.getByRole("status").filter({ hasText: "was received" })).toBeVisible();
+      await page.getByText("View order details", { exact: true }).click();
+      await expect(page.locator(".shop-order-details")).toContainText("Test street");
+      await expect(page.locator(".shop-order-details")).toContainText("EGP");
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(`${shop.url}/account/sign-in/`);
       await expect(page.getByRole("navigation", { name: "Shop access", exact: true }).getByRole("link", { name: "Account", exact: true })).toBeVisible();

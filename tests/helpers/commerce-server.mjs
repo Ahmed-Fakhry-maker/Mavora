@@ -49,6 +49,8 @@ export async function mockProvider() {
     unknownCart: false,
     unknownOrder: false,
     foreignOrders: false,
+    referenceOrderProducts: false,
+    addressesUnavailable: false,
   };
   const page = (items, q) => {
     const limit = Number(q.get("limit") || 12),
@@ -150,6 +152,7 @@ export async function mockProvider() {
       });
     }
     if (path.includes("/addresses")) {
+      if (method === "GET" && state.addressesUnavailable) return ok({}, 503);
       if (method === "POST")
         state.addresses.push({ ...body, _id: ids.address });
       if (method === "DELETE")
@@ -194,18 +197,25 @@ export async function mockProvider() {
     if (path.startsWith("/api/v2/orders/")) {
       const created = {
         _id: ids.order,
+        id: state.orders.length + 1,
         user: ids.user,
-        totalOrderPrice: cart().data.totalCartPrice,
+        totalOrderPrice: cart().data.totalPriceAfterDiscount ?? cart().data.totalCartPrice,
         isPaid: false,
         paymentMethodType: "cash",
         cartItems: [...state.cart],
+        shippingAddress: body.shippingAddress,
+        shippingPrice: 0,
+        taxPrice: 0,
         createdAt: "2026-12-10T12:00:00Z",
       };
       state.orders.push(created);
       state.cart = [];
+      state.coupon = false;
       state.cartId = `65cb72e38462ab02c71ee0${String(state.nextCart++).padStart(2, "0")}`;
       if (state.unknownOrder) throw new Error("Lost order response");
-      return ok({ data: created });
+      return ok({ data: state.referenceOrderProducts
+        ? { ...created, cartItems: created.cartItems.map(l => ({ ...l, product: l.product._id })) }
+        : created });
     }
     if (path.endsWith("/reviews") && method === "POST") {
       state.reviews.push({

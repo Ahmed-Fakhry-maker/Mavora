@@ -1,4 +1,14 @@
 import { CommerceError, cart, id, integer, text } from "./commerce-models.mjs";
+import { createHash } from "node:crypto";
+export function cartVersion(value) {
+  return createHash("sha256").update(JSON.stringify({
+    id: value.id,
+    total: value.total,
+    discountedTotal: value.discountedTotal,
+    items: value.items.map(({ productId, count, price }) => ({ productId, count, price }))
+      .sort((a, b) => a.productId.localeCompare(b.productId)),
+  })).digest("hex");
+}
 export function cartService(client) {
   return {
     async get(session) {
