@@ -37,6 +37,14 @@ The endpoint and base-URL conventions were checked against the public [Route Pos
 
 Verification uses the injected provider in `tests/helpers/commerce-server.mjs`. No real account mutation, order, charge or deployment is part of these tests. Browser payment navigation is intercepted locally.
 
+Final checks:
+
+- `npm run build` succeeded.
+- `npm test` passed all 38 tests. The Windows development-server cleanup test required execution outside the sandbox to stop its own process tree.
+- The full browser run passed 11 of 13 scenarios and exposed a login-navigation race in the new test plus the native Stripe redirect defect. After correction, the four targeted browser scenarios all passed: wishlist/stale-cart recovery, online redirect/return, saved-address/cash ordering, and responsive accessibility. Both checkout methods were exercised with JavaScript enabled and disabled.
+- Wishlist, checkout and expanded order details passed axe checks at 1440 and 390 pixels in light and dark themes, with no horizontal overflow at 320 pixels. Rendered desktop and mobile screenshots were inspected.
+- `git diff --check` found no whitespace errors.
+
 Live release still requires confirmed currency, provider authorization/privacy checks, a designated account/payment test environment, and end-to-end verification of the v2 cart with v1 online checkout. Production session configuration is described in the [contract matrix](route-api-contracts.md).
 
 An ambiguous checkout remains blocked until operator reconciliation. Returning from payment, query parameters and similar-looking orders do not resolve its outcome. The provider's documented API does not supply a verified session-status or cancellation contract here; an expired or uncertain payment cannot safely be replaced automatically. No cancellation, refund, webhook or upstream idempotency capability is claimed.

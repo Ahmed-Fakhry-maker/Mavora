@@ -2,6 +2,8 @@
 
 Checked 10 December 2026. Source: [Route Postman collection](https://documenter.getpostman.com/view/5709532/2s93JqTRWN). The implementation plan remains a proposal/history document; this file records implementation decisions and remaining release requirements.
 
+See the [orders, wishlist and checkout investigation](commerce-investigation.md) for the subsequent usability fixes, local configuration findings and current verification results. Live release gates below still apply.
+
 ## Live public checks
 
 Read-only calls used the fixed `https://ecommerce.routemisr.com` origin. No account was created, credentials used, reviews changed or purchases submitted. The user requested mocks for authenticated verification.
