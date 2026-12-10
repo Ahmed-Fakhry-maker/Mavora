@@ -1,4 +1,5 @@
 import { layout } from "../src/templates/components.mjs";
+import { infoPage } from "../src/templates/pages.mjs";
 import { shell, e } from "../src/templates/commerce-ui.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
 import { storefront } from "../src/templates/storefront.mjs";
@@ -247,6 +248,20 @@ export async function createCommerceHandler({
   return async function handleCommerce(request, response) {
     const url = new URL(request.url, "http://localhost"),
       path = url.pathname;
+    const infoType = { "/about/": "about", "/contact/": "contact", "/privacy/": "privacy" }[path];
+    if (infoType && config.enabled && config.accountsEnabled && ["GET", "HEAD"].includes(request.method)) {
+      const sessionId = cookieId(request);
+      const user = sessionId ? (await sessions.get(sessionId))?.user : null;
+      if (user) {
+        response.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        });
+        response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user }));
+        return true;
+      }
+    }
     const api = path.startsWith("/api/commerce/");
     const page =
       ["/", "/browse", "/browse/", "/shop", "/shop/"].includes(path) ||
@@ -295,6 +310,7 @@ export async function createCommerceHandler({
           content,
           active,
           pageClass: "commerce",
+          user: session?.user,
         }),
       );
     };

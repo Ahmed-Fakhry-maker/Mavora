@@ -127,6 +127,16 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
         .fill("test-password");
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).toHaveURL(`${shop.url}/shop/products/${ids.product}/`);
+      const headerAccount = page.getByRole("navigation", { name: "Shop access", exact: true }).getByRole("link", { name: "Test customer", exact: true });
+      await expect(headerAccount).toHaveText("Test customer");
+      await headerAccount.click();
+      await expect(page).toHaveURL(`${shop.url}/account/`);
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Test customer");
+      await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "About Mavora", exact: true }).click();
+      await expect(headerAccount).toHaveText("Test customer");
+      await headerAccount.click();
+      await expect(page).toHaveURL(`${shop.url}/account/`);
+      await page.goto(`${shop.url}/shop/products/${ids.product}/`);
       await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Save to wishlist" }).click()]);
       const accountLink = page.locator(".shop-session").getByRole("link", { name: "Account", exact: true });
       await expect(accountLink).toHaveAttribute("href", "/account/");
@@ -176,6 +186,7 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
       );
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(`${shop.url}/account/sign-in/`);
+      await expect(page.getByRole("navigation", { name: "Shop access", exact: true }).getByRole("link", { name: "Account", exact: true })).toBeVisible();
       await page.goto(shop.url + "/cart/");
       await expect(page).toHaveURL(/account\/sign-in/);
       expect(errors).toEqual([]);
