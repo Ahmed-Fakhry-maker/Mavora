@@ -21,6 +21,32 @@ Every page shares the header and footer. Search and category navigation appear o
 
 ## Build and deploy
 
+### Route shop
+
+Open `/shop/` on the Node server for Route products, categories, brands, price filters, sorting, 12-product pages, details and paginated reviews. Keyword search is implemented but defaults off: the 10 December 2026 live API returned zero matches even for the exact known title `Woman Shawl`. The page explains this limitation. Enable `ROUTE_KEYWORD_SEARCH_ENABLED=true` only after verifying that provider keyword matching works. The API currently has a broader retail taxonomy: 56 products and an empty Mobiles category. Laptop inventory could not be established through the broken keyword endpoint. The sample device catalogs and TechSpecs remain separate. Product responses do not identify currency: prices display **currency unconfirmed** until the operator verifies and sets `ROUTE_CURRENCY`.
+
+See [the contract matrix and release gates](docs/route-api-contracts.md). No designated provider test account was supplied. Account, wishlist, addresses, recovery, v2 cart/coupons, review mutations, cash orders, online redirect/return and order-history implementations are tested against injected mocks. This does **not** verify live ownership, v2/v1 compatibility, provider idempotency, payment mode or purchase behavior.
+
+Copy the commerce options in `.env.example` into your local environment. Public browsing defaults on. `ROUTE_ACCOUNTS_ENABLED` defaults off and gates sign-in/registration, password recovery, profile, wishlist, addresses, cart and review mutations. Enable it only in a designated test environment until live contracts and privacy checks pass. The additional gates `ROUTE_ORDER_HISTORY_ENABLED`, `ROUTE_CASH_ORDERS_ENABLED` and `ROUTE_ONLINE_CHECKOUT_ENABLED` each default off. Both checkout methods also require enabled accounts, enabled order history and verified currency. Do not enable online checkout until the v2-cart/v1-checkout flow and Stripe destination have been verified end to end. No real purchase is performed by ordinary tests.
+
+All commerce forms use same-origin `/api/commerce/*` actions. Browsing, filters, pagination, authentication and customer forms also work without JavaScript. The browser sees an opaque HttpOnly session cookie and CSRF token; upstream credentials remain under `scripts/`. Comparison remains browser-local and never becomes an account wishlist. Mutations are serialized per session, with duplicate-submit protection. Cart mutations with unknown outcomes require a fresh cart read. An uncertain checkout stays blocked until operator reconciliation; 30-day user/cart claims also prevent resubmission after signing in again. These claims persist with the configured session store. A payment return alone never marks an order paid. This implementation does not claim upstream idempotency or token revocation.
+
+For a production Node server:
+
+```powershell
+npm run build
+# Set environment through your host's secret/configuration manager:
+# APP_ORIGIN=https://your-verified-host (no trailing slash)
+# HOST=0.0.0.0 and PORT as required by the host
+npm start
+```
+
+`npm start` serves prebuilt files and does not rebuild. Production accounts require an HTTPS `APP_ORIGIN`, `COMMERCE_SESSION_FILE` outside served directories on a persistent volume, a private `COMMERCE_SESSION_SECRET` of at least 32 characters, and `COMMERCE_SINGLE_INSTANCE=true`. The built-in AES-GCM encrypted file store supports **one Node process**. Multiple instances require a shared session store injected into `createCommerceHandler`; do not point several processes at one file. Memory sessions are for development only. Keep secrets, persistent files and backups outside `dist/`, `src/` and `public/`. Terminate TLS at the host, use restrictive volume permissions, and set an appropriate origin and host binding. Client IP rate limits use the socket address; a reverse proxy may aggregate clients.
+
+`npm run check:route` performs a small bounded set of **read-only** live checks. `npm run check:route -- --write-fixtures` explicitly refreshes the sanitized public product fixture. Normal unit/browser tests use mocks and do not need Route accounts or payments. Public catalog cache entries are capped at 120 with a one-minute TTL; personal responses use `Cache-Control: no-store`. Shop images are restricted to the approved Route HTTPS origin, with a local unavailable-image fallback.
+
+Static-only deployments show explanatory fallback pages at shop/account/cart/checkout entry routes. They cannot authenticate, send provider mutations or process purchases. Unknown product URLs use the host's normal 404.
+
 ### TechSpecs connection setup
 
 The server-side client in `scripts/techspecs.mjs` supports TechSpecs v5 device search and product details. Copy `.env.example` to `.env.local` and supply **both** `TECHSPECS_API_ID` and `TECHSPECS_API_KEY` from TechSpecs Profile → API Keys. The local environment file is ignored by Git and is never copied into the static site.
@@ -61,11 +87,11 @@ The live `/laptops/` and `/devices/` views require the Node server and server-si
 
 `src/data/products.json` is the normalized build input. It records stable IDs, category, slugs, model descriptions, image dimensions and provenance, source URLs, retrieval date and explicit unknown specifications. `src/data/products-api.json` and `src/data/phones-api.json` retain the DummyJSON source snapshots. `scripts/import-catalog.mjs` refreshes the original laptop records while preserving the added models and authored descriptions. `scripts/expand-catalog.mjs` reproduces the expanded collection and optimized images using public sources; it requires network access and installed Edge. `src/data/model-references.json` links phone descriptions to manufacturer specifications or model references.
 
-`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates 219 HTML files, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves generated files from `dist/`, handles live laptop and device routes, and returns real 404s.
+`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates the sample pages and explicit static-host shop fallbacks, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves generated files from `dist/`, handles live laptop and device routes, and returns real 404s.
 
-The price-update APIs are `https://dummyjson.com/products/category/laptops?limit=12` and `https://dummyjson.com/products/category/smartphones?limit=0`. Each collection requests its own category; comparison requests both. Only validated updates for known IDs whose original source is the matching DummyJSON record are used. The seven additional laptop prices are illustrative and cannot be overwritten by an unrelated API ID. Failed requests leave the saved collection usable. Local storage holds only theme and shortlist preferences; unavailable storage does not prevent use.
+The price-update APIs are `https://dummyjson.com/products/category/laptops?limit=12` and `https://dummyjson.com/products/category/smartphones?limit=0`. Each collection requests its own category; comparison requests both. Only validated updates for known IDs whose original source is the matching DummyJSON record are used. The seven additional laptop prices are illustrative and cannot be overwritten by an unrelated API ID. Failed requests leave the saved collection usable. Local storage holds only theme and shortlist preferences (shop credentials stay server-side); unavailable storage does not prevent use.
 
-This is a demonstration buying guide with real model names and model-specific descriptions. Prices are demo values with unconfirmed currency, rather than live retailer offers. Exact configurations are unverified; missing specifications remain “Not provided.” Many products are earlier-generation devices. Additional laptop images come from Apple Newsroom and Notebookcheck, with original URLs recorded in `public/images/provenance.json`; review publication permissions before public launch. Reviews, stock, discounts and checkout are excluded.
+This is a demonstration buying guide with real model names and model-specific descriptions. Prices are demo values with unconfirmed currency, rather than live retailer offers. Exact configurations are unverified; missing specifications remain “Not provided.” Many products are earlier-generation devices. Additional laptop images come from Apple Newsroom and Notebookcheck, with original URLs recorded in `public/images/provenance.json`; review publication permissions before public launch. Reviews, stock, discounts and checkout are excluded from the sample guide. The separate Route shop uses provider records, with authenticated and purchase features gated as described above.
 
 Before a real public catalog launch, supply verified configurations and currency, review prices and image permissions, configure a domain and contact destination, and update hosting/privacy details. Canonical and absolute social URLs depend on the deployment domain.
 

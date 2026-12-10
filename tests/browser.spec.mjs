@@ -671,8 +671,12 @@ test("all public pages, responsive widths, image loading and accessibility", asy
         })),
       });
   }
-  for (const link of links)
+  for (const link of links) {
+    // Commerce links are exercised by commerce-browser.spec.mjs with an injected
+    // provider. Regression tests must not depend on Route network availability.
+    if (link === "/shop/" || link === "/account/") continue;
     expect((await (link === "/browse/" || link.startsWith("/laptops/") ? request.head(link) : request.get(link))).status(), link).toBe(200);
+  }
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });

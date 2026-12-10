@@ -1,13 +1,16 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
-import "./build.mjs";
 import { createTechSpecsClient, loadTechSpecsEnv } from "./techspecs.mjs";
 import { createDevicePageHandler } from "./live-devices.mjs";
 import { createLaptopPageHandler } from "./laptops.mjs";
 import { createCatalogSearchHandler } from "./catalog-search.mjs";
+import { createCommerceHandler } from "./shop.mjs";
 
 loadTechSpecsEnv();
+// Production serves a prebuilt tree; development preserves build-on-start behavior.
+if (process.env.NODE_ENV !== "production") await import("./build.mjs");
+const handleCommerce = await createCommerceHandler();
 const handleDevicePage = createDevicePageHandler(createTechSpecsClient());
 const handleLaptopPage = createLaptopPageHandler(createTechSpecsClient());
 
@@ -26,7 +29,7 @@ const types = {
   ".svg": "image/svg+xml",
   ".ttf": "font/ttf",
 };
-const host = "127.0.0.1";
+const host = process.env.HOST || "127.0.0.1";
 const explicitPort = process.env.PORT !== undefined;
 let port = explicitPort ? Number(process.env.PORT) : 8765;
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -37,6 +40,7 @@ const lastPort = explicitPort ? port : port + 20;
 
 const server = createServer(async (request, response) => {
   try {
+    if (await handleCommerce(request, response)) return;
     if (await handleCatalogSearch(request, response)) return;
     if (await handleLaptopPage(request, response)) return;
     if (await handleDevicePage(request, response)) return;

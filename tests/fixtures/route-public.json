@@ -1,0 +1,35 @@
+{
+  "results": 56,
+  "metadata": {
+    "currentPage": 1,
+    "numberOfPages": 56,
+    "limit": 1,
+    "nextPage": 2
+  },
+  "data": [
+    {
+      "_id": "6428ebc6dc1175abc65ca0b9",
+      "title": "Woman Shawl",
+      "description": "Material\tPolyester Blend\nColour Name\tMulticolour\nDepartment\tWomen",
+      "price": 149,
+      "quantity": 220,
+      "imageCover": "https://ecommerce.routemisr.com/Route-Academy-products/1680403397402-cover.jpeg",
+      "images": [
+        "https://ecommerce.routemisr.com/Route-Academy-products/1680403397482-1.jpeg",
+        "https://ecommerce.routemisr.com/Route-Academy-products/1680403397482-2.jpeg",
+        "https://ecommerce.routemisr.com/Route-Academy-products/1680403397483-3.jpeg",
+        "https://ecommerce.routemisr.com/Route-Academy-products/1680403397485-4.jpeg"
+      ],
+      "ratingsAverage": 4.2,
+      "ratingsQuantity": 72,
+      "brand": {
+        "_id": "64089bbe24b25627a253158b",
+        "name": "DeFacto"
+      },
+      "category": {
+        "_id": "6439d58a0049ad0b52b9003f",
+        "name": "Women's Fashion"
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = process.env.MAVORA_TEST_URL || "http://127.0.0.1:8765";
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "browser.spec.mjs",
+  testMatch: ["browser.spec.mjs", "commerce-browser.spec.mjs"],
   fullyParallel: false,
   workers: 1,
   use: {

@@ -1,0 +1,661 @@
+import { layout } from "../src/templates/components.mjs";
+import { shell, e } from "../src/templates/commerce-ui.mjs";
+import { shopListing, shopProduct } from "../src/templates/shop.mjs";
+import { accountPage } from "../src/templates/account.mjs";
+import {
+  cartPage,
+  checkoutPage,
+  ordersPage,
+} from "../src/templates/checkout.mjs";
+import {
+  CommerceError,
+  id,
+  integer,
+  product,
+  taxonomy,
+  collection,
+  shopQuery,
+} from "./commerce-models.mjs";
+import { createRouteClient } from "./route-api.mjs";
+import {
+  createSessionStore,
+  cookieId,
+  sessionCookie,
+  requireCSRF,
+} from "./session.mjs";
+import { accountService } from "./account.mjs";
+import { cartService } from "./cart.mjs";
+import { orderService } from "./orders.mjs";
+import { reviewService } from "./reviews.mjs";
+import { resolve, sep } from "node:path";
+
+export function commerceConfig(env = process.env) {
+  const production = env.NODE_ENV === "production";
+  const enabled = (name) => env[name] === "true";
+  const config = {
+    enabled: env.COMMERCE_ENABLED !== "false",
+    accountsEnabled: enabled("ROUTE_ACCOUNTS_ENABLED"),
+    keywordSearchEnabled: enabled("ROUTE_KEYWORD_SEARCH_ENABLED"),
+    cashEnabled: enabled("ROUTE_CASH_ORDERS_ENABLED"),
+    onlineEnabled: enabled("ROUTE_ONLINE_CHECKOUT_ENABLED"),
+    ordersEnabled: enabled("ROUTE_ORDER_HISTORY_ENABLED"),
+    origin: env.APP_ORIGIN,
+    currency: env.ROUTE_CURRENCY || null,
+    production,
+  };
+  if (config.origin) {
+    const u = new URL(config.origin);
+    if (
+      u.origin !== config.origin ||
+      u.username ||
+      u.password ||
+      (production
+        ? u.protocol !== "https:"
+        : !["http:", "https:"].includes(u.protocol))
+    )
+      throw new Error(
+        "APP_ORIGIN must be an application origin (HTTPS in production), without a trailing slash.",
+      );
+  }
+  if (config.currency && !/^[A-Z]{3}$/.test(config.currency))
+    throw new Error(
+      "ROUTE_CURRENCY must be a verified three-letter currency code.",
+    );
+  if (config.currency)
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: config.currency,
+    });
+  if (env.COMMERCE_SESSION_FILE) {
+    const canonical = value => process.platform === "win32" ? resolve(value).toLowerCase() : resolve(value);
+    const file = canonical(env.COMMERCE_SESSION_FILE);
+    for (const root of ["dist", "public", "src"])
+      if (file === canonical(root) || file.startsWith(canonical(root) + sep))
+        throw new Error(
+          "COMMERCE_SESSION_FILE must be outside served and browser-source directories.",
+        );
+  }
+  if (
+    production &&
+    config.accountsEnabled &&
+    (!config.origin ||
+      !env.COMMERCE_SESSION_FILE ||
+      !env.COMMERCE_SESSION_SECRET ||
+      env.COMMERCE_SINGLE_INSTANCE !== "true")
+  )
+    throw new Error(
+      "Production accounts require APP_ORIGIN, encrypted persistent sessions, and COMMERCE_SINGLE_INSTANCE=true. Use an injected shared store for multiple instances.",
+    );
+  if (
+    (config.cashEnabled || config.onlineEnabled) &&
+    (!config.accountsEnabled || !config.ordersEnabled || !config.currency)
+  )
+    throw new Error(
+      "Checkout requires accounts, verified currency and order-history enablement.",
+    );
+  return config;
+}
+const actionFields = {
+  "sign-in": ["email", "password", "next"],
+  register: ["name", "email", "password", "rePassword", "phone", "next"],
+  logout: [],
+  "forgot-password": ["email"],
+  "verify-reset": ["resetCode"],
+  "reset-password": ["newPassword", "rePassword"],
+  profile: ["name", "email", "phone"],
+  "change-password": ["currentPassword", "password", "rePassword"],
+  "wishlist-add": ["productId"],
+  "wishlist-remove": ["productId"],
+  "address-add": ["name", "details", "phone", "city"],
+  "address-remove": ["addressId"],
+  "cart-add": ["productId"],
+  "cart-quantity": ["productId", "count"],
+  "cart-remove": ["productId"],
+  "cart-clear": [],
+  "cart-coupon": ["couponName"],
+  "order-cash": ["cartId", "details", "phone", "city", "postalCode"],
+  "order-online": ["cartId", "details", "phone", "city"],
+  "review-add": ["productId", "review", "rating"],
+  "review-update": ["productId", "reviewId", "review", "rating"],
+  "review-delete": ["productId", "reviewId"],
+};
+export function safeReturn(value, fallback = "/account/") {
+  if (typeof value !== "string") return fallback;
+  return /^\/(?:shop\/(?:products\/[a-f\d]{24}\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)$/i.test(
+    value,
+  )
+    ? value
+    : fallback;
+}
+async function readBody(request, action) {
+  const type = (request.headers["content-type"] || "").split(";")[0];
+  if (!["application/json", "application/x-www-form-urlencoded"].includes(type))
+    throw new CommerceError("Use JSON or an HTML form.", 415);
+  const chunks = await new Promise((resolveBody, rejectBody) => {
+    let length = 0;
+    const buffers = [];
+    const cleanup = () => {
+      request.off("data", onData); request.off("end", onEnd);
+      request.off("error", onError); request.off("aborted", onAborted);
+    };
+    const onData = chunk => {
+      length += chunk.length;
+      if (length > 16384) {
+        cleanup(); request.resume();
+        rejectBody(new CommerceError("The submitted form is too large.", 413));
+      } else buffers.push(chunk);
+    };
+    const onEnd = () => { cleanup(); resolveBody(buffers); };
+    const onError = () => { cleanup(); rejectBody(new CommerceError("The form could not be read.")); };
+    const onAborted = onError;
+    request.on("data", onData); request.on("end", onEnd);
+    request.on("error", onError); request.on("aborted", onAborted);
+  });
+  const raw = Buffer.concat(chunks).toString("utf8");
+  let body;
+  try {
+    if (type === "application/json") body = JSON.parse(raw);
+    else {
+      const params = new URLSearchParams(raw);
+      for (const [key] of params)
+        if (params.getAll(key).length > 1) throw new Error();
+      body = Object.fromEntries(params);
+    }
+  } catch {
+    throw new CommerceError("Malformed request body.");
+  }
+  if (!body || Array.isArray(body) || typeof body !== "object")
+    throw new CommerceError("Invalid form details.");
+  const accepted = new Set(["_csrf", "_return", ...actionFields[action]]);
+  for (const [key, value] of Object.entries(body))
+    if (!accepted.has(key) || !["string", "number"].includes(typeof value))
+      throw new CommerceError("Unsupported form field.");
+  return body;
+}
+export async function createCommerceHandler({
+  client = createRouteClient(),
+  config = commerceConfig(),
+  sessions,
+} = {}) {
+  sessions ||= await createSessionStore({
+    file: process.env.COMMERCE_SESSION_FILE,
+    secret: process.env.COMMERCE_SESSION_SECRET,
+  });
+  const accounts = accountService(client),
+    carts = cartService(client),
+    reviews = reviewService(client);
+  const locks = new Map(),
+    limits = new Map(),
+    cache = new Map();
+  async function cached(key, fn) {
+    const entry = cache.get(key);
+    if (entry?.expires > Date.now()) return entry.value;
+    const value = await fn();
+    if (cache.size >= 120) cache.delete(cache.keys().next().value);
+    cache.set(key, { value, expires: Date.now() + 60000 });
+    return value;
+  }
+  const listing = (params) => {
+    const q = shopQuery(params);
+    if (q.has("keyword") && !config.keywordSearchEnabled) throw new CommerceError("Product keyword search is unavailable from the provider. Use category, brand and price filters.", 503, "feature_disabled");
+    return cached(`products:${q}`, async () =>
+      collection(
+        await client.request("/api/v1/products", { query: q }),
+        product,
+      ),
+    );
+  };
+  async function taxonomyList(kind) {
+    return cached(kind, async () => {
+      const first = collection(
+        await client.request(`/api/v1/${kind}`, {
+          query: { limit: 50, page: 1 },
+        }),
+        taxonomy,
+      );
+      if (first.pages > 10)
+        throw new CommerceError(
+          "Provider taxonomy exceeds the supported limit.",
+          502,
+        );
+      const items = [...first.items];
+      for (let page = 2; page <= first.pages; page++)
+        items.push(
+          ...collection(
+            await client.request(`/api/v1/${kind}`, {
+              query: { limit: 50, page },
+            }),
+            taxonomy,
+          ).items,
+        );
+      return items;
+    });
+  }
+  function rateLimit(request) {
+    const now = Date.now(),
+      key = request.socket.remoteAddress;
+    for (const [k, v] of limits) if (v.expires < now) limits.delete(k);
+    const entry = limits.get(key) || { count: 0, expires: now + 60000 };
+    if (++entry.count > 40 || limits.size > 10000)
+      throw new CommerceError(
+        "Too many requests. Wait a minute before trying again.",
+        429,
+      );
+    limits.set(key, entry);
+  }
+  return async function handleCommerce(request, response) {
+    const url = new URL(request.url, "http://localhost"),
+      path = url.pathname;
+    const api = path.startsWith("/api/commerce/");
+    const page =
+      path === "/shop/" ||
+      path.startsWith("/shop/products/") ||
+      path === "/account/" ||
+      path.startsWith("/account/") ||
+      ["/wishlist/", "/cart/", "/checkout/", "/checkout/return/"].includes(
+        path,
+      );
+    if (!api && !page) return false;
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Referrer-Policy", "same-origin");
+    response.setHeader(
+      "Content-Security-Policy",
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    const json = (status, data) => {
+      response.writeHead(status, {
+        "Content-Type": "application/json; charset=utf-8",
+      });
+      response.end(JSON.stringify(data));
+    };
+    const html = (status, content, title = "Route shop") => {
+      response.writeHead(status, {
+        "Content-Type": "text/html; charset=utf-8",
+      });
+      response.end(
+        layout({
+          title,
+          description: "Mavora Route shop",
+          content,
+          active: path.startsWith("/account/") ? "account" : "shop",
+          pageClass: "commerce",
+        }),
+      );
+    };
+    const redirect = (value) => {
+      response.writeHead(303, { Location: value });
+      response.end();
+    };
+    let sid = cookieId(request),
+      session;
+    const wantsJSON =
+      (request.headers.accept || "").includes("application/json") ||
+      (api && request.method === "GET");
+    const origin =
+      config.origin || `http://127.0.0.1:${request.socket.localPort}`;
+    try {
+      if (!config.enabled)
+        throw new CommerceError(
+          "The shop is disabled on this server.",
+          503,
+          "feature_disabled",
+        );
+      session = sid && (await sessions.get(sid));
+      const options = () => ({
+        session,
+        accountsEnabled: config.accountsEnabled,
+        keywordSearchEnabled: config.keywordSearchEnabled,
+        currency: config.currency,
+        cashEnabled: config.cashEnabled,
+        onlineEnabled: config.onlineEnabled,
+        ordersEnabled: config.ordersEnabled,
+      });
+      const orders = orderService(client, carts, {
+        ...config,
+        origin,
+        checkoutStore: sessions,
+      });
+      const loggedIn = () => {
+        if (!config.accountsEnabled)
+          throw new CommerceError(
+            "Accounts are disabled while provider checks are pending.",
+            503,
+            "feature_disabled",
+          );
+        if (!session?.user || !session.token)
+          throw new CommerceError(
+            "Sign in to access your shop account.",
+            401,
+            "unauthorized",
+          );
+      };
+      if (api && request.method !== "GET") {
+        const action = path.slice("/api/commerce/".length);
+        if (!Object.hasOwn(actionFields, action))
+          throw new CommerceError("Shop endpoint not found.", 404);
+        if (request.method !== "POST") {
+          response.setHeader("Allow", "POST");
+          throw new CommerceError("Use POST for this shop action.", 405);
+        }
+        if (!config.accountsEnabled)
+          throw new CommerceError(
+            "Accounts are disabled while provider checks are pending.",
+            503,
+            "feature_disabled",
+          );
+        rateLimit(request);
+        const body = await readBody(request, action);
+        requireCSRF(request, session, body, origin);
+        if (locks.has(sid))
+          throw new CommerceError(
+            "Another change is in progress. Wait for it to finish, then reload.",
+            409,
+            "busy",
+          );
+        locks.set(sid, true);
+        const lockedSid = sid;
+        try {
+          const publicActions = [
+            "sign-in",
+            "register",
+            "forgot-password",
+            "verify-reset",
+            "reset-password",
+          ];
+          if (!publicActions.includes(action)) loggedIn();
+          let destination = safeReturn(body._return);
+          if (["sign-in", "register"].includes(action)) {
+            const credentials = await accounts.authenticate(action, body);
+            ({ sid, session } = await sessions.create(sid, credentials));
+            response.setHeader(
+              "Set-Cookie",
+              sessionCookie(sid, config.production),
+            );
+            destination = safeReturn(body.next);
+          } else if (action === "logout" || action === "change-password") {
+            if (action === "change-password")
+              await accounts.password(body, session);
+            await sessions.delete(sid);
+            session = null;
+            response.setHeader(
+              "Set-Cookie",
+              sessionCookie(null, config.production),
+            );
+            destination = "/account/sign-in/";
+          } else if (
+            ["forgot-password", "verify-reset", "reset-password"].includes(
+              action,
+            )
+          ) {
+            await accounts.recover(action, body, session);
+            destination = {
+              "forgot-password": "/account/verify-reset/",
+              "verify-reset": "/account/reset-password/",
+              "reset-password": "/account/sign-in/",
+            }[action];
+          } else if (action === "profile")
+            await accounts.profile(body, session);
+          else if (action.startsWith("wishlist-"))
+            await accounts.saveProduct(
+              body.productId,
+              action === "wishlist-remove",
+              session,
+            );
+          else if (action === "address-add")
+            await accounts.addAddress(body, session);
+          else if (action === "address-remove")
+            await accounts.removeAddress(body.addressId, session);
+          else if (action.startsWith("cart-"))
+            await carts.mutate(action, body, session);
+          else if (action.startsWith("review-"))
+            await reviews.mutate(action, body, session);
+          else if (action.startsWith("order-")) {
+            Object.defineProperty(session, "persist", {
+              value: () => sessions.set(sid, session),
+              configurable: true,
+            });
+            const result = await orders.checkout(action, body, session);
+            destination = result.redirect || "/account/orders/";
+          }
+          if (session) await sessions.set(sid, session);
+          if (wantsJSON) json(200, { redirect: destination });
+          else redirect(destination);
+        } finally {
+          locks.delete(lockedSid);
+          if (session) await sessions.set(sid, session);
+        }
+        return true;
+      }
+      if (request.method !== "GET") {
+        response.setHeader("Allow", "GET");
+        throw new CommerceError("Use GET for this page.", 405);
+      }
+      if (api) {
+        const endpoint = path.slice("/api/commerce/".length);
+        if (endpoint === "products") json(200, await listing(url.searchParams));
+        else if (/^products\/[a-f\d]{24}$/i.test(endpoint))
+          json(
+            200,
+            product((await client.request(`/api/v1/${endpoint}`)).data),
+          );
+        else if (endpoint === "categories" || endpoint === "brands")
+          json(200, { items: await taxonomyList(endpoint) });
+        else if (/^products\/[a-f\d]{24}\/reviews$/i.test(endpoint))
+          json(
+            200,
+            await reviews.list(
+              endpoint.split("/")[1],
+              url.searchParams.get("page") || 1,
+            ),
+          );
+        else if (
+          ["session", "wishlist", "addresses", "cart", "orders"].includes(
+            endpoint,
+          )
+        ) {
+          if (endpoint === "session") {
+            if (!session) {
+              ({ sid, session } = await sessions.create(sid));
+              response.setHeader(
+                "Set-Cookie",
+                sessionCookie(sid, config.production),
+              );
+            }
+            json(200, {
+              user: session.user || null,
+              csrf: session.csrf,
+              accountsEnabled: config.accountsEnabled,
+            });
+          } else {
+            loggedIn();
+            json(
+              200,
+              endpoint === "wishlist"
+                ? await accounts.wishlist(session)
+                : endpoint === "addresses"
+                  ? await accounts.addresses(session)
+                  : endpoint === "cart"
+                    ? await carts.get(session)
+                    : await orders.history(session),
+            );
+            await sessions.set(sid, session);
+          }
+        } else throw new CommerceError("Shop endpoint not found.", 404);
+        return true;
+      }
+      if (!session) {
+        ({ sid, session } = await sessions.create(sid));
+        response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
+      }
+      if (path === "/shop/") {
+        const [products, categories, brands] = await Promise.all([
+          listing(url.searchParams),
+          taxonomyList("categories"),
+          taxonomyList("brands"),
+        ]);
+        html(
+          200,
+          shopListing({
+            products,
+            categories,
+            brands,
+            query: url.searchParams,
+            ...options(),
+          }),
+        );
+      } else if (path.startsWith("/shop/products/")) {
+        const match = path.match(/^\/shop\/products\/([a-f\d]{24})\/$/i);
+        if (!match) throw new CommerceError("Product not found.", 404);
+        const p = product(
+          (await client.request(`/api/v1/products/${id(match[1])}`)).data,
+        );
+        const reviewPage = integer(
+          url.searchParams.get("reviewsPage") || 1,
+          "review page",
+          1,
+          10000,
+        );
+        let result, reviewsError;
+        try {
+          result = await reviews.list(p.id, reviewPage);
+        } catch {
+          reviewsError = true;
+        }
+        html(
+          200,
+          shopProduct({
+            product: p,
+            reviews: result,
+            reviewsError,
+            reviewPage,
+            ...options(),
+          }),
+          p.title,
+        );
+      } else {
+        let view =
+          path === "/wishlist/"
+            ? "wishlist"
+            : path === "/account/"
+              ? "profile"
+              : path.split("/")[2];
+        const publicViews = [
+          "sign-in",
+          "register",
+          "forgot-password",
+          "verify-reset",
+          "reset-password",
+        ];
+        if (
+          path.startsWith("/account/") &&
+          path !== "/account/" &&
+          !/^\/account\/(sign-in|register|forgot-password|verify-reset|reset-password|addresses|orders)\/$/.test(
+            path,
+          )
+        )
+          throw new CommerceError("Account page not found.", 404);
+        if (!config.accountsEnabled)
+          html(
+            503,
+            shell(
+              "Shop accounts are unavailable",
+              "Account and purchase features require provider verification and server configuration.",
+              '<a class="button" href="/shop/">Browse products</a>',
+              options(),
+            ),
+          );
+        else if (publicViews.includes(view) && path.startsWith("/account/")) {
+          if (
+            ["verify-reset", "reset-password"].includes(view) &&
+            (!session.recovery ||
+              session.recovery.expires < Date.now() ||
+              (view === "reset-password" && !session.recovery.verified))
+          )
+            return (redirect("/account/forgot-password/"), true);
+          html(
+            200,
+            accountPage({
+              view,
+              next: safeReturn(url.searchParams.get("next")),
+              ...options(),
+            }),
+          );
+        } else {
+          loggedIn();
+          if (path === "/cart/") {
+            html(
+              200,
+              cartPage({ cart: await carts.get(session), ...options() }),
+            );
+            await sessions.set(sid, session);
+          } else if (path === "/checkout/")
+            html(
+              200,
+              checkoutPage({
+                cart: await carts.get(session),
+                addresses: await accounts.addresses(session),
+                ...options(),
+              }),
+            );
+          else if (["/account/orders/", "/checkout/return/"].includes(path))
+            html(
+              200,
+              ordersPage({
+                orders: await orders.history(session),
+                returning: path === "/checkout/return/",
+                ...options(),
+              }),
+            );
+          else
+            html(
+              200,
+              accountPage({
+                view,
+                addresses:
+                  view === "addresses" ? await accounts.addresses(session) : [],
+                wishlist:
+                  view === "wishlist" ? await accounts.wishlist(session) : [],
+                ...options(),
+              }),
+            );
+        }
+      }
+    } catch (error) {
+      if (response.headersSent) return true;
+      const known = error instanceof CommerceError;
+      const status = known ? error.status : 500;
+      const message = known
+        ? error.message
+        : "The shop could not complete this request. Please try again later.";
+      if (status === 401 && sid) {
+        await sessions.delete(sid);
+        response.setHeader(
+          "Set-Cookie",
+          sessionCookie(null, config.production),
+        );
+      }
+      if (wantsJSON)
+        json(status, {
+          error: { code: known ? error.code : "internal_error", message },
+        });
+      else if (status === 401 && request.method === "GET")
+        redirect(
+          `/account/sign-in/?next=${encodeURIComponent(safeReturn(path))}`,
+        );
+      else
+        html(
+          status,
+          shell(
+            status === 404
+              ? "Product or page unavailable"
+              : "The shop needs a moment",
+            message,
+            `<a class="button" href="${e(safeReturn(path, "/shop/"))}">Return to this page</a> <a class="text-link" href="/shop/">Browse all products</a>`,
+            { accountsEnabled: config.accountsEnabled },
+          ),
+        );
+    }
+    return true;
+  };
+}

@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, cp, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { validateProducts } from "./validate-data.mjs";
 import { layout } from "../src/templates/components.mjs";
+import { shell } from "../src/templates/commerce-ui.mjs";
 import { deviceSearchPage } from "../src/templates/live-devices.mjs";
 import { laptopPage } from "../src/templates/laptops.mjs";
 import {
@@ -136,6 +137,14 @@ for (const guide of guides)
   });
 for (const type of ["about", "contact", "privacy"])
   await page(type, infoPage(type));
+for (const route of ["shop", "account", "account/sign-in", "account/register", "account/forgot-password", "account/verify-reset", "account/reset-password", "account/addresses", "account/orders", "wishlist", "cart", "checkout", "checkout/return"])
+  await page(route, {
+    title: "Route shop requires the Mavora server",
+    description: "Run Mavora with its Node server to use the Route shop.",
+    content: shell("The shop needs a server", "This static copy cannot connect shop accounts or process purchases. Use the Node-hosted Mavora application for the Route shop.", '<a class="button" href="/browse/">Browse sample devices</a>', { accountsEnabled: false }),
+    active: "shop",
+    pageClass: "commerce",
+  });
 await page("404.html", {
   title: "Page not found",
   description:
