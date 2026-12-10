@@ -71,8 +71,12 @@ for (const form of document.querySelectorAll(".commerce-form")) {
             result.error?.message || "The change could not be completed.";
         return;
       }
-      completed = true;
-      location.assign(result.redirect);
+      if (new URL(form.action).pathname === "/api/commerce/cart-add") {
+        status.textContent = "Added to cart.";
+      } else {
+        completed = true;
+        location.assign(result.redirect);
+      }
     } catch {
       status.textContent =
         "The change was not confirmed. Reload this page to check the current state before trying again.";
@@ -98,17 +102,39 @@ for (const image of document.querySelectorAll("[data-shop-image]")) {
     { once: true },
   );
 }
-document
-  .querySelector("[data-shipping-address]")
-  ?.addEventListener("change", (event) => {
-    const selected = event.target.selectedOptions[0];
-    for (const key of ["details", "phone", "city"])
-      document
-        .querySelectorAll(`.commerce-form [name="${key}"]`)
-        .forEach((input) => {
-          input.value = selected.dataset[key] || "";
-        });
+const addressChoice = document.querySelector("[data-address-choice]");
+const checkoutForm = document.querySelector(".shop-checkout-form");
+if (addressChoice && checkoutForm) {
+  const select = addressChoice.querySelector("[data-shipping-address]");
+  const keys = ["details", "phone", "city", "postalCode"];
+  const status = checkoutForm.querySelector("[data-address-status]");
+  select.addEventListener("change", () => {
+    const selected = select.selectedOptions[0];
+    for (const key of keys)
+      addressChoice.querySelector(`[data-address-preview="${key}"]`).textContent = selected.dataset[key] || "";
   });
+  addressChoice.addEventListener("submit", event => {
+    event.preventDefault();
+    if (pending) return;
+    const selected = select.selectedOptions[0];
+    for (const key of keys)
+      checkoutForm.elements[key].value = selected.dataset[key] || "";
+    status.textContent = "Saved address applied. Review or change the delivery details for this order. Your saved addresses will stay the same.";
+    checkoutForm.elements.details.focus();
+  });
+  addressChoice.querySelector("[data-new-shipping-address]").addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (pending) return;
+    for (const key of keys) checkoutForm.elements[key].value = "";
+    status.textContent = "Enter the delivery details for this order. Your saved addresses will stay the same.";
+    checkoutForm.elements.details.focus();
+  });
+  checkoutForm.addEventListener("input", event => {
+    if (keys.includes(event.target.name))
+      status.textContent = "Delivery details changed for this order. Your saved addresses will stay the same.";
+  });
+}
 const paymentMethod = document.querySelector("[data-payment-method]");
 function updatePaymentMethod() {
   if (!paymentMethod) return;

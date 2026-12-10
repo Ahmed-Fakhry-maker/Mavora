@@ -359,6 +359,10 @@ test("sessions expire, rotate, persist encrypted and set secure cookies", async 
   );
   assert.equal(safeReturn("//attacker.test/"), "/account/");
   assert.equal(safeReturn("/cart/"), "/cart/");
+  assert.equal(safeReturn("/"), "/");
+  assert.equal(safeReturn("/shop/?sort=price&page=2"), "/shop/?sort=price&page=2");
+  assert.equal(safeReturn("/shop/?q=test\r\nLocation:evil"), "/account/");
+  assert.equal(safeReturn("/\\attacker.test/"), "/account/");
   assert.throws(() =>
     paymentURL("https://checkout.stripe.com.attacker.test/c/pay/123"),
   );

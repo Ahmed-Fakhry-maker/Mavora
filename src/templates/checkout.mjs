@@ -26,12 +26,13 @@ export function checkoutPage({
   ...options
 }) {
   const enabled = ordersEnabled && currency;
+  const previewAddress = selectedAddress || addresses[0];
   const addressChoice = addresses.length
-    ? `<form action="/checkout/" method="get" class="shop-address-choice"><label class="shop-field">Use a saved address<select name="addressId" data-shipping-address><option value="">Enter a new address</option>${addresses.map((a) => `<option value="${a.id}"${selectedAddress?.id === a.id ? " selected" : ""} data-details="${e(a.details)}" data-phone="${e(a.phone)}" data-city="${e(a.city)}">${e(a.name)} — ${e(a.city)}</option>`).join("")}</select></label><button class="button button-light" type="submit">Use address</button></form>`
+    ? `<form action="/checkout/#delivery-details" method="get" class="shop-address-choice" data-address-choice><p>Saved addresses found. Review an address and apply it, or enter different delivery details below.</p><label class="shop-field">Use a saved address<select name="addressId" data-shipping-address>${addresses.map((a) => `<option value="${e(a.id)}"${previewAddress.id === a.id ? " selected" : ""} data-details="${e(a.details)}" data-phone="${e(a.phone)}" data-city="${e(a.city)}" data-postal-code="${e(a.postalCode || "")}">${e(a.name)} — ${e(a.city)}</option>`).join("")}</select></label><address class="shop-address-preview" aria-label="Saved address preview" aria-live="polite"><span data-address-preview="details">${e(previewAddress.details)}</span><span data-address-preview="city">${e(previewAddress.city)}</span><span data-address-preview="postalCode">${e(previewAddress.postalCode || "")}</span><span data-address-preview="phone">${e(previewAddress.phone)}</span></address><div class="shop-address-actions"><button class="button button-light" type="submit">Apply saved address</button><a class="text-link" href="/checkout/#delivery-details" data-new-shipping-address>Enter a different address</a></div></form>`
     : "";
   const shippingValues = values || selectedAddress || {};
   const method = values?.paymentMethod === "online" && onlineEnabled ? "online" : cashEnabled ? "cash" : "online";
-  const shipping = hidden("cartId", cart.id) + hidden("cartVersion", cartVersion(cart)) +
+  const shipping = `<div id="delivery-details" tabindex="-1"><p data-address-status role="status">${selectedAddress ? "Saved address applied. " : ""}Review or change the delivery details for this order. Your saved addresses will stay the same.</p></div>` + hidden("cartId", cart.id) + hidden("cartVersion", cartVersion(cart)) +
     field("details", "Street and delivery details", { value: shippingValues.details, autocomplete: "street-address" }) +
     field("phone", "Phone", { value: shippingValues.phone, type: "tel", autocomplete: "tel" }) +
     field("city", "City", { value: shippingValues.city, autocomplete: "address-level2" }) +

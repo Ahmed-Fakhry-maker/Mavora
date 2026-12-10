@@ -3,14 +3,14 @@ import { categoryNavigation, categoryPath } from "./categories.mjs";
 import { icon } from "./components.mjs";
 import { customerReviews } from "./reviews.mjs";
 const productPrice = (value, currency) => `<span class="price-amount">${e(currency ? price(value, currency) : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value))}</span>${currency ? "" : '<span class="price-note">currency unconfirmed</span>'}`;
-export function shopCard(p, currency, headingLevel = 2, { session, accountsEnabled = false } = {}) {
+export function shopCard(p, currency, headingLevel = 2, { session, accountsEnabled = false, returnTo = "/shop/" } = {}) {
   const back = `/shop/products/${p.id}/`;
   const cartAction = p.quantity === 0
     ? '<button class="button" type="button" disabled>Out of stock</button>'
     : !accountsEnabled
     ? `<button class="button" type="button" disabled title="Cart services are currently unavailable">${icon("cart")}Add to cart</button><p class="shop-card-availability">Cart currently unavailable</p>`
     : session?.user
-      ? form("cart-add", session.csrf, hidden("productId", p.id), "Add to cart", { back: "/cart/", className: "shop-card-cart", buttonIcon: "cart" })
+      ? form("cart-add", session.csrf, hidden("productId", p.id), "Add to cart", { back: returnTo, className: "shop-card-cart", buttonIcon: "cart" })
       : `<a class="button" href="/account/sign-in/?next=${encodeURIComponent(back)}" title="Sign in to add this item to your cart">${icon("cart")}Add to cart</a>`;
   return `<article class="product-card shop-card" data-provider="route"><a class="shop-card-image" href="/shop/products/${p.id}/" tabindex="-1" aria-hidden="true"><img src="${e(p.images[0])}" alt="" width="480" height="400" loading="lazy" data-shop-image><span class="shop-card-open">${icon("arrow")}</span></a><div class="product-info"><p class="product-brand">${e(p.brand?.name || p.category?.name || "Route")}</p><h${headingLevel} class="shop-card-title"><a href="/shop/products/${p.id}/">${e(p.title)}</a></h${headingLevel}><p class="shop-price">${productPrice(p.discountedPrice ?? p.price, currency)}</p><a class="detail-link" href="/shop/products/${p.id}/">View product ${icon("arrow")}</a><div class="shop-card-actions">${cartAction}</div></div></article>`;
 }
@@ -62,7 +62,7 @@ export function shopProduct({
   const back = `/shop/products/${p.id}/`;
   const actions = options.accountsEnabled
     ? options.session?.user
-      ? `${form("cart-add", options.session.csrf, hidden("productId", p.id), "Add to cart", { back: "/cart/" })}${form("wishlist-add", options.session.csrf, hidden("productId", p.id), "Save to wishlist", { back })}`
+      ? `${form("cart-add", options.session.csrf, hidden("productId", p.id), "Add to cart", { back: options.returnTo || back })}${form("wishlist-add", options.session.csrf, hidden("productId", p.id), "Save to wishlist", { back })}`
       : `<a class="button" href="/account/sign-in/?next=${encodeURIComponent(back)}">Sign in to save or add to cart</a>`
     : "";
   const body = `<nav class="shop-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/shop/">All products</a>${p.category ? `<span>/</span><a href="${categoryPath(p.category)}">${e(p.category.name)}</a>` : ""}</nav><div class="shop-detail"><h1 class="shop-product-title">${e(p.title)}</h1><div class="shop-product-media"><img class="shop-main-image" src="${e(p.images[0])}" alt="${e(p.title)}" width="720" height="620" fetchpriority="high" data-shop-image><div class="shop-gallery">${p.images

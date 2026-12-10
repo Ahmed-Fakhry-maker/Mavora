@@ -54,6 +54,7 @@ export function accountPage({
   } else {
     title = "Your shop account";
     body = `<div class="shop-split"><section><h2>Profile</h2>${form("profile", csrf, field("name", "Name", { value: session.user.name, autocomplete: "name" }) + field("email", "Email", { type: "email", value: session.user.email, autocomplete: "email" }) + phone(session.user.phone), "Save profile")}</section><section><h2>Change password</h2>${form("change-password", csrf, password("currentPassword", "Current password") + password("password", "New password (at least 8 characters)", "new-password") + password("rePassword", "Repeat password", "new-password"), "Change password")}<p>You will need to sign in again after changing your password.</p></section></div>`;
+    body += `<div class="shop-session">${form("logout", csrf, "", "Sign out", { back: "/shop/", className: "shop-inline" })}</div>`;
   }
   return shell(
     title,

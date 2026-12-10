@@ -124,7 +124,7 @@ const actionFields = {
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
-  return /^\/(?:shop\/(?:products\/[a-f\d]{24}\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)$/i.test(
+  return /^\/(?:shop\/(?:products\/[a-f\d]{24}\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
     value,
   )
     ? value
@@ -349,6 +349,7 @@ export async function createCommerceHandler({
       const options = () => ({
         active,
         session,
+        returnTo: path + url.search,
         accountsEnabled: config.accountsEnabled,
         keywordSearchEnabled: config.keywordSearchEnabled,
         currency: config.currency,

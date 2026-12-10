@@ -244,6 +244,9 @@ input, select { accent-color: var(--blue); }
 .commerce-feedback:not(:empty) { padding: 12px 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
 .shop-address-choice { display: grid; gap: 16px; margin-block: 20px 28px; }
 .shop-address-choice button { justify-self: start; }
+.shop-address-preview { display: grid; font-style: normal; line-height: 1.8; overflow-wrap: anywhere; padding: 16px 20px; background: var(--soft); border-radius: var(--radius-field, 6px); }
+.shop-address-preview span:empty { display: none; }
+.shop-address-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
 .shop-checkout-split > .shop-summary { grid-column: 2; grid-row: 1; }
 .shop-checkout-split > section { grid-column: 1; grid-row: 1; }
 @media (max-width: 850px) {

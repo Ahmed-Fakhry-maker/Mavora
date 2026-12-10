@@ -43,9 +43,9 @@ export function shell(
   title,
   intro,
   body,
-  { session, accountsEnabled = false, notice = "", heading = true, accountNavigation = true, pageType = "", serviceNotice = true, active = "" } = {},
+  { accountsEnabled = false, notice = "", heading = true, accountNavigation = true, pageType = "", serviceNotice = true, active = "" } = {},
 ) {
-  return `<div class="wrap commerce-page ${e(pageType)}">${accountNavigation && accountsEnabled ? shopNav(active) : ""}${heading ? `<header class="shop-heading" data-enter><h1>${e(title)}</h1>${intro ? `<p class="lead">${e(intro)}</p>` : ""}</header>` : ""}${notice ? `<p class="shop-notice" role="status">${e(notice)}</p>` : ""}${session?.user ? `<div class="shop-session"><a class="text-link" href="/account/">Account</a>${form("logout", session.csrf, "", "Sign out", { back: "/shop/", className: "shop-inline" })}</div>` : ""}${body}${!accountsEnabled && serviceNotice ? `<div class="shop-service-note"><span>${icon("book")} Accounts and checkout are currently unavailable. You can still explore the full collection.</span><a href="/contact/#orders">Shopping help ${icon("arrow")}</a></div>` : ""}<script type="module" src="/scripts/commerce-api.js"></script></div>`;
+  return `<div class="wrap commerce-page ${e(pageType)}">${accountNavigation && accountsEnabled ? shopNav(active) : ""}${heading ? `<header class="shop-heading" data-enter><h1>${e(title)}</h1>${intro ? `<p class="lead">${e(intro)}</p>` : ""}</header>` : ""}${notice ? `<p class="shop-notice" role="status">${e(notice)}</p>` : ""}${body}${!accountsEnabled && serviceNotice ? `<div class="shop-service-note"><span>${icon("book")} Accounts and checkout are currently unavailable. You can still explore the full collection.</span><a href="/contact/#orders">Shopping help ${icon("arrow")}</a></div>` : ""}<script type="module" src="/scripts/commerce-api.js"></script></div>`;
 }
 export function pager(
   result,
