@@ -2,7 +2,7 @@ import { escapeHTML as e, icon } from "./components.mjs";
 import { categoryPath, categoryTiles } from "./categories.mjs";
 import { shopCard } from "./shop.mjs";
 
-export function storefront({ categories, products, currency }) {
+export function storefront({ categories, products, currency, ...options }) {
   const featured = categories.slice(0, 3);
   return `<section class="store-hero"><div class="wrap">
     <div class="store-masthead" data-enter><h1>Everyday shopping.<br><span>More possibilities.</span></h1><div class="store-hero-copy"><p>Explore the current collection. Find your way through ${categories.length} categories.</p><a class="button" href="/shop/">Shop all products ${icon("arrow")}</a></div></div>
@@ -10,6 +10,6 @@ export function storefront({ categories, products, currency }) {
     <div class="store-hero-bottom"><span>A good find for every day.</span><a href="#categories">Find your category ${icon("arrow")}</a></div>
   </div></section>
   <section class="store-section wrap" id="categories"><div class="section-heading"><div><h2>A place for every interest.</h2><p>Choose a category. Make it your own.</p></div><a class="text-link" href="/shop/">View all products ${icon("arrow")}</a></div>${categoryTiles(categories)}</section>
-  <section class="store-section store-products"><div class="wrap"><div class="section-heading"><div><h2>Take a closer look.</h2><p>Products from the current collection.</p></div><a class="text-link" href="/shop/">Shop the collection ${icon("arrow")}</a></div>${products.items.length ? `<div class="shop-grid">${products.items.slice(0, 6).map(p => shopCard(p, currency, 3)).join("")}</div>` : '<div class="shop-empty"><h3>The collection is empty right now</h3><p>Try browsing the categories or check back soon.</p><a class="button" href="/shop/">Browse categories</a></div>'}</div></section>
+  <section class="store-section store-products"><div class="wrap"><div class="section-heading"><div><h2>Take a closer look.</h2><p>Products from the current collection.</p></div><a class="text-link" href="/shop/">Shop the collection ${icon("arrow")}</a></div>${products.items.length ? `<div class="shop-grid">${products.items.slice(0, 6).map(p => shopCard(p, currency, 3, options)).join("")}</div>` : '<div class="shop-empty"><h3>The collection is empty right now</h3><p>Try browsing the categories or check back soon.</p><a class="button" href="/shop/">Browse categories</a></div>'}</div></section>
   <section class="store-help wrap"><h2>A little direction<br>goes a long way.</h2><div><p>Looking for product information, account help or a way around the collection?</p><a class="text-link" href="/contact/">Find answers ${icon("arrow")}</a></div></section><script type="module" src="/scripts/commerce-api.js"></script>`;
 }

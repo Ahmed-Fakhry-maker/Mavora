@@ -503,7 +503,7 @@ export async function createCommerceHandler({
           taxonomyList("categories"),
           listing(new URLSearchParams("limit=6")),
         ]);
-        html(200, storefront({ categories, products, currency: config.currency }), "A good find for every day", categories[0]?.image);
+        html(200, storefront({ categories, products, ...options() }), "A good find for every day", categories[0]?.image);
       } else if (path === "/shop/") {
         const [products, categories, brands] = await Promise.all([
           listing(url.searchParams),

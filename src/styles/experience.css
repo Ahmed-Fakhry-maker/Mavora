@@ -141,6 +141,12 @@ input, select { accent-color: var(--blue); }
 .price-note { font-size: 11px; font-weight: 400; color: var(--muted); }
 .shop-card .detail-link { margin-top: auto; align-self: start; color: var(--muted); font-size: 12px; }
 .shop-card .detail-link:hover { color: var(--blue); }
+.shop-card-actions { margin-top: 10px; }
+.shop-card-cart { margin: 0; gap: 10px; }
+.shop-card-actions .button { width: 100%; padding-inline: 10px; }
+.shop-card-actions .button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.shop-card-cart .button:disabled { cursor: wait; }
+.shop-card-availability { margin-top: 8px; color: var(--muted); font-size: 11px; }
 .shop-empty { border: 1px solid var(--border); border-radius: var(--radius); padding: 64px 32px; background: var(--surface); }
 .shop-empty > svg { width: 32px; height: 32px; margin-bottom: 24px; color: var(--muted); }
 .shop-empty h2 { font-size: 28px; }

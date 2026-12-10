@@ -55,6 +55,36 @@ test("storefront categories drive native browsing, empty states and product brea
   }
 });
 
+test("product cards add the selected item from home and Shop with or without JavaScript", async ({ browser }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    shop.state.cart = [];
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.route("https://ecommerce.routemisr.com/**", route => route.abort());
+    try {
+      await page.goto(shop.url + "/");
+      await expect(page.locator(".shop-card-actions .button")).toHaveCount(6);
+      await page.locator(".shop-card").first().getByRole("link", { name: "Add to cart", exact: true }).click();
+      await expect(page).toHaveURL(/\/account\/sign-in\//);
+      await page.getByLabel("Email", { exact: true }).fill("customer@example.test");
+      await page.getByLabel("Password (at least 8 characters)", { exact: true }).fill("test-password");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page).toHaveURL(`${shop.url}/shop/products/${ids.product}/`);
+      for (const route of ["/", "/shop/"]) {
+        await page.goto(shop.url + route);
+        await expect(page.locator('.shop-card form[action="/api/commerce/cart-add"]')).toHaveCount(route === "/" ? 6 : 12);
+        const card = page.locator(".shop-card").nth(route === "/" ? 0 : 1);
+        const productId = await card.locator('[name="productId"]').inputValue();
+        await card.getByRole("button", { name: "Add to cart", exact: true }).click();
+        await expect(page).toHaveURL(shop.url + "/cart/");
+        await expect(page.locator(`.shop-cart-row a[href="/shop/products/${productId}/"]`)).toBeVisible();
+      }
+      expect(shop.state.cart).toHaveLength(2);
+      expect(shop.state.cart.every(line => line.count === 1)).toBe(true);
+    } finally { await context.close(); }
+  }
+});
+
 test("shop browse, account, saved data, cart, cash checkout and reviews work through native forms", async ({
   browser,
 }) => {
