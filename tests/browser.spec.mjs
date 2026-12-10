@@ -30,6 +30,7 @@ test("public support pages retain responsive navigation, theme and accessibility
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator(".device-archive, .shortlist-bar")).toHaveCount(0);
+      await expect(page.locator('a[href^="/laptops"], a[href^="/mobile-phones"], a[href^="/sample-laptops"], a[href^="/browse/mobile-phones"]')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     }
   }

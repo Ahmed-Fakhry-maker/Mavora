@@ -6,17 +6,15 @@ const base = process.env.MAVORA_TEST_URL || "http://127.0.0.1:8770";
 const out = ".impeccable/review";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
-const remaining = process.argv.includes("--remaining");
 const only = process.env.MAVORA_REVIEW_ONLY?.split(",");
-const report = remaining || only ? JSON.parse(await readFile(`${out}/report.json`, "utf8")).filter(r => only ? !only.includes(r.name) : !r.theme && r.name !== "archive") : [];
+const report = only ? JSON.parse(await readFile(`${out}/report.json`, "utf8")).filter(r => !only.includes(r.name)) : [];
 try {
   const probe = await browser.newPage();
   await probe.goto(base);
   const product = await probe.locator(".shop-card-title a").first().getAttribute("href");
   const category = await probe.locator(".category-tile").first().getAttribute("href");
   await probe.close();
-  for (const [name, route] of [["home", "/"], ["browse", "/shop/"], ["category", category], ["product", product], ["about", "/about/"], ["help", "/contact/"], ["account", "/account/"], ["archive", "/sample-laptops/"]]) {
-    if (remaining && name !== "archive") continue;
+  for (const [name, route] of [["home", "/"], ["browse", "/shop/"], ["category", category], ["product", product], ["about", "/about/"], ["help", "/contact/"], ["account", "/account/"]]) {
     if (only && !only.includes(name)) continue;
     for (const width of [1440, 390]) {
       const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 1000 }, reducedMotion: "reduce" });

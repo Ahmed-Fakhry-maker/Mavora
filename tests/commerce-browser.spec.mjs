@@ -27,10 +27,12 @@ test("storefront categories drive native browsing, empty states and product brea
       await page.goto(shop.url + "/");
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Everyday shopping.");
       await expect(page.locator(".category-tile")).toHaveCount(2);
+      await expect(page.locator('a[href^="/laptops"], a[href^="/mobile-phones"], a[href^="/sample-laptops"], a[href^="/browse/mobile-phones"]')).toHaveCount(0);
       const primary = page.getByRole("navigation", { name: "Main", exact: true });
       await primary.getByRole("link", { name: "Shop", exact: true }).click();
       await expect(page).toHaveURL(shop.url + "/shop/");
       await expect(primary.getByRole("link", { name: "Shop", exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(page.locator('a[href^="/laptops"], a[href^="/mobile-phones"], a[href^="/sample-laptops"], a[href^="/browse/mobile-phones"]')).toHaveCount(0);
       await page.goto(shop.url + "/");
       await page.locator(".category-tile").filter({ hasText: "Electronics" }).click();
       await expect(page).toHaveURL(`${shop.url}/shop/?category=${shop.state.categories[1]._id}`);

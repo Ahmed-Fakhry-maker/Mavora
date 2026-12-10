@@ -53,7 +53,7 @@ Static-only deployments show explanatory fallback pages at shop/account/cart/che
 
 `scripts/shop.mjs` retrieves categories, brands and products through `scripts/route-api.mjs`. Category links and filters use API IDs. Homepage features use the API category order. Product names, images, descriptions, prices and availability come from Route; a local unavailable-image icon is shown when an approved product image cannot load.
 
-`scripts/build.mjs` publishes shared styles, fonts, storefront scripts and support pages. It does not read or publish `src/data/products.json`, sample device images, sample pages or device API scripts. `scripts/serve.mjs` handles commerce routes and serves the built files with real 404s. Legacy device modules and source datasets remain in the repository for reference and isolated tests, but are outside the running application.
+`scripts/build.mjs` publishes shared styles, fonts, storefront scripts and support pages. It does not read or publish `src/data/products.json`, sample device images, sample pages or device API scripts. `scripts/serve.mjs` handles commerce routes and serves the built files with real 404s. Legacy laptop and phone page templates, handlers and navigation have been removed. Source datasets and data utilities remain for reference and isolated tests, outside the running application.
 
 ## Verification
 
@@ -63,6 +63,6 @@ npm test
 npm run test:browser
 ```
 
-Unit and HTTP tests cover the Route catalog, API failures, empty categories, accounts and checkout safeguards, and server behavior. Browser tests cover API category navigation with and without JavaScript, retired device routes, themes, help and accessibility. Legacy device unit tests exercise reference modules only. Browser tests use installed Microsoft Edge.
+Unit and HTTP tests cover the Route catalog, API failures, empty categories, accounts and checkout safeguards, and server behavior. Browser tests cover API category navigation with and without JavaScript, retired device routes, themes, help and accessibility. Legacy catalog data and API client unit tests exercise reference utilities only. Browser tests use installed Microsoft Edge.
 
 See [the API contract matrix](docs/route-api-contracts.md) for integration limits and [the storefront update](docs/storefront-api-update.md) for historical verification notes.

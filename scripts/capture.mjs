@@ -5,15 +5,10 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 for (const [name, route, width, dark] of [
   ["home-desktop", "/", 1440, false],
   ["home-mobile", "/", 390, false],
-  ["catalog-desktop", "/laptops/", 1440, false],
-  ["catalog-mobile", "/laptops/", 390, false],
-  ["expanded-laptops-desktop", "/laptops/", 1440, false],
-  ["expanded-laptops-mobile", "/laptops/", 390, false],
-  ["phones-desktop", "/mobile-phones/", 1440, false],
-  ["phones-mobile", "/mobile-phones/", 390, false],
-  ["phone-detail-mobile", "/mobile-phones/apple-iphone-13-pro/", 390, false],
-  ["product-mobile", "/laptops/apple-macbook-pro-14/", 390, false],
-  ["compare-mobile", "/compare/?ids=78,82,79", 390, false],
+  ["shop-desktop", "/shop/", 1440, false],
+  ["shop-mobile", "/shop/", 390, false],
+  ["about-mobile", "/about/", 390, false],
+  ["help-mobile", "/contact/", 390, false],
   ["home-dark", "/", 1440, true],
 ]) {
   if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
@@ -30,8 +25,6 @@ for (const [name, route, width, dark] of [
       .querySelectorAll("img")
       .forEach((image) => (image.loading = "eager")),
   );
-  if (route.includes("compare"))
-    await page.locator(".comparison-table").waitFor();
   await page.waitForFunction(() =>
     [...document.images].every(
       (image) => image.complete && image.naturalWidth > 0,
@@ -44,17 +37,8 @@ for (const [name, route, width, dark] of [
     await page.waitForTimeout(80);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.evaluate(() => document.querySelectorAll('.comparison-table-wrap').forEach(region => region.scrollLeft = 0));
   await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
   await page.waitForTimeout(200);
-  if (route.includes("laptops") && !route.includes("apple-"))
-    await page.waitForFunction(
-      () =>
-        !document
-          .querySelector("[data-api-status]")
-          ?.textContent.includes("Checking"),
-      { timeout: 15000 },
-    );
   await page.evaluate(
     () =>
       new Promise((resolve) =>

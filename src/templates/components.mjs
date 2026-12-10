@@ -28,28 +28,6 @@ export const icon = (name) => {
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
 };
 export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span>Mavora<span class="brand-period">.</span></span>`;
-export const amount = (product) =>
-  new Intl.NumberFormat("en", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(product.priceAmount);
-export const productPath = (product) => `/${product.category || "laptops"}/${product.slug}/`;
-export function picture(
-  product,
-  { index = product.coverIndex || 0, priority = false, className = "", showNote = false } = {},
-) {
-  const image = product.images[index];
-  return `<img class="${className}" src="${image.src}" alt="${escapeHTML(image.alt)}" width="${image.width}" height="${image.height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${product.illustrativeImage && (showNote || className === "detail-image") ? '<span class="product-image-note">Illustrative image</span>' : ""}`;
-}
-export function card(product) {
-  const label = product.category === "mobile-phones" ? "phone" : "laptop";
-  return `<article class="product-card" data-product-id="${product.id}" data-brand="${escapeHTML(product.brand)}">
-    <a class="product-image" href="${productPath(product)}" tabindex="-1" aria-hidden="true">${picture(product, { showNote: true })}</a>
-    <div class="product-info"><span class="product-brand">${escapeHTML(product.brand)}</span><h3><a href="${productPath(product)}">${escapeHTML(product.name)}</a></h3><p class="product-description">${escapeHTML(product.description)}</p>
-    <div class="product-price"><strong data-price-id="${product.id}">${amount(product)}</strong><span>Demo price · currency unconfirmed</span></div>
-    <div class="product-actions"><a class="detail-link" href="${productPath(product)}">View ${label} ${icon("arrow")}</a><button class="compare-add" data-add="${product.id}" aria-label="Add ${escapeHTML(product.name)} to comparison" aria-pressed="false" hidden>${icon("plus")}<span>Compare</span></button></div></div>
-  </article>`;
-}
 export function layout({
   title,
   description,
