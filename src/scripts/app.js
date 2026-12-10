@@ -10,6 +10,16 @@ import { fetchUpdates, PRODUCTS_API_URL, PHONES_API_URL } from "./api.js";
 import { initializeLaptopTabs } from "./laptop-tabs.js";
 import { initializeSiteSearch } from "./site-search.js";
 
+function openHelpAnswer(hash) {
+  const answer = document.getElementById(hash.slice(1));
+  if (answer?.matches("details.help-answer")) answer.open = true;
+}
+openHelpAnswer(location.hash);
+window.addEventListener("hashchange", () => openHelpAnswer(location.hash));
+for (const link of document.querySelectorAll('.information-nav a[href^="#"]')) {
+  link.addEventListener("click", () => openHelpAnswer(link.hash));
+}
+
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const escapeHTML = (value) =>
@@ -108,6 +118,8 @@ $$(".gallery-thumbs").forEach((gallery) => {
 });
 
 async function initializeCatalog() {
+  // Retail pages use Route records only; do not fetch or refresh the device archive.
+  if (document.body.classList.contains("commerce") || !document.querySelector(".browse-navigation")) return;
   const laptopWorkspace = document.querySelector("[data-laptop-workspace]");
   if (laptopWorkspace) {
     initializeLaptopTabs(laptopWorkspace);

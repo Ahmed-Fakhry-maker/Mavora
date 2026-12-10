@@ -222,7 +222,7 @@ test("SSR catalog pagination, filters, errors and APIs remain separate from samp
     405,
   );
   const detail = await fetch(`${c.url}/shop/products/${ids.product}/`);
-  assert.match(await detail.text(), /Exact technical specifications/);
+  assert.match(await detail.text(), /Product details are supplied by the provider/);
   assert.equal((await c.request("/api/commerce/cart")).status, 401);
 });
 

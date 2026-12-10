@@ -6,7 +6,7 @@ export function createCatalogSearchHandler(products) {
   return async (request, response) => {
     const url = new URL(request.url, "http://localhost");
     const route = url.pathname.replace(/\/$/, "");
-    const category = ({ "/search": "all", "/browse": "laptops", "/sample-laptops": "laptops", "/browse/mobile-phones": "mobile-phones", "/mobile-phones": "mobile-phones" })[route];
+    const category = ({ "/search": "all", "/sample-search": "all", "/sample-laptops": "laptops", "/browse/mobile-phones": "mobile-phones", "/mobile-phones": "mobile-phones" })[route];
     if (!category) return false;
     const collection = products.filter(product => category === "all" || product.category === category);
     const allowed = ["GET", "HEAD"].includes(request.method);

@@ -28,7 +28,7 @@ export function initializeSiteSearch(products) {
     status.textContent = matches.length
       ? `${matches.length} matching ${matches.length === 1 ? "device" : "devices"}`
       : "No matching devices. Try the beginning of another name or brand.";
-    all.href = `/search/?${new URLSearchParams({ q: input.value })}`;
+    all.href = `/sample-search/?${new URLSearchParams({ q: input.value })}`;
     all.hidden = !matches.length;
     results.hidden = false;
   }

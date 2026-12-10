@@ -1,67 +1,67 @@
 ---
 name: Mavora
-description: A clear, practical laptop discovery and comparison guide.
+description: A clear, editorial retail storefront with Mavora blue.
 colors:
-  bg: "#f7f8fa"
-  surface: "#fff"
-  ink: "#18202b"
-  muted: "#596371"
-  border: "#dfe3e9"
+  bg: "#fafaf7"
+  surface: "#ffffff"
+  ink: "#192a35"
+  muted: "#58666e"
+  border: "#dce0de"
   blue: "#1458cc"
   blue-hover: "#0d45a5"
   stage: "#e9eff9"
-  soft: "#eef1f5"
-  dark-bg: "#101720"
-  dark-surface: "#18222f"
-  dark-ink: "#edf2f8"
-  dark-muted: "#acb8c9"
-  dark-border: "#334154"
-  dark-blue: "#83adff"
-  dark-blue-hover: "#a2c1ff"
-  dark-stage: "#e1e8f4"
-  dark-soft: "#222e3d"
+  soft: "#f0f2ee"
+  dark-bg: "#121b22"
+  dark-surface: "#1b272f"
+  dark-ink: "#eef2f2"
+  dark-muted: "#b4c1c8"
+  dark-border: "#394953"
+  dark-blue: "#9bbdff"
+  dark-blue-hover: "#b8d0ff"
+  dark-stage: "#e9eff9"
+  dark-soft: "#23333d"
 typography:
   display:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "clamp(44px, 4.5vw, 66px)"
-    fontWeight: 650
-    lineHeight: 1.13
-    letterSpacing: "-0.045em"
+    fontSize: "clamp(48px, 5.4vw, 80px)"
+    fontWeight: 600
+    lineHeight: 1.09
+    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "clamp(34px, 4vw, 58px)"
+    fontSize: "clamp(36px, 4vw, 58px)"
     fontWeight: 650
     lineHeight: 1.12
-    letterSpacing: "-0.045em"
+    letterSpacing: "-0.035em"
   section:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "clamp(28px, 2.65vw, 38px)"
+    fontSize: "clamp(28px, 3vw, 42px)"
     fontWeight: 650
     lineHeight: 1.22
     letterSpacing: "-0.035em"
   title:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "21px"
-    fontWeight: 650
-    lineHeight: 1.4
-    letterSpacing: "-0.025em"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: "-0.02em"
   body:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "16px"
-    lineHeight: 1.9
+    fontSize: "15px"
+    lineHeight: 1.7
   label:
     fontFamily: "Manrope, Arial, sans-serif"
     fontSize: "12px"
-    fontWeight: 650
+    fontWeight: 600
 rounded:
   radius: "12px"
   field: "6px"
-  button: "7px"
+  button: "6px"
   control: "8px"
-  panel: "10px"
+  panel: "12px"
 spacing:
   compact: "12px"
-  control: "18px"
+  control: "20px"
   content: "24px"
   group: "32px"
   mobile-section: "48px"
@@ -72,132 +72,163 @@ components:
     backgroundColor: "{colors.blue}"
     textColor: "{colors.surface}"
     rounded: "{rounded.button}"
-    padding: "12px 22px"
+    padding: "12px 20px"
   button-primary-hover:
     backgroundColor: "{colors.blue-hover}"
   button-light:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.blue}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.button}"
-    padding: "12px 22px"
-  icon-button:
-    rounded: "{rounded.control}"
-    width: "44px"
-    height: "44px"
+    padding: "12px 20px"
   catalog-field:
-    backgroundColor: "{colors.bg}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.field}"
-    padding: "0 12px"
+    padding: "10px 12px"
     height: "46px"
+  filter-chip:
+    backgroundColor: "{colors.soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "8px 12px"
   product-card:
+    textColor: "{colors.ink}"
+  account-panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.radius}"
-  shortlist-bar:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.radius}"
-    padding: "14px 18px"
+    rounded: "{rounded.panel}"
+    padding: "32px"
 ---
 
 # Design System: Mavora
 
 ## Overview
 
-**Creative North Star: "Clear technology"**
+**Creative North Star: "The everyday department store"**
 
-Mavora uses the user-confirmed clear technology direction: off-white, deep ink, cobalt actions and pale blue device stages. Local Manrope type, fine borders and restrained corners give the English laptop guide one visual language across discovery, comparison and reading.
+Mavora gives a broad retail collection a calm, editorial setting. Warm paper, deep ink, real category photography and local Manrope create a generous first impression; the confirmed Mavora blue identifies actions and selections. Shopping has priority across the website.
 
-The built system is practical and precise. Real device imagery and useful controls carry the page; compact catalog panels and calm reading columns support decisions. A short hero entrance and the live shortlist supply motion without interrupting use.
+The interface becomes denser where shoppers work: compact labels, native controls, clear prices and open product cards support browsing. Reading pages share the same edges and type family, with topic navigation and generous line spacing. Thin dividers and image wells organize content without decorative elevation.
 
 **Key Characteristics:**
 
-- Device-led imagery on pale stages.
-- Flat bordered surfaces with selective blue emphasis.
-- Compact controls and generous reading space.
-- Explicit demo information and visible unknowns.
+- Real category photography and contained product imagery.
+- Warm neutral surfaces with Mavora blue actions and selections.
+- Shared edges, compact shopping controls and generous reading columns.
+- Visible disclosures and useful native navigation through unavailable states.
 
-Source of truth: `src/styles/site.css`, `src/templates/` and `src/scripts/`. These documents describe the completed generated HTML/CSS/native-module implementation. The Impeccable engine was unavailable; extraction is source-based, without engine-generated concept or detection output.
+Source of truth: `src/styles/experience.css`, loaded after `src/styles/site.css`, shared templates in `src/templates/`, and native modules in `src/scripts/`. This document records the implemented cascade. The Impeccable engine was unavailable; this is source-based documentation, without an engine scan or generated concept claim. The page strategy remains in `.impeccable/briefs/storefront.md`.
 
 ## Colors
 
-Cobalt is the primary accent; cool off-white, ink and slate neutrals hold the interface together. Frontmatter names mirror the CSS roles; `dark-` entries are their alternate theme values. The sidecar's eight-step tonal ramps are synthesized preview metadata, not additional shipping colors.
+Warm paper and blue-gray ink give the retail collection a quieter setting; the existing cobalt remains the single action accent. Frontmatter records exact light and dark values. Sidecar tonal ramps are synthesized preview metadata, not additional shipping colors.
 
 ### Primary
 
-- **Cobalt action** (`blue`): primary actions, the brand mark, selected comparison controls and keyboard focus. `blue-hover` strengthens interactive state.
-- **Pale device blue** (`stage`): hero and detail image stages. It stays light in both themes to preserve device visibility.
-- The comparison invitation uses fixed cobalt with white content in both themes. Its white button retains cobalt text. These are intentional fixed-color surfaces, rather than dark-theme token substitutions.
+- **Mavora cobalt** (`blue`): primary buttons, linked actions, selected categories, gallery selection and keyboard focus. `blue-hover` strengthens the action state.
+- Dark mode uses a lighter blue for the same roles, with dark text on primary buttons.
 
 ### Neutral
 
-- **Cool paper** (`bg`): the page canvas and field fill.
-- **Clean surface** (`surface`): header, footer, product cards, toolbar and shortlist.
-- **Deep ink** (`ink`): headings and primary information; **slate** (`muted`) handles supporting copy.
-- **Fine divider** (`border`): outlines and row separators; `soft` is a declared neutral theme role, currently without a selector consumer.
-- Product image wells remain light neutral; guide illustrations also use quiet green and warm paper accents locally. These illustration colors do not introduce additional action roles.
+- **Warm paper** (`bg`): page canvas and header.
+- **Clean surface** (`surface`): fields, account panels and contained feedback surfaces.
+- **Blue-gray ink** (`ink`) and **slate copy** (`muted`): primary and supporting information.
+- **Fine divider** (`border`): category rows, form separation, topic boundaries and panel outlines.
+- **Soft paper** (`soft`): featured-product section, footer, notices and applied filters.
+- **Pale archive blue** (`stage`): retained light imagery stages in the device guide archive. Retail product wells stay fixed white in both themes; featured category wells stay fixed warm gray (`#f0f1ee`).
 
-**The Theme Role Rule.** Use semantic CSS variables for interface surfaces and text. Preserve the fixed light device stages and comparison invitation when applying dark mode. Primary button text switches to dark ink in dark mode; the frontmatter component recipes describe the default light theme.
+**The Theme Role Rule.** Use semantic theme variables for interface text and surfaces. Keep provider product imagery on its fixed white well in both themes.
 
 ## Typography
 
-Manrope is the single display and body family, loaded locally as a variable TrueType font with swap behavior and Arial/sans-serif fallbacks. The wordmark uses a heavier weight (750), a geometric inline mark and a blue period.
+**Display Font:** Manrope, with Arial and sans-serif fallbacks.
+**Body Font:** Manrope, with Arial and sans-serif fallbacks.
 
-Headings use tight tracking and balanced wrapping. The display role belongs to the home hero; the headline role is the global heading default. Page, product and article headings have explicit contextual sizes in the stylesheet. Section headings and titles use the frontmatter roles. Body describes reading prose; general paragraphs use a shorter line-height (1.7), while leads use (1.8). Labels and supporting metadata are compact and sentence case, generally (12px); navigation is (14px, 600).
+The local variable TrueType font supports weights (200–800) with swap loading. Balanced headings and restrained negative tracking make the large masthead feel related to compact product titles. No second display or label family is introduced.
 
-The article title is limited to (18ch), its lead to (60ch), and the reading body to (680px). Prices use tabular numerals. At phone widths the hero display is (45px), reducing to (38px) below the narrowest breakpoint. Keep contextual overrides in the shared stylesheet rather than introducing a second type family.
+### Hierarchy
+
+- **Display:** the frontmatter display role belongs to the home masthead. At tablet widths it becomes `clamp(44px, 7.8vw, 64px)`; on phones, `clamp(35px, 8.8vw, 52px)` with line-height (1.13); below the narrowest breakpoint it is (31px).
+- **Headline:** collection headings use the frontmatter role. Information headings use `clamp(38px, 4.6vw, 64px)` and a (20ch) maximum. Product titles use `clamp(30px, 3.2vw, 46px)` and line-height (1.2).
+- **Section:** collection section headings follow the frontmatter section role. Information sections use (25px), with a smaller phone override.
+- **Title:** product cards use the frontmatter title role; phone cards reduce to (14px), and narrow phones to (13px).
+- **Body:** the base body follows the frontmatter role. Help and information prose uses line-height (1.9), with a reading column capped at (740px). Collection introductions cap at (65ch).
+- **Label:** compact, sentence-case labels accompany native fields. Product brands use (11px), prices use tabular numerals, and currency disclosures remain directly beneath the amount.
 
 ## Layout
 
-The centered wrapper caps at (1280px), with a total horizontal subtraction of (112px). At (1150px) and below it subtracts (64px); at (600px) it subtracts (40px); at (359px) it subtracts (32px). The header height is (80px), then (72px) below (850px), then (68px) below (600px). It is positioned in normal flow.
+The shared centered wrapper caps at (1320px), subtracting (112px) from viewport width. At (1150px) it subtracts (64px), at (600px) it subtracts (40px), and below (359px) it subtracts (32px). Store sections use the frontmatter desktop, tablet and mobile section rhythm. The header remains in normal flow.
 
-Product and guide grids use three equal columns and (24px) gaps. Products become two columns below (850px); both grids become one column below (600px). The hero, product detail, comparison invitation and information pages stack at the phone breakpoint. Desktop section rhythm is (88px), then (64px), then (48px). Content groups commonly use (24px) and (32px); these are recurring values rather than an enforced mathematical scale.
+The header has an (88px) desktop rhythm. At (850px), brand and account/cart/theme actions form the upper row; the three primary links remain permanently visible in an equal-width lower row with (50px) targets. The masthead allowance becomes (130px). At compact desktop widths, account/cart text hides while accessible names and icon links remain.
 
-Catalog controls use a four-column grid, then a full-width search above three controls below (850px), then two columns with the final select spanning the row below (600px). Comparison retains a genuine table inside a keyboard-focusable horizontal scrolling region. Its minimum width is (650px), explicitly (660px) on phones; explanatory text announces the scroll affordance.
+The home masthead pairs expansive type with supporting copy above three category photographs. Phones convert those features into compact image-and-title rows. The category directory uses two columns of bordered rows, then a single column on phones. The product collection uses three columns, reducing to two at tablet widths and retaining two columns on phones.
 
-The shortlist floats above the bottom edge, capped at (900px). Product names disappear below (1150px) while thumbnails, removal labels and the count remain. Phone spacing tightens further; the footer receives bottom clearance when the bar is present.
+The catalog places a (232px) filter sidebar beside results with a (40px) gap. Compact desktop uses (200px) and (28px); at tablet widths it stacks. Applied filters sit above the product grid. Product results become two columns at compact desktop; phone gaps tighten to (14px), with image heights (200px), then (170px) on narrow phones.
+
+Product detail has media on the left and title plus information on the right, in a (1.1fr / 1fr) grid. On phones, the title comes first, gallery second and product information third. The main image scales from (560px) to (420px), then (340px). Thumbnail links become a horizontally scrolling strip on phones. Reviews use two columns, then one on phones. The full-width provenance sentence directly under “Reviews from Route” states that Mavora has not verified reviewer identities or purchases. When accounts are disabled, a Shopping availability note sits beside product information before reviews; the product page omits the duplicate footer service notice.
+
+Information pages pair a (260px) topic navigator with the reading column, separated by (80px); compact desktop reduces both values. At tablet widths the navigator becomes a wrapping row above the content. Account, cart and checkout surfaces retain shared controls and bordered panels; split layouts stack on phones. The footer groups primary links, shopping links and a native device archive disclosure.
 
 ## Elevation & Depth
 
-The interface is flat by default: borders, pale imagery wells and white surfaces create hierarchy. The floating shortlist uses the structural shadow (`0 12px 48px #10172026`). Small shadows belong only to the paper and specification illustrations in guide art (`0 8px 20px #18202b0a` and `0 4px 8px #334e400a`). Product cards move slightly and change border color on hover without acquiring shadows.
+Retail surfaces are flat at rest and on hover: thin borders, warm tonal bands and fixed white product wells provide separation. Product cards lift slightly without acquiring shadows. The retained archive alone uses structural elevation for its floating shortlist (`0 12px 48px #10172026`); guide illustrations retain their small paper shadows. These archive effects do not define retail cards or account panels.
+
+**The Flat Retail Rule.** Use dividers and tonal surfaces to group shopping content; product cards and account panels do not gain decorative shadows.
 
 ## Shapes
 
-The recurring surface corner is gently curved (`radius`); forms, buttons and icon controls use the smaller frontmatter radii. The home image stage has a slightly wider corner (14px), guide illustrations use (10px), and selected gallery thumbnails use a blue border (2px). Thin borders are normally (1px). Circular arrow affordances are confined to the device-stage link; the broader interface uses restrained rectangles.
+Image wells use the frontmatter surface corner; compact fields, buttons, chips and gallery links use the smaller control corners. Category rows and catalog tabs remain square-edged, separated by thin rules. Round arrows are confined to category-feature and product-image affordances. Account panels and empty states use contained borders with restrained corners.
 
 ## Components
 
-**Buttons and links.** Primary buttons have a minimum height (50px), compact buttons (42px), and common icon controls (44px). Buttons use (14px, 650) type, a blue fill and a small upward hover translation (1px); active press moves down (1px) and scales to (0.985). Light buttons serve the cobalt comparison invitation. Underlined text buttons handle clearing and removal; arrow links underline and move their icon (3px). Disabled buttons use opacity (0.6) and a wait cursor.
+### Buttons
 
-**Product cards.** A light image well contains the whole device with `object-fit: contain`; imagery uses multiply blending on the pale background. The lower surface contains brand, linked title, demo price disclosure and separate detail/compare actions, with (24px) desktop padding. Hover raises the card (2px), strengthens its border and scales the image to (1.03). Compare toggles expose pressed state, change plus to check and update their label.
+Primary actions are compact and confident: minimum height (48px), weight (650), a blue fill and white text in light mode. Dark mode uses dark primary-button text (`#10213b`). Hover raises an action (1px); active press translates down and scales to (0.985). Secondary buttons use a surface fill, theme-aware ink and a thin border. Their dark hover uses the soft surface and blue text. Common text links preserve (44px) targets. Disabled commerce submissions lower opacity to (0.6) and use a wait cursor.
 
-**Catalog fields.** Visible labels precede native search/select controls. Fields use the background role, a thin divider border, compact type and the field corner. Search has a leading inline search icon and additional left padding (38px). Result counts and feedback use polite live status. Reset remains a text action.
+### Chips
 
-**Live laptop cards.** Configuration tabs use the same surface, (12px) corners, pale blue imagery, Manrope and cobalt selection border. Cards retain native links without JavaScript and keyboard tab selection with it. Known models reuse local model-family photos; other records show explicitly labeled illustrative references. Retrieving a full record updates the card name and photo together. Images never assert a verified configuration appearance.
+Applied-filter chips use a soft fill, compact label and inline close icon. Each is a native link with an accessible removal label; removing one filter preserves the others and resets pagination. Category tabs are a separate horizontal, scrollable row with a blue underline and `aria-current` selection.
 
-**Navigation.** Browse, About Mavora, and Help & contact are the three primary links, in that order in the shared header and footer. Primary links use ink and (650) weight; hover/current state uses cobalt, with a blue underline in the header. Below (850px), the same three links occupy a permanently visible, equal-width row below the brand and theme control, with (56px) targets. No menu or JavaScript is required to find them. Device specifications remain a secondary text link; categories, comparison and guides remain in the contextual Browse navigation and footer device tools. Theme control updates its accessible name and pressed state.
+### Cards / Containers
 
-The shared header, content region and footer appear on every route. The Browse/search row, category tabs and section links appear only within Browse-related routes: collections, search, device details, specifications, comparison and guides. Home, About Mavora, Help & contact, Privacy and error pages show their own content directly below the header. Search spans both sample collections, shows every prefix match in a scrollable list and opens the full results at `/search/`. It stacks below Browse on phones and keeps the same wrapper edges. Native links and a GET form preserve navigation and server-rendered search without JavaScript. The content region has a minimum height so short and empty pages keep the footer below the main window.
+Retail cards have an open, transparent information area beneath a fixed white image well. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
 
-**Gallery and comparison.** Thumbnails are native buttons with accessible names and pressed states. The comparison table has row/column headers, a caption and removable products; missing specifications remain visibly “Not provided.” The differences control is a native checkbox. Empty states retain a clear browse action.
+### Inputs / Fields
 
-**Shortlist and feedback.** Up to three selected devices appear in the floating shortlist with individual labeled removal controls, Clear and a counted comparison link. A compact ink toast announces feedback politely. Selection and theme preferences tolerate unavailable local storage. Search/filter/shortlist controls are progressively enabled; generated product content and guide links remain useful without JavaScript.
+Visible labels precede native inputs and selects, with a surface fill, thin border and the frontmatter field corner. Focus shifts the border to blue and retains the global outline. Phone fields use (16px) text. Price inputs remain a labeled two-field group. Results and form feedback use status semantics; errors remain readable alongside recovery actions.
 
-**Motion and access.** State transitions typically last (180ms) using `cubic-bezier(0.2, 0.8, 0.2, 1)`; image scaling lasts (600ms), guide movement (400ms). Only the home hero entrances: (900ms), a (12px) rise from opacity (0.65), with the stage delayed (80ms). Reduced-motion preference removes animation and transitions. Keyboard focus is a blue outline (3px) offset (5px); preserve the skip link, real labels, semantic headings and inline decorative SVGs hidden from assistive technology.
+### Navigation
+
+Browse, About Mavora and Help & contact appear in that order in the shared header and footer. Current primary navigation has a blue underline; hover uses blue. Cart and account remain reachable in the header. Device tools live in their own contextual navigation and footer archive disclosure.
+
+Catalog filters are a native disclosure, open in server-rendered HTML. JavaScript closes it initially at tablet and phone widths; without JavaScript it stays open and usable. GET forms, pagination, category links and filter chips preserve navigation. Category selection resets other filters and pagination; product breadcrumbs and the continuation link return to the product's category.
+
+### Product gallery
+
+Gallery thumbnails are native image links with accessible labels and current state. JavaScript swaps the main image and updates `aria-current`; modified clicks preserve normal link behavior. Without JavaScript, the full provider image opens through its link. Product title placement follows reading order on phones rather than being buried beneath the gallery.
+
+### Help topics and disclosures
+
+Help uses a topic navigator and native answer disclosures with inline SVG plus/minus indicators. Opening an answer hides the vertical stroke, leaving the horizontal stroke visible. JavaScript opens the answer addressed by a topic link or URL hash. Without JavaScript, the disclosure summaries remain operable. About and Privacy use the same navigator, thin rules and reading measure.
+
+### Motion, access and recovery
+
+Shared easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. The home masthead and category photographs enter once over (800ms), rising (16px) with a small clip reveal; photographs delay (80ms). Category imagery scales gently and arrows move (4px). All animations, transitions and smooth scrolling are removed for reduced-motion preference.
+
+Global keyboard focus is a blue outline (3px), offset (5px). Preserve the skip link, real headings, visible form labels, accessible icon names and decorative SVG hiding. Theme and archive selection tolerate unavailable local storage. Approved provider images are enforced server-side; JavaScript replaces failed retail images with `/images/shop-unavailable.svg`. Provider failures show recovery actions, and unavailable accounts or checkout use shopper-facing explanations with a path back into browsing. Product-page shopping availability appears beside the product information, before the provider review section. The redesign does not enable any commerce feature gate.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** reuse semantic theme roles, local Manrope, fine borders and gently curved surfaces.
-- **Do** show the whole device on a light image stage and preserve useful labels at narrow widths.
-- **Do** retain visible keyboard focus, polite feedback and reduced-motion behavior.
-- **Do** keep demo price and missing-information disclosures beside the information they qualify.
+- **Do** preserve Mavora blue, local Manrope and semantic light/dark roles.
+- **Do** keep two-column retail cards on phones and the three primary navigation links visible.
+- **Do** preserve native filters, gallery links, disclosures, keyboard focus and reduced-motion behavior.
+- **Do** place provider, currency and availability disclosures beside the information they qualify.
 
 ### Don't:
 
-- **Don't** invent specifications, currency symbols, ratings, stock claims or purchase affordances.
-- **Don't** turn pale product stages dark when switching the interface theme.
-- **Don't** replace the comparison table's accessible overflow with clipped columns.
-- **Don't** add recurring motion or decorative card shadows to the flat interface vocabulary.
+- **Don't** invent commercial claims, currency symbols, stock, ratings or purchase capabilities.
+- **Don't** mix device archive records, sample prices or comparison state into the Route shopping experience.
+- **Don't** crop provider product imagery or darken its fixed white image well.
+- **Don't** add recurring motion or decorative card shadows to the retail system.

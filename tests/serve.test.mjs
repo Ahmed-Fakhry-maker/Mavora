@@ -16,6 +16,7 @@ async function occupy(t, port = 0) {
 
 function launch(t, port) {
   const env = { ...process.env };
+  env.COMMERCE_ENABLED = "false";
   delete env.PORT;
   if (port !== undefined) env.PORT = String(port);
   const child = spawn(process.execPath, ["scripts/serve.mjs"], {

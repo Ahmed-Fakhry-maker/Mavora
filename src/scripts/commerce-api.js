@@ -1,7 +1,20 @@
 // Native forms remain usable without JavaScript. No Route token enters the browser.
-window.addEventListener("pageshow", event => {
-  if (event.persisted) location.reload();
-});
+// The native disclosure remains usable if JavaScript is unavailable.
+const filters = document.querySelector(".filter-disclosure");
+if (filters && window.matchMedia("(max-width: 850px)").matches) filters.open = false;
+
+const mainImage = document.querySelector(".shop-main-image");
+for (const view of document.querySelectorAll("[data-gallery-view]")) {
+  view.addEventListener("click", event => {
+    if (!mainImage || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    mainImage.src = view.href;
+    mainImage.alt = view.querySelector("img").alt;
+    document.querySelectorAll("[data-gallery-view]").forEach(item => item.removeAttribute("aria-current"));
+    view.setAttribute("aria-current", "true");
+  });
+}
+
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();
 });
@@ -67,6 +80,7 @@ for (const form of document.querySelectorAll(".commerce-form")) {
   });
 }
 for (const image of document.querySelectorAll("[data-shop-image]")) {
+  if (image.complete && !image.naturalWidth) image.src = "/images/shop-unavailable.svg";
   image.addEventListener(
     "error",
     () => {

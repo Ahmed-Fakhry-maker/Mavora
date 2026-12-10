@@ -1,29 +1,27 @@
 # Mavora
 
-A responsive laptop discovery and buying-guide website, rebranded using the [rebranding report](docs/rebranding-report.md). The user confirmed Mavora, English and the clear technology visual direction.
+A responsive retail storefront powered by the Route API, using Mavora’s existing Manrope typography, blue accent and light/dark themes.
 
 ## Run locally
 
-Requires Node.js 22 or newer. The sample catalog needs no production dependencies or API credentials. Live device specifications require a TechSpecs API ID/key pair in `.env.local`, as described below.
+Requires Node.js 22 or newer. Public product browsing needs no API credentials.
 
 ```powershell
 npm install
 npm run dev
 ```
 
-Open the URL printed in the terminal (normally [Mavora](http://127.0.0.1:8765/)). If port 8765 is busy, the server tries the next available port, up to 8785. To require a specific port in PowerShell, set `$env:PORT = "9000"` before running `npm run dev`; an occupied explicit port reports an error. The server builds on startup. Run `npm run build` after source edits to update the running preview.
+Open the URL printed in the terminal (normally http://127.0.0.1:8765/). The server builds on startup and chooses another port if the default is busy. Run `npm run build` after source edits; restart the server after changing server-side templates or handlers.
 
-Every page shares the header and footer. Search and category navigation appear on Browse-related pages. Choose **Browse** to open `/browse/` with 100 laptop records, displayed 12 per page. **Laptops** and **Mobile phones** each open their 100-product collection across 9 pages; the section links stay in the same order everywhere. **Live laptop specs** opens the separate TechSpecs workspace at `/laptops/`. Existing page URLs remain available, and phone shortlists retain their comparison context.
+The homepage retrieves the current Route categories and six featured products. **Browse** opens `/browse/` with all provider categories, category-specific headings, brand and price filters, sorting and 12 products per page. Category images and IDs come from the API; categories with no inventory show an empty state. Category links reset other filters and pagination. Forms, pagination and product breadcrumbs work without JavaScript. `/shop/` remains a compatible listing entry point.
 
-**Search all devices** responds to typing and searches all 200 sample records. It returns every match whose model name, brand or brand-plus-model starts with the input, ignoring case and repeated whitespace. Results support Arrow Up/Down, Tab and Escape. Submit to open `/search/`, with filters, sorting, reloadable URLs and the same prefix matching. The Node server also renders these search results without JavaScript; static hosting requires JavaScript to apply query filters. Sample catalog searches use the same matcher. Live specification searches remain explicit API requests; each provider page is filtered by prefix, with page-specific counts and provider pagination retained. No whole-provider-catalog completeness is implied.
-
-**Primary navigation:** Browse, About Mavora, and Help & contact appear in that order in the header and footer on every page. All three stay visible on mobile and work without JavaScript. Category tabs and device tools are secondary links within Browse. Current-page indicators cover both the static pages and server-rendered device/search pages. Restart `npm run dev` after changing server-side templates; rebuilding alone only updates generated files.
+Primary navigation is **Browse**, **About Mavora**, **Help & contact**. Account and cart links are in the header. About, Help and the footer describe the retail collection. The earlier laptop/phone demonstration catalog, comparison and TechSpecs tools remain accessible through **Device guide archive** in the footer. Shopping pages do not load or refresh the archive’s DummyJSON data. Archive search is at `/sample-search/`; the old `/search/` URL remains compatible.
 
 ## Build and deploy
 
 ### Route shop
 
-Open `/shop/` on the Node server for Route products, categories, brands, price filters, sorting, 12-product pages, details and paginated reviews. Keyword search is implemented but defaults off: the 10 December 2026 live API returned zero matches even for the exact known title `Woman Shawl`. The page explains this limitation. Enable `ROUTE_KEYWORD_SEARCH_ENABLED=true` only after verifying that provider keyword matching works. The API currently has a broader retail taxonomy: 56 products and an empty Mobiles category. Laptop inventory could not be established through the broken keyword endpoint. The sample device catalogs and TechSpecs remain separate. Product responses do not identify currency: prices display **currency unconfirmed** until the operator verifies and sets `ROUTE_CURRENCY`.
+Open `/browse/` on the Node server for Route products, categories, brands, price filters, sorting, 12-product pages, details and paginated reviews. Keyword search is implemented but defaults off: the 10 December 2026 live API returned zero matches even for the exact known title `Woman Shawl`. The page explains this limitation. Enable `ROUTE_KEYWORD_SEARCH_ENABLED=true` only after verifying that provider keyword matching works. The API currently has a broader retail taxonomy: 56 products and an empty Mobiles category. Laptop inventory could not be established through the broken keyword endpoint. The sample device catalogs and TechSpecs remain in the device guide archive. Product responses do not identify currency: prices display **currency unconfirmed** until the operator verifies and sets `ROUTE_CURRENCY`.
 
 See [the contract matrix and release gates](docs/route-api-contracts.md). No designated provider test account was supplied. Account, wishlist, addresses, recovery, v2 cart/coupons, review mutations, cash orders, online redirect/return and order-history implementations are tested against injected mocks. This does **not** verify live ownership, v2/v1 compatibility, provider idempotency, payment mode or purchase behavior.
 
@@ -71,9 +69,9 @@ npm run build
 
 The live `/laptops/` and `/devices/` views require the Node server and server-side TechSpecs credentials. A static-only deployment of `dist/` serves the sample catalog and disabled live-search pages explaining that requirement. Configure its not-found response to serve `404.html` with HTTP 404. Keep directory index URLs and the generated legacy `19- DynamicPage.html` entry for existing links. Hosting and a domain have not been configured.
 
-## Included experience
+## Device guide archive
 
-- Branded home page with 12 laptops, a laptop catalog and a mobile phones catalog with 100 records each and 12 cards per page, 200 detail pages, device comparison, three buying guides, About, Help and Privacy.
+- Archived laptop catalog and a mobile phones catalog with 100 records each and 12 cards per page, 200 detail pages, device comparison, three buying guides, About, Help and Privacy.
 - Instant case-insensitive prefix search across the sample catalog, brand and demo-price filters, sorting, result counts, reset and empty states.
 - Filter URLs with reload and browser history support.
 - A saved shortlist of up to three laptops or phones, shareable comparison URLs and a differences-only view.
@@ -87,7 +85,7 @@ The live `/laptops/` and `/devices/` views require the Node server and server-si
 
 `src/data/products.json` is the normalized build input. It records stable IDs, category, slugs, model descriptions, image dimensions and provenance, source URLs, retrieval date and explicit unknown specifications. `src/data/products-api.json` and `src/data/phones-api.json` retain the DummyJSON source snapshots. `scripts/import-catalog.mjs` refreshes the original laptop records while preserving the added models and authored descriptions. `scripts/expand-catalog.mjs` reproduces the expanded collection and optimized images using public sources; it requires network access and installed Edge. `src/data/model-references.json` links phone descriptions to manufacturer specifications or model references.
 
-`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates the sample pages and explicit static-host shop fallbacks, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves generated files from `dist/`, handles live laptop and device routes, and returns real 404s.
+`src/templates/` contains shared components and pages. `src/styles/site.css` defines the visual system. Native modules in `src/scripts/` provide API validation, search, URL state, themes and comparison. `scripts/build.mjs` validates data and generates the sample pages and explicit static-host storefront and shop fallbacks, including both collections, compatibility and 404 entries. `scripts/serve.mjs` serves generated files from `dist/`, handles live laptop and device routes, and returns real 404s.
 
 The price-update APIs are `https://dummyjson.com/products/category/laptops?limit=12` and `https://dummyjson.com/products/category/smartphones?limit=0`. Each collection requests its own category; comparison requests both. Only validated updates for known IDs whose original source is the matching DummyJSON record are used. The seven additional laptop prices are illustrative and cannot be overwritten by an unrelated API ID. Failed requests leave the saved collection usable. Local storage holds only theme and shortlist preferences (shop credentials stay server-side); unavailable storage does not prevent use.
 

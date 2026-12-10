@@ -1,6 +1,7 @@
 import { layout } from "../src/templates/components.mjs";
 import { shell, e } from "../src/templates/commerce-ui.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
+import { storefront } from "../src/templates/storefront.mjs";
 import { accountPage } from "../src/templates/account.mjs";
 import {
   cartPage,
@@ -248,7 +249,7 @@ export async function createCommerceHandler({
       path = url.pathname;
     const api = path.startsWith("/api/commerce/");
     const page =
-      path === "/shop/" ||
+      ["/", "/browse", "/browse/", "/shop", "/shop/"].includes(path) ||
       path.startsWith("/shop/products/") ||
       path === "/account/" ||
       path.startsWith("/account/") ||
@@ -256,6 +257,8 @@ export async function createCommerceHandler({
         path,
       );
     if (!api && !page) return false;
+    // A disabled integration serves the explicit static entry-page fallback.
+    if (!config.enabled && ["/", "/browse/"].includes(path)) return false;
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "same-origin");
@@ -269,16 +272,17 @@ export async function createCommerceHandler({
       });
       response.end(JSON.stringify(data));
     };
-    const html = (status, content, title = "Route shop") => {
+    const html = (status, content, title = "Browse products", image) => {
       response.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
       });
       response.end(
         layout({
           title,
-          description: "Mavora Route shop",
+          description: "Explore fashion, electronics, home and more with Mavora.",
+          image,
           content,
-          active: path.startsWith("/account/") ? "account" : "shop",
+          active: path === "/" ? "home" : path.startsWith("/account/") ? "account" : "shop",
           pageClass: "commerce",
         }),
       );
@@ -427,8 +431,8 @@ export async function createCommerceHandler({
         }
         return true;
       }
-      if (request.method !== "GET") {
-        response.setHeader("Allow", "GET");
+      if (!["GET", "HEAD"].includes(request.method)) {
+        response.setHeader("Allow", "GET, HEAD");
         throw new CommerceError("Use GET for this page.", 405);
       }
       if (api) {
@@ -488,7 +492,18 @@ export async function createCommerceHandler({
         ({ sid, session } = await sessions.create(sid));
         response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
       }
-      if (path === "/shop/") {
+      if (path === "/browse" || path === "/shop") {
+        response.writeHead(308, { Location: `${path}/${url.search}` });
+        response.end();
+        return true;
+      }
+      if (path === "/") {
+        const [categories, products] = await Promise.all([
+          taxonomyList("categories"),
+          listing(new URLSearchParams("limit=6")),
+        ]);
+        html(200, storefront({ categories, products, currency: config.currency }), "A good find for every day", categories[0]?.image);
+      } else if (path === "/shop/" || path === "/browse/") {
         const [products, categories, brands] = await Promise.all([
           listing(url.searchParams),
           taxonomyList("categories"),
@@ -501,8 +516,10 @@ export async function createCommerceHandler({
             categories,
             brands,
             query: url.searchParams,
+            pathname: path,
             ...options(),
           }),
+          categories.find(c => c.id === url.searchParams.get("category"))?.name || "Browse products",
         );
       } else if (path.startsWith("/shop/products/")) {
         const match = path.match(/^\/shop\/products\/([a-f\d]{24})\/$/i);
@@ -560,7 +577,7 @@ export async function createCommerceHandler({
             503,
             shell(
               "Shop accounts are unavailable",
-              "Account and purchase features require provider verification and server configuration.",
+              "Accounts and checkout are currently unavailable. You can keep browsing the collection.",
               '<a class="button" href="/shop/">Browse products</a>',
               options(),
             ),

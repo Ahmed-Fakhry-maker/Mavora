@@ -15,6 +15,7 @@ export const icon = (name) => {
     compare: '<path d="M5 7h14M5 17h14M8 4 5 7l3 3m8 4 3 3-3 3"/>',
     moon: '<path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    disclosure: '<path class="disclosure-vertical" d="M12 5v14"/><path d="M5 12h14"/>',
     check: '<path d="m5 12 4 4L19 6"/>',
     close: '<path d="m6 6 12 12M6 18 18 6"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -22,6 +23,8 @@ export const icon = (name) => {
     filter: '<path d="M4 6h16M7 12h10m-7 6h4"/>',
     laptop:
       '<rect x="5" y="4" width="14" height="12" rx="1"/><path d="m5 16-3 4h20l-3-4M9 20h6"/>',
+    bag: '<path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   };
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
 };
@@ -56,7 +59,7 @@ export function layout({
   pageClass = "",
   browseCategory = active === "mobile-phones" ? "mobile-phones" : "laptops",
   browseSection = ({ laptops: "configurations", "mobile-phones": "collection", devices: "specifications", guides: "guides", compare: "compare" })[active],
-  image = "/images/laptops/78-1.webp",
+  image = "/images/shop-unavailable.svg",
 }) {
   const inBrowse = Boolean(browseSection) || active === "browse";
   const primaryLinks = [
@@ -64,23 +67,23 @@ export function layout({
     ["/about/", "About Mavora", "about"],
     ["/contact/", "Help & contact", "contact"],
   ].map(([url, text, key]) =>
-    `<a href="${url}"${(key === "browse" ? inBrowse : active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
+    `<a href="${url}"${(key === "browse" ? inBrowse || active === "shop" : active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
-    <meta name="page-type" content="product"><meta name="site-kind" content="tech"><meta name="theme-color" content="#f7f8fa">
+    <meta name="page-type" content="product"><meta name="site-kind" content="${inBrowse ? "tech" : "other"}"><meta name="theme-color" content="#f7f8fa">
     <meta property="og:title" content="${escapeHTML(title)} | Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="/styles/site.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
+    <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
   </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Mavora home">${logo}</a>
       <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
-      <div class="header-actions"><nav class="commerce-access" aria-label="Shop access"><a href="/shop/"${active === "shop" ? ' aria-current="page"' : ""}>Shop</a><a href="/account/"${active === "account" ? ' aria-current="page"' : ""}>Account</a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button><a class="text-link header-cta" href="/devices/?category=${browseCategory === "mobile-phones" ? "Smartphones" : "Laptops"}">Find device specs ${icon("arrow")}</a></div>
+      <div class="header-actions"><nav class="commerce-access" aria-label="Shop access"><a href="/cart/" aria-label="Cart">${icon("bag")}<span>Cart</span></a><a href="/account/" aria-label="Account"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>Account</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
     <main id="main" tabindex="-1">${inBrowse ? browseNavigation(browseCategory, browseSection) : ""}<div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A little clarity.<br>A better device decision.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Device tools</h2><a href="/laptops/">All laptops</a><a href="/mobile-phones/">Mobile phones</a><a href="/compare/">Compare devices</a><a href="/guides/">Buying guides</a><a href="/devices/">Find device specs</a><a href="/shop/">Route shop</a><a href="/account/">Shop account</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Sample device guide &amp; separate Route shop. Purchasing depends on server configuration.</span><a href="/privacy/">Privacy</a><a href="https://developer.techspecs.io/">Specs: TechSpecs ${icon("arrow")}</a><a href="https://dummyjson.com/docs/products">Sample data: DummyJSON ${icon("arrow")}</a><span>Shop data and images: Route. Additional model images: Apple Newsroom &amp; Notebookcheck</span></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a><details class="device-archive"><summary>Device guide archive</summary><a href="/sample-laptops/">Sample laptops</a><a href="/mobile-phones/">Sample phones</a><a href="/compare/">Compare sample devices</a><a href="/guides/">Device buying guides</a><a href="/devices/">Device specifications</a></details></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a><span>Device archive sources: DummyJSON, TechSpecs, Apple Newsroom &amp; Notebookcheck.</span></div></div></footer>
     <aside class="shortlist-bar" aria-label="Device shortlist" hidden><div class="shortlist-items"></div><div class="shortlist-actions"><button class="text-button" data-clear-shortlist>Clear</button><a class="button" data-compare-link href="/compare/">Compare <span data-compare-count>0</span> ${icon("arrow")}</a></div></aside><p class="toast" role="status" aria-live="polite" hidden></p>
   </body></html>`;
 }

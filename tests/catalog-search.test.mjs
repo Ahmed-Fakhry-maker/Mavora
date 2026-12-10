@@ -22,7 +22,7 @@ test("shared search renders all prefix matches without JavaScript and rejects in
   assert.match(html, /value="aPp"/);
   assert.equal((html.match(/<article class="product-card"/g) || []).length, paginateProducts(products, { q: "aPp" }).items.length);
   assert.match(await (await fetch(`${origin}/search/?q=missing-model`)).text(), /0 devices found/);
-  for (const route of ["/browse/", "/browse/mobile-phones/", "/sample-laptops/", "/mobile-phones/"]) {
+  for (const route of ["/browse/mobile-phones/", "/sample-laptops/", "/mobile-phones/"]) {
     const page = await (await fetch(`${origin}${route}?page=9`)).text();
     assert.equal((page.match(/<article class="product-card"/g) || []).length, 4);
     assert.match(page, /Showing 97–100 of 100/);

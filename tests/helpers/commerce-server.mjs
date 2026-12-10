@@ -25,6 +25,10 @@ export async function mockProvider() {
   const base = fixture.data[0];
   const state = {
     calls: [],
+    categories: [
+      { ...base.category, image: base.imageCover },
+      { _id: "6439d2d167d9aa4ca970649f", name: "Electronics", image: "https://ecommerce.routemisr.com/Route-Academy-categories/1681511121316.png" },
+    ],
     products: Array.from({ length: 13 }, (_, i) => ({
       ...base,
       _id:
@@ -98,6 +102,10 @@ export async function mockProvider() {
     if (path.includes("/auth/")) return ok({ status: "Success" });
     if (path === "/api/v1/products") {
       let rows = state.products;
+      if (u.searchParams.get("category[in]")) rows = rows.filter(p => p.category._id === u.searchParams.get("category[in]"));
+      if (u.searchParams.get("brand")) rows = rows.filter(p => p.brand._id === u.searchParams.get("brand"));
+      if (u.searchParams.has("price[gte]")) rows = rows.filter(p => p.price >= Number(u.searchParams.get("price[gte]")));
+      if (u.searchParams.has("price[lte]")) rows = rows.filter(p => p.price <= Number(u.searchParams.get("price[lte]")));
       if (u.searchParams.get("keyword"))
         rows = rows.filter((p) =>
           p.title
@@ -109,7 +117,7 @@ export async function mockProvider() {
     if (/^\/api\/v1\/(categories|brands)$/.test(path))
       return ok(
         page(
-          [path.endsWith("brands") ? base.brand : base.category],
+          path.endsWith("brands") ? [base.brand] : state.categories,
           u.searchParams,
         ),
       );

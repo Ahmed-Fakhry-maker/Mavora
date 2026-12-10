@@ -6,7 +6,6 @@ import { shell } from "../src/templates/commerce-ui.mjs";
 import { deviceSearchPage } from "../src/templates/live-devices.mjs";
 import { laptopPage } from "../src/templates/laptops.mjs";
 import {
-  home,
   catalog,
   productPage,
   comparePage,
@@ -40,18 +39,18 @@ async function page(route, options) {
   await writeFile(target, layout(options));
 }
 await page("", {
-  title: "Find the laptop for your everyday",
+  title: "A good find for every day",
   description:
-    "Browse the Mavora laptop collection, compare up to three devices and read practical buying guides.",
-  content: home(laptops),
-  pageClass: "home-page",
+    "Explore fashion, electronics, home and more with Mavora.",
+  content: shell("The collection needs a server", "Run the Node-hosted Mavora application to explore current products and categories from Route.", '<p>This static copy cannot retrieve the live catalog. Start Mavora with npm run dev or npm start on your host.</p>', { accountsEnabled: false }),
+  pageClass: "commerce",
 });
 await page("browse", {
-  title: "Browse",
-  description: "Browse laptops and mobile phones, find specifications and compare devices.",
-  content: catalog(laptops, "laptops", "/browse/"),
-  active: "laptops",
-  browseSection: "sample",
+  title: "Browse products",
+  description: "Browse the current Mavora product collection by category, brand and price.",
+  content: shell("The collection needs a server", "The live product collection is available on the Node-hosted Mavora application.", '<p>Run Mavora with its Node server to retrieve current categories, products and prices.</p>', { accountsEnabled: false }),
+  active: "shop",
+  pageClass: "commerce",
 });
 await page("browse/mobile-phones", {
   title: "Browse mobile phones",
@@ -65,6 +64,12 @@ await page("search", {
   active: "browse",
   description: "Find every sample laptop and phone whose name or brand starts with your search.",
   content: catalog(products, "all", "/search/"),
+});
+await page("sample-search", {
+  title: "Search the device guide archive",
+  active: "browse",
+  description: "Search the archived demonstration laptops and phones.",
+  content: catalog(products, "all", "/sample-search/"),
 });
 await page("browse/mobile-phones/compare", {
   title: "Compare mobile phones",
@@ -141,16 +146,16 @@ for (const route of ["shop", "account", "account/sign-in", "account/register", "
   await page(route, {
     title: "Route shop requires the Mavora server",
     description: "Run Mavora with its Node server to use the Route shop.",
-    content: shell("The shop needs a server", "This static copy cannot connect shop accounts or process purchases. Use the Node-hosted Mavora application for the Route shop.", '<a class="button" href="/browse/">Browse sample devices</a>', { accountsEnabled: false }),
+    content: shell("The shop needs a server", "This static copy cannot connect shop accounts or process purchases. Use the Node-hosted Mavora application for the Route shop.", '<a class="button" href="/sample-laptops/">Browse sample devices</a>', { accountsEnabled: false }),
     active: "shop",
     pageClass: "commerce",
   });
 await page("404.html", {
   title: "Page not found",
   description:
-    "This page could not be found. Return to the Mavora laptop collection.",
+    "This page could not be found. Return to the Mavora product collection.",
   content:
-    '<section class="wrap empty-state"><h1>This page took a different path.</h1><p>Find your way back to the laptop collection.</p><a class="button" href="/laptops/">Browse laptops →</a></section>',
+    '<section class="wrap empty-state"><h1>This page took a different path.</h1><p>Find your way back to the collection.</p><a class="button" href="/browse/">Browse products →</a></section>',
 });
 await page("19- DynamicPage.html", {
   title: "Browse laptops",

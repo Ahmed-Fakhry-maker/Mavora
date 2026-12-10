@@ -55,7 +55,7 @@ export function imageURL(value) {
 }
 export function taxonomy(value) {
   const v = object(value);
-  return { id: providerId(v._id || v.id), name: providerText(v.name) };
+  return { id: providerId(v._id || v.id), name: providerText(v.name), image: imageURL(v.image) };
 }
 export function product(value) {
   const v = object(value);
