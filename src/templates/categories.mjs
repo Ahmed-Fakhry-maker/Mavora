@@ -1,9 +1,9 @@
 import { escapeHTML as e, icon } from "./components.mjs";
 
-export const categoryPath = (category) => `/browse/?category=${encodeURIComponent(category.id)}`;
+export const categoryPath = (category) => `/shop/?category=${encodeURIComponent(category.id)}`;
 
 export function categoryNavigation(categories, selected = "") {
-  return `<nav class="store-categories" aria-label="Product categories"><a href="/browse/"${!selected ? ' aria-current="page"' : ""}>All products</a>${categories.map(c => `<a href="${categoryPath(c)}"${selected === c.id ? ' aria-current="page"' : ""}>${e(c.name)}</a>`).join("")}</nav>`;
+  return `<nav class="store-categories" aria-label="Product categories"><a href="/shop/"${!selected ? ' aria-current="page"' : ""}>All products</a>${categories.map(c => `<a href="${categoryPath(c)}"${selected === c.id ? ' aria-current="page"' : ""}>${e(c.name)}</a>`).join("")}</nav>`;
 }
 
 export function categoryTiles(categories) {

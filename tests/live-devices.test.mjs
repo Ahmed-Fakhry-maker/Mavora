@@ -89,6 +89,10 @@ test("device search renders provider records, encoded links and pagination over 
   assert.match(html, /Configuration T-1/);
   assert.match(html, /Next page/);
   assert.match(html, new RegExp(`id=${id}`));
+  assert.match(html, /class="wrap commerce-page device-specs live-devices"/);
+  assert.match(html, /aria-label="Device specifications"/);
+  assert.match(html, /href="\/shop\/">Back to Shop/);
+  assert.doesNotMatch(html, /class="browse-navigation"|data-site-search/);
   assert.doesNotMatch(html, /<script>Test|internal-data/);
 });
 
@@ -128,6 +132,8 @@ test("device details render real fields without internal metadata or guessed val
   assert.match(html, /RAM · Capacity/);
   assert.match(html, /16 GB/);
   assert.match(html, /Not included/);
+  assert.match(html, /href="\/shop\/">Back to Shop/);
+  assert.doesNotMatch(html, /class="browse-navigation"|data-site-search/);
   assert.doesNotMatch(html, /internal-data|Unknown<|Storage · Capacity/);
 });
 

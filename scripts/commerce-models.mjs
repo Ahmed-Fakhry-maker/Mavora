@@ -120,6 +120,8 @@ export function user(value) {
 export function review(value) {
   const v = object(value);
   const rating = number(v.rating);
+  const createdAt = typeof v.createdAt === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v.createdAt)
+    ? new Date(v.createdAt) : null;
   if (rating < 1 || rating > 5) return bad();
   return {
     id: providerId(v._id || v.id),
@@ -130,6 +132,7 @@ export function review(value) {
     ),
     userId: providerId(typeof v.user === "string" ? v.user : v.user?._id),
     name: typeof v.user?.name === "string" ? v.user.name : "Shop customer",
+    createdAt: createdAt && Number.isFinite(createdAt.getTime()) ? createdAt.toISOString() : null,
   };
 }
 export function cart(value) {

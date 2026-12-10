@@ -257,8 +257,14 @@ export async function createCommerceHandler({
         path,
       );
     if (!api && !page) return false;
+    // Keep old bookmarks and query state on the single Shop listing route.
+    if (["/browse", "/browse/", "/shop"].includes(path) && ["GET", "HEAD"].includes(request.method)) {
+      response.writeHead(308, { Location: `/shop/${url.search}` });
+      response.end();
+      return true;
+    }
     // A disabled integration serves the explicit static entry-page fallback.
-    if (!config.enabled && ["/", "/browse/"].includes(path)) return false;
+    if (!config.enabled && ["/", "/shop/"].includes(path)) return false;
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Referrer-Policy", "same-origin");
@@ -272,7 +278,7 @@ export async function createCommerceHandler({
       });
       response.end(JSON.stringify(data));
     };
-    const html = (status, content, title = "Browse products", image) => {
+    const html = (status, content, title = "Shop products", image) => {
       response.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
       });
@@ -492,18 +498,13 @@ export async function createCommerceHandler({
         ({ sid, session } = await sessions.create(sid));
         response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
       }
-      if (path === "/browse" || path === "/shop") {
-        response.writeHead(308, { Location: `${path}/${url.search}` });
-        response.end();
-        return true;
-      }
       if (path === "/") {
         const [categories, products] = await Promise.all([
           taxonomyList("categories"),
           listing(new URLSearchParams("limit=6")),
         ]);
         html(200, storefront({ categories, products, currency: config.currency }), "A good find for every day", categories[0]?.image);
-      } else if (path === "/shop/" || path === "/browse/") {
+      } else if (path === "/shop/") {
         const [products, categories, brands] = await Promise.all([
           listing(url.searchParams),
           taxonomyList("categories"),
@@ -519,7 +520,7 @@ export async function createCommerceHandler({
             pathname: path,
             ...options(),
           }),
-          categories.find(c => c.id === url.searchParams.get("category"))?.name || "Browse products",
+          categories.find(c => c.id === url.searchParams.get("category"))?.name || "Shop products",
         );
       } else if (path.startsWith("/shop/products/")) {
         const match = path.match(/^\/shop\/products\/([a-f\d]{24})\/$/i);

@@ -58,16 +58,16 @@ export function layout({
   active = "",
   pageClass = "",
   browseCategory = active === "mobile-phones" ? "mobile-phones" : "laptops",
-  browseSection = ({ laptops: "configurations", "mobile-phones": "collection", devices: "specifications", guides: "guides", compare: "compare" })[active],
+  browseSection = ({ laptops: "configurations", "mobile-phones": "collection", guides: "guides", compare: "compare" })[active],
   image = "/images/shop-unavailable.svg",
 }) {
   const inBrowse = Boolean(browseSection) || active === "browse";
   const primaryLinks = [
-    ["/browse/", "Browse", "browse"],
+    ["/shop/", "Shop", "shop"],
     ["/about/", "About Mavora", "about"],
     ["/contact/", "Help & contact", "contact"],
   ].map(([url, text, key]) =>
-    `<a href="${url}"${(key === "browse" ? inBrowse || active === "shop" : active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
+    `<a href="${url}"${(active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -83,7 +83,7 @@ export function layout({
       <div class="header-actions"><nav class="commerce-access" aria-label="Shop access"><a href="/cart/" aria-label="Cart">${icon("bag")}<span>Cart</span></a><a href="/account/" aria-label="Account"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>Account</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
     <main id="main" tabindex="-1">${inBrowse ? browseNavigation(browseCategory, browseSection) : ""}<div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a><details class="device-archive"><summary>Device guide archive</summary><a href="/sample-laptops/">Sample laptops</a><a href="/mobile-phones/">Sample phones</a><a href="/compare/">Compare sample devices</a><a href="/guides/">Device buying guides</a><a href="/devices/">Device specifications</a></details></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a><span>Device archive sources: DummyJSON, TechSpecs, Apple Newsroom &amp; Notebookcheck.</span></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a><details class="device-archive"><summary>Device guide archive</summary><a href="/sample-laptops/">Sample laptops</a><a href="/mobile-phones/">Sample phones</a><a href="/compare/">Compare sample devices</a><a href="/guides/">Device buying guides</a><a href="/devices/">Find device specs</a></details></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a><span>Device archive sources: DummyJSON, TechSpecs, Apple Newsroom &amp; Notebookcheck.</span></div></div></footer>
     <aside class="shortlist-bar" aria-label="Device shortlist" hidden><div class="shortlist-items"></div><div class="shortlist-actions"><button class="text-button" data-clear-shortlist>Clear</button><a class="button" data-compare-link href="/compare/">Compare <span data-compare-count>0</span> ${icon("arrow")}</a></div></aside><p class="toast" role="status" aria-live="polite" hidden></p>
   </body></html>`;
 }

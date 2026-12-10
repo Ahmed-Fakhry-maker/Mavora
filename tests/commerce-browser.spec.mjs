@@ -27,7 +27,13 @@ test("storefront categories drive native browsing, empty states and product brea
       await page.goto(shop.url + "/");
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Everyday shopping.");
       await expect(page.locator(".category-tile")).toHaveCount(2);
+      const primary = page.getByRole("navigation", { name: "Main", exact: true });
+      await primary.getByRole("link", { name: "Shop", exact: true }).click();
+      await expect(page).toHaveURL(shop.url + "/shop/");
+      await expect(primary.getByRole("link", { name: "Shop", exact: true })).toHaveAttribute("aria-current", "page");
+      await page.goto(shop.url + "/");
       await page.locator(".category-tile").filter({ hasText: "Electronics" }).click();
+      await expect(page).toHaveURL(`${shop.url}/shop/?category=${shop.state.categories[1]._id}`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Electronics");
       await expect(page.getByText("No products in Electronics right now")).toBeVisible();
       await page.getByRole("navigation", { name: "Product categories" }).getByRole("link", { name: "Women's Fashion", exact: true }).click();
@@ -39,6 +45,7 @@ test("storefront categories drive native browsing, empty states and product brea
       await expect(page.getByRole("navigation", { name: "Product categories" }).getByRole("link", { name: "Women's Fashion", exact: true })).toHaveAttribute("aria-current", "page");
       await page.locator(".shop-card").getByRole("link", { name: "View product", exact: true }).click();
       await page.getByRole("navigation", { name: "Breadcrumb", exact: true }).getByRole("link", { name: "Women's Fashion", exact: true }).click();
+      await expect(page).toHaveURL(`${shop.url}/shop/?category=${shop.state.categories[0]._id}`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Women's Fashion");
       expect(requests.some(url => url.includes("dummyjson") || url.endsWith("/data/products.json"))).toBe(false);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
@@ -93,7 +100,7 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
         "Test customer",
       );
       await page.getByLabel("Your review").fill("Useful product details.");
-      await page.getByLabel("Rating (1–5)", { exact: true }).fill("4");
+      await page.getByRole("radio", { name: "4 stars", exact: true }).check();
       await Promise.all([page.waitForNavigation(), page.getByRole("button", { name: "Submit review" }).click()]);
       await expect(page.locator(".shop-review")).toContainText(
         "Useful product details.",
@@ -142,10 +149,76 @@ test("shop browse, account, saved data, cart, cash checkout and reviews work thr
   }
 });
 
+test("reviews retain provider content, dates and pagination and support owner edits without JavaScript", async ({ browser }) => {
+  test.setTimeout(60000);
+  const previous = shop.state.reviews;
+  shop.state.reviews = Array.from({ length: 13 }, (_, i) => ({
+    _id: i === 0 ? ids.review : `6428ebc6dc1175abc65ca1${String(i).padStart(2, "0")}`,
+    product: ids.product,
+    user: { _id: i === 0 ? ids.user : ids.stranger, name: i === 0 ? "Test customer" : "اسم عميل طويل لاختبار عرض المراجعات" },
+    review: i === 0 ? 'First line.\n<script>alert("untrusted")</script>' : "Provider review content.",
+    rating: i === 0 ? 4 : 3,
+    createdAt: i === 0 ? "2026-12-01T12:00:00.000Z" : i === 1 ? "invalid" : undefined,
+  }));
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.route("https://ecommerce.routemisr.com/**", route => route.abort());
+  try {
+    await page.goto(`${shop.url}/shop/products/${ids.product}/`);
+    await expect(page.locator(".shop-review")).toHaveCount(12);
+    await expect(page.locator(".shop-review time")).toHaveCount(1);
+    await expect(page.locator(".shop-review time")).toHaveText("Dec 1, 2026");
+    await expect(page.locator(".shop-review").first()).toContainText('<script>alert("untrusted")</script>');
+    await expect(page.locator(".shop-review").first().getByRole("img", { name: "4 out of 5 stars" })).toBeVisible();
+    await expect(page.locator(".review-provenance")).toContainText("has not verified");
+    await page.getByRole("navigation", { name: "Review pages" }).getByRole("link", { name: "Next" }).click();
+    await expect(page.locator(".shop-review")).toHaveCount(1);
+    await page.getByRole("navigation", { name: "Review pages" }).getByRole("link", { name: "Previous" }).click();
+    const visualContext = await browser.newContext();
+    const visual = await visualContext.newPage();
+    await visual.route("https://ecommerce.routemisr.com/**", route => route.abort());
+    try {
+      for (const theme of ["light", "dark"]) {
+        for (const width of [1440, 390]) {
+          await visual.setViewportSize({ width, height: 900 });
+          await visual.goto(`${shop.url}/shop/products/${ids.product}/`);
+          await visual.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+          await expect(visual.locator(".shop-reviews")).toBeVisible();
+          expect(await visual.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+          const scan = await new AxeBuilder({ page: visual }).include(".shop-reviews").analyze();
+          expect(scan.violations).toEqual([]);
+          await visual.locator(".shop-reviews").screenshot({ path: `test-results/reviews-${theme}-${width}.png` });
+        }
+      }
+    } finally {
+      await visualContext.close();
+    }
+    await page.goto(`${shop.url}/account/sign-in/?next=/shop/products/${ids.product}/`);
+    await page.getByLabel("Email", { exact: true }).fill("customer@example.test");
+    await page.getByLabel("Password (at least 8 characters)", { exact: true }).fill("test-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const own = page.locator(".shop-review").first();
+    await own.getByText("Edit your review", { exact: true }).click();
+    await expect(own.getByRole("radio", { name: "4 stars", exact: true })).toBeChecked();
+    await own.getByLabel("Review", { exact: true }).fill("Updated customer experience.\nSecond line.");
+    await own.getByRole("radio", { name: "2 stars", exact: true }).check();
+    await own.getByRole("button", { name: "Save review" }).click();
+    await expect(page.locator(".shop-review").first()).toContainText("Updated customer experience.");
+    await expect(page.locator(".shop-review").first().getByRole("img", { name: "2 out of 5 stars" })).toBeVisible();
+    await page.locator(".shop-review").first().getByText("Edit your review", { exact: true }).click();
+    await page.getByRole("button", { name: "Delete review" }).click();
+    await expect(page.locator(".shop-review")).toHaveCount(12);
+    await expect(page.getByText("Updated customer experience.")).toHaveCount(0);
+  } finally {
+    shop.state.reviews = previous;
+    await context.close();
+  }
+});
+
 test("filter removal preserves other choices and product thumbnails update the main view", async ({ page }) => {
   const category = shop.state.categories[0]._id;
   const brand = shop.state.products[0].brand._id;
-  await page.goto(`${shop.url}/browse/?category=${category}&brand=${brand}&min=100&page=2`);
+  await page.goto(`${shop.url}/shop/?category=${category}&brand=${brand}&min=100&page=2`);
   await page.getByRole("link", { name: "Remove Min: 100 filter", exact: true }).click();
   const url = new URL(page.url());
   expect(url.searchParams.get("category")).toBe(category);
@@ -194,7 +267,6 @@ test("shop surfaces fit desktop and mobile, retain navigation, and pass accessib
     await page.setViewportSize({ width, height: 900 });
     for (const route of [
       "/",
-      "/browse/",
       "/shop/",
       `/shop/products/${ids.product}/`,
       "/account/sign-in/",
@@ -206,7 +278,7 @@ test("shop surfaces fit desktop and mobile, retain navigation, and pass accessib
         exact: true,
       });
       await expect(primary.getByRole("link")).toHaveText([
-        "Browse",
+        "Shop",
         "About Mavora",
         "Help & contact",
       ]);
@@ -219,7 +291,7 @@ test("shop surfaces fit desktop and mobile, retain navigation, and pass accessib
         const results = await new AxeBuilder({ page }).analyze();
         expect(results.violations).toEqual([]);
         await page.screenshot({
-          path: `test-results/route-${route === "/" ? "home" : route === "/browse/" ? "browse" : route === "/shop/" ? "catalog" : route.startsWith("/shop/products/") ? "product" : "sign-in"}-${width}.png`,
+          path: `test-results/route-${route === "/" ? "home" : route === "/shop/" ? "catalog" : route.startsWith("/shop/products/") ? "product" : "sign-in"}-${width}.png`,
           fullPage: true,
         });
       }

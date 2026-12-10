@@ -199,7 +199,7 @@ Visible labels precede native inputs and selects, with a surface fill, thin bord
 
 ### Navigation
 
-Browse, About Mavora and Help & contact appear in that order in the shared header and footer. Current primary navigation has a blue underline; hover uses blue. Cart and account remain reachable in the header. Device tools live in their own contextual navigation and footer archive disclosure.
+Shop, About Mavora and Help & contact appear in that order in the shared header and footer. Current primary navigation has a blue underline; hover uses blue. Cart and account remain reachable in the header. Device tools live in their own contextual navigation and footer archive disclosure.
 
 Catalog filters are a native disclosure, open in server-rendered HTML. JavaScript closes it initially at tablet and phone widths; without JavaScript it stays open and usable. GET forms, pagination, category links and filter chips preserve navigation. Category selection resets other filters and pagination; product breadcrumbs and the continuation link return to the product's category.
 

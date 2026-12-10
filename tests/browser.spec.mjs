@@ -91,8 +91,8 @@ test("page content stays within its route with and without JavaScript", async ({
             await page.screenshot({ path: `test-results/isolated-${name === "About Mavora" ? "about" : "contact"}-${width}.png` });
           }
         }
-        await primary.getByRole("link", { name: "Browse", exact: true }).click();
-        await expect(page).toHaveURL(/\/browse\/$/);
+        await primary.getByRole("link", { name: "Shop", exact: true }).click();
+        await expect(page).toHaveURL(/\/shop\/$/);
         await expect(page.locator("main .browse-navigation")).toHaveCount(0);
         await expect(page.locator("main .commerce-page")).toBeVisible();
         await page.goBack();
@@ -321,7 +321,7 @@ test.beforeEach(async ({ page }) => {
 test("shared navigation isolates page content and Browse keeps instant prefix search", async ({ page, browser }) => {
   test.setTimeout(60000);
   let navigation;
-  const primaryLinks = [["Browse", "/browse/"], ["About Mavora", "/about/"], ["Help & contact", "/contact/"]];
+  const primaryLinks = [["Shop", "/shop/"], ["About Mavora", "/about/"], ["Help & contact", "/contact/"]];
   for (const route of ["/", "/about/", "/privacy/", "/contact/", "/guides/", "/sample-laptops/", "/mobile-phones/", "/devices/", "/404.html"]) {
     await page.goto(route);
     for (const name of ["Main", "Footer"]) {
@@ -357,7 +357,7 @@ test("shared navigation isolates page content and Browse keeps instant prefix se
       await page.screenshot({ path: `test-results/${name === "About Mavora" ? "about" : "contact"}-${width}.png` });
     }
   }
-  await primary.getByRole("link", { name: "Browse", exact: true }).click();
+  await primary.getByRole("link", { name: "Shop", exact: true }).click();
   await expect(page.locator(".browse-navigation")).toHaveCount(0);
   await page.goto("/sample-laptops/");
   await expect(page.locator(".product-card:visible")).toHaveCount(12);
@@ -404,7 +404,7 @@ test("shared navigation isolates page content and Browse keeps instant prefix se
     await primary.getByRole("link", { name: "Help & contact", exact: true }).click();
     await expect(primary.getByRole("link", { name: "Help & contact", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(fallback.locator(".browse-navigation")).toHaveCount(0);
-    await primary.getByRole("link", { name: "Browse", exact: true }).click();
+    await primary.getByRole("link", { name: "Shop", exact: true }).click();
     await fallback.goto(new URL("/sample-laptops/", page.url()).href);
     await fallback.getByLabel("Search all devices", { exact: true }).fill("Apple");
     await fallback.getByRole("search", { name: "All devices", exact: true }).getByRole("button", { name: "Search", exact: true }).click();
@@ -507,9 +507,9 @@ test("theme, visible mobile navigation, keyboard and product gallery", async ({ 
   await expect(primary.getByRole("link", { name: "About Mavora", exact: true })).toHaveAttribute("aria-current", "page");
   await primary.getByRole("link", { name: "Help & contact", exact: true }).click();
   await expect(primary.getByRole("link", { name: "Help & contact", exact: true })).toHaveAttribute("aria-current", "page");
-  await primary.getByRole("link", { name: "Browse", exact: true }).click();
-  await expect(page).toHaveURL(/\/browse\/$/);
-  await expect(primary.getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("aria-current", "page");
+  await primary.getByRole("link", { name: "Shop", exact: true }).click();
+  await expect(page).toHaveURL(/\/shop\/$/);
+  await expect(primary.getByRole("link", { name: "Shop", exact: true })).toHaveAttribute("aria-current", "page");
   await page.goto("/laptops/apple-macbook-pro-14/");
   await page.getByRole("button", { name: "View 2 of MacBook Pro 14" }).click();
   await expect(page.locator(".detail-image")).toHaveAttribute(
@@ -587,8 +587,8 @@ test("mobile phones have independent filters, model details and a shared device 
   await page.getByRole("link", { name: "iPhone 13 Pro", exact: true }).click();
   await expect(page).toHaveURL(/\/mobile-phones\/apple-iphone-13-pro\/$/);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Browse", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Shop", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Shop", exact: true })).not.toHaveAttribute("aria-current", "page");
 });
 
 test("help navigation opens the selected answer and direct links retain the answer", async ({ page }) => {
@@ -686,7 +686,7 @@ test("all public pages, responsive widths, image loading and accessibility", asy
   for (const link of links) {
     // Commerce links are exercised by commerce-browser.spec.mjs with an injected
     // provider. Regression tests must not depend on Route network availability.
-    if (["/shop/", "/browse/", "/account/", "/cart/", "/wishlist/", "/account/orders/", "/#categories"].includes(link) || link.startsWith("/browse/?") || link.startsWith("/shop/products/")) continue;
+    if (["/shop/", "/browse/", "/account/", "/cart/", "/wishlist/", "/account/orders/", "/#categories"].includes(link) || link.startsWith("/shop/?") || link.startsWith("/shop/products/")) continue;
     expect((await (link === "/sample-laptops/" || link.startsWith("/laptops/") ? request.head(link) : request.get(link))).status(), link).toBe(200);
   }
   expect(errors).toEqual([]);

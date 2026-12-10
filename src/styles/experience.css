@@ -172,14 +172,57 @@ input, select { accent-color: var(--blue); }
 .product-service-note h2 { font-size: 15px; margin-bottom: 10px; }
 .product-service-note p { font-size: 13px; color: var(--muted); line-height: 1.8; }
 .product-service-note .text-link { margin-top: 8px; color: var(--blue); }
-.shop-reviews > .review-provenance { grid-column: 1 / -1; margin-bottom: 20px; max-width: 70ch; font-size: 13px; }
 .shop-actions { gap: 12px; }
-.shop-reviews { max-width: 100%; border-top: 1px solid var(--border); padding-top: 40px; margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
-.shop-reviews h2 { font-size: 28px; grid-column: 1 / -1; }
-.shop-reviews > .shop-pagination, .shop-reviews > .commerce-form, .shop-reviews > h3, .shop-reviews > .shop-notice { grid-column: 1 / -1; }
-.shop-review h3 { font-size: 17px; overflow-wrap: anywhere; }
-.shop-review p { font-size: 13px; overflow-wrap: anywhere; }
-.shop-reviews > p { color: var(--muted); font-size: 14px; }
+/* Reviews use the storefront's blue, surfaces and typography in both themes. */
+.shop-reviews { max-width: 100%; border-top: 1px solid var(--border); padding-top: 48px; margin-top: 64px; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 64px; scroll-margin-top: 32px; }
+.shop-reviews h2 { font-size: 28px; margin: 0 0 24px; }
+.reviews-intro { align-self: start; }
+.review-provenance { max-width: 34ch; color: var(--muted); font-size: 13px; line-height: 1.8; margin-block: 20px 24px; }
+.reviews-overall { padding-block: 4px; }
+.reviews-average { font-size: 48px; font-weight: 650; line-height: 1.2; letter-spacing: -.035em; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.reviews-average span { font-size: 18px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.reviews-overall > p:last-child { color: var(--muted); font-size: 12px; margin-top: 10px; }
+.review-stars { display: inline-flex; gap: 4px; vertical-align: middle; color: var(--blue); }
+.review-stars > span { display: inline-flex; position: relative; }
+.review-stars svg, .review-rating-options svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.review-stars svg { display: block; flex-shrink: 0; }
+.review-star-fill { display: flex; position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.review-star-fill svg { fill: currentColor; max-width: none; }
+.reviews-count { font-size: 13px; color: var(--muted); padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.shop-review { padding-block: 28px; }
+.review-author { display: flex; align-items: center; gap: 14px; }
+.review-avatar { flex: 0 0 44px; height: 44px; display: grid; place-items: center; background: var(--soft); color: var(--blue); border-radius: 50%; font-size: 13px; font-weight: 700; }
+.review-author > div { min-width: 0; }
+.shop-review h3 { font-size: 15px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.review-author time { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.review-score { display: flex; flex-direction: column; align-items: end; gap: 4px; margin-left: auto; flex-shrink: 0; }
+.review-score > span:last-child { font-size: 11px; color: var(--muted); }
+.review-score svg { width: 16px; height: 16px; }
+.shop-review .review-content { font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; margin: 18px 0 0; max-width: 72ch; }
+.review-edit summary { color: var(--blue); font-size: 13px; min-height: 44px; }
+.reviews-feed { min-width: 0; }
+.reviews-feed .shop-pagination { margin-top: 24px; }
+.reviews-empty { padding: 28px; background: var(--soft); border-radius: var(--radius); }
+.reviews-empty h3, .review-compose h3 { font-size: 20px; }
+.reviews-empty p, .review-compose > p { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.8; }
+.reviews-empty .text-link { margin-top: 12px; color: var(--blue); }
+.review-compose { padding-top: 32px; scroll-margin-top: 32px; }
+.shop-reviews .commerce-form { max-width: 680px; }
+.shop-reviews textarea { width: 100%; min-height: 120px; resize: vertical; padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.7; caret-color: var(--blue); }
+.shop-reviews textarea::placeholder { color: var(--muted); opacity: 1; }
+.shop-reviews textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.review-rating { margin: 0; padding: 0; border: 0; min-width: 0; }
+.review-rating legend { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.review-rating-options { display: flex; gap: 4px; width: fit-content; }
+.review-rating-options label { display: grid; place-items: center; position: relative; width: 44px; height: 44px; color: var(--blue); border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.review-rating-options input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.review-rating-options svg { pointer-events: none; }
+.review-rating-options label:has(input:checked) svg, .review-rating-options label:has(~ label input:checked) svg { fill: currentColor; }
+.review-rating-options label:hover { background: var(--soft); border-color: var(--blue); }
+.review-rating-options label:focus-within { outline: 2px solid var(--blue); outline-offset: 3px; }
+.review-sign-in { margin-top: 24px; color: var(--blue); }
+@media (max-width: 850px) { .shop-reviews { gap: 32px; grid-template-columns: minmax(0, 1fr); } .review-provenance { max-width: 65ch; } }
+@media (max-width: 480px) { .review-author { flex-wrap: wrap; gap: 12px; } .review-score { flex-basis: 100%; margin-left: 0; flex-direction: row; align-items: center; gap: 10px; } .shop-review { padding-block: 24px; } .reviews-empty { padding: 24px; } }
 .shop-summary, .shop-account-panel { border-color: var(--border); box-shadow: none; }
 .shop-account-panel { max-width: 540px; padding: 32px; }
 .commerce-form { gap: 20px; }
@@ -224,6 +267,24 @@ input, select { accent-color: var(--blue); }
 .page-heading h1 { letter-spacing: -.035em; }
 .article { max-width: 840px; }
 .article-header h1 { letter-spacing: -.035em; }
+/* Device reference tools share the storefront shell without archive discovery. */
+.device-specs { min-height: calc(100svh - var(--nav)); }
+.device-context { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 16px; border-bottom: 1px solid var(--border); }
+.device-specs .device-search-form { margin: 0 0 40px; padding-block: 24px; border-block: 1px solid var(--border); align-items: start; }
+.device-specs .device-search-form > .button { margin-top: 29px; }
+.device-search-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.device-specs .device-source-note { border-top: 1px solid var(--border); color: var(--muted); }
+.device-specs .device-detail-heading { max-width: 100%; margin: 0; }
+.device-specs .device-detail-heading p { max-width: 65ch; }
+.device-specs .device-detail-heading h1, .device-specs .device-results h2 { overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .device-specs .device-search-form > .button { margin-top: 0; }
+}
+@media (max-width: 600px) {
+  .device-specs .device-search-form input, .device-specs .device-search-form select { font-size: 16px; }
+  .device-specs .device-intro, .device-specs .device-feedback { margin-block: 32px 40px; }
+  .device-context .text-link { font-size: 12px; gap: 8px; }
+}
 @media (min-width: 1600px) {
   .store-hero > .wrap { padding-top: 64px; }
   .store-feature-image { min-height: 360px; }

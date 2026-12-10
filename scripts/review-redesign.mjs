@@ -15,7 +15,7 @@ try {
   const product = await probe.locator(".shop-card-title a").first().getAttribute("href");
   const category = await probe.locator(".category-tile").first().getAttribute("href");
   await probe.close();
-  for (const [name, route] of [["home", "/"], ["browse", "/browse/"], ["category", category], ["product", product], ["about", "/about/"], ["help", "/contact/"], ["account", "/account/"], ["archive", "/sample-laptops/"]]) {
+  for (const [name, route] of [["home", "/"], ["browse", "/shop/"], ["category", category], ["product", product], ["about", "/about/"], ["help", "/contact/"], ["account", "/account/"], ["archive", "/sample-laptops/"]]) {
     if (remaining && name !== "archive") continue;
     if (only && !only.includes(name)) continue;
     for (const width of [1440, 390]) {
@@ -49,7 +49,7 @@ try {
   for (const width of [320, 768, 1024]) {
     if (only) continue;
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-    for (const route of ["/", "/browse/", product, "/contact/", "/privacy/"]) {
+    for (const route of ["/", "/shop/", product, "/contact/", "/privacy/"]) {
       await page.goto(base + route);
       report.push({ route, width, overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth) });
     }
@@ -57,7 +57,7 @@ try {
   }
   const darkContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: "dark", reducedMotion: "reduce" });
   const dark = await darkContext.newPage();
-  for (const [name, route] of [["home", "/"], ["browse", "/browse/"], ["product", product]]) {
+  for (const [name, route] of [["home", "/"], ["browse", "/shop/"], ["product", product]]) {
     if (only && !only.includes(name)) continue;
     await dark.goto(base + route);
     await dark.evaluate(async () => {

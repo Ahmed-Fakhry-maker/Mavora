@@ -45,8 +45,8 @@ await page("", {
   content: shell("The collection needs a server", "Run the Node-hosted Mavora application to explore current products and categories from Route.", '<p>This static copy cannot retrieve the live catalog. Start Mavora with npm run dev or npm start on your host.</p>', { accountsEnabled: false }),
   pageClass: "commerce",
 });
-await page("browse", {
-  title: "Browse products",
+await page("shop", {
+  title: "Shop products",
   description: "Browse the current Mavora product collection by category, brand and price.",
   content: shell("The collection needs a server", "The live product collection is available on the Node-hosted Mavora application.", '<p>Run Mavora with its Node server to retrieve current categories, products and prices.</p>', { accountsEnabled: false }),
   active: "shop",
@@ -142,7 +142,7 @@ for (const guide of guides)
   });
 for (const type of ["about", "contact", "privacy"])
   await page(type, infoPage(type));
-for (const route of ["shop", "account", "account/sign-in", "account/register", "account/forgot-password", "account/verify-reset", "account/reset-password", "account/addresses", "account/orders", "wishlist", "cart", "checkout", "checkout/return"])
+for (const route of ["account", "account/sign-in", "account/register", "account/forgot-password", "account/verify-reset", "account/reset-password", "account/addresses", "account/orders", "wishlist", "cart", "checkout", "checkout/return"])
   await page(route, {
     title: "Route shop requires the Mavora server",
     description: "Run Mavora with its Node server to use the Route shop.",
@@ -155,7 +155,7 @@ await page("404.html", {
   description:
     "This page could not be found. Return to the Mavora product collection.",
   content:
-    '<section class="wrap empty-state"><h1>This page took a different path.</h1><p>Find your way back to the collection.</p><a class="button" href="/browse/">Browse products →</a></section>',
+    '<section class="wrap empty-state"><h1>This page took a different path.</h1><p>Find your way back to the collection.</p><a class="button" href="/shop/">Shop products →</a></section>',
 });
 await page("19- DynamicPage.html", {
   title: "Browse laptops",

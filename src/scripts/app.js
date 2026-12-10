@@ -119,7 +119,7 @@ $$(".gallery-thumbs").forEach((gallery) => {
 
 async function initializeCatalog() {
   // Retail pages use Route records only; do not fetch or refresh the device archive.
-  if (document.body.classList.contains("commerce") || !document.querySelector(".browse-navigation")) return;
+  if (document.body.classList.contains("commerce") || (!document.querySelector(".browse-navigation") && !document.querySelector("[data-live-devices]"))) return;
   const laptopWorkspace = document.querySelector("[data-laptop-workspace]");
   if (laptopWorkspace) {
     initializeLaptopTabs(laptopWorkspace);
@@ -136,6 +136,7 @@ async function initializeCatalog() {
       button.textContent = "Searching devices…";
     });
     window.addEventListener("pageshow", reset);
+    if (!laptopWorkspace) return;
   }
   let products;
   try {
@@ -177,7 +178,7 @@ async function initializeCatalog() {
   function renderComparison() {
     if (!comparison) return;
     if (!selection.length) {
-      comparison.innerHTML = `<div class="empty-state"><h2>Your shortlist starts with a device.</h2><p>Choose Compare on any laptop or phone to add it here. You can select up to three.</p><a class="button" href="${phoneBrowse ? "/browse/mobile-phones/" : "/browse/"}">Browse ${phoneBrowse ? "mobile phones" : "laptops"} →</a></div>`;
+      comparison.innerHTML = `<div class="empty-state"><h2>Your shortlist starts with a device.</h2><p>Choose Compare on any laptop or phone to add it here. You can select up to three.</p><a class="button" href="${phoneBrowse ? "/browse/mobile-phones/" : "/sample-laptops/"}">Browse ${phoneBrowse ? "mobile phones" : "laptops"} →</a></div>`;
       return;
     }
     const chosen = selection.map((id) =>
