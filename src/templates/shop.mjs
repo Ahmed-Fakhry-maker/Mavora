@@ -5,7 +5,9 @@ import { customerReviews } from "./reviews.mjs";
 const productPrice = (value, currency) => `<span class="price-amount">${e(currency ? price(value, currency) : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value))}</span>${currency ? "" : '<span class="price-note">currency unconfirmed</span>'}`;
 export function shopCard(p, currency, headingLevel = 2, { session, accountsEnabled = false } = {}) {
   const back = `/shop/products/${p.id}/`;
-  const cartAction = !accountsEnabled
+  const cartAction = p.quantity === 0
+    ? '<button class="button" type="button" disabled>Out of stock</button>'
+    : !accountsEnabled
     ? `<button class="button" type="button" disabled title="Cart services are currently unavailable">${icon("cart")}Add to cart</button><p class="shop-card-availability">Cart currently unavailable</p>`
     : session?.user
       ? form("cart-add", session.csrf, hidden("productId", p.id), "Add to cart", { back: "/cart/", className: "shop-card-cart", buttonIcon: "cart" })

@@ -49,7 +49,7 @@ export function accountPage({
   } else if (view === "wishlist") {
     title = "Your wishlist";
     body = wishlist.length
-      ? `<div class="shop-grid">${wishlist.map((p) => `<div>${shopCard(p, currency)}${form("wishlist-remove", csrf, hidden("productId", p.id), "Remove from wishlist", { back: "/wishlist/", danger: true })}</div>`).join("")}</div>`
+      ? `<p>Save products for later and add them to your cart when you’re ready. Adding an item keeps it in your wishlist.</p><div class="shop-grid">${wishlist.map((p) => `<div>${shopCard(p, currency, 2, { ...options, session })}${form("wishlist-remove", csrf, hidden("productId", p.id), "Remove from wishlist", { back: "/wishlist/", danger: true })}</div>`).join("")}</div>`
       : '<div class="shop-empty"><h2>Your wishlist is empty</h2><a class="button" href="/shop/">Find products</a></div>';
   } else {
     title = "Your shop account";
@@ -57,7 +57,7 @@ export function accountPage({
   }
   return shell(
     title,
-    "Your Route account is separate from the local device comparison shortlist.",
+    "Manage your account, saved products and delivery addresses.",
     options.accountsEnabled ? body : "",
     { ...options, session },
   );
