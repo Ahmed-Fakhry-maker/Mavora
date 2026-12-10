@@ -27,7 +27,7 @@ test("home and Shop use only provider taxonomy and preserve category pagination"
   // An unfamiliar provider category must appear without editing a template.
   shop.state.categories.push({ _id: "6439d61c0049ad0b52b90051", name: "New & <Seasonal>", image: "https://unapproved.example/photo.jpg" });
   const home = await (await fetch(shop.url + "/")).text();
-  assert.equal((home.match(/disabled title="Cart services are currently unavailable">Add to cart/g) || []).length, 6);
+  assert.equal((home.match(/disabled title="Cart services are currently unavailable">/g) || []).length, 6);
   assert.doesNotMatch(home, /action="\/api\/commerce\/cart-add"/);
   assert.match(home, /A good find/);
   assert.match(home, /href="\/shop\/">Shop<\/a>/);
@@ -38,7 +38,7 @@ test("home and Shop use only provider taxonomy and preserve category pagination"
   assert.doesNotMatch(home, /class="browse-navigation"|class="hero-laptop"|data-product-id=/);
   assert.doesNotMatch(home, /Device guide archive|Sample laptops|Sample phones|DummyJSON|TechSpecs|href="\/(?:laptops|mobile-phones|devices|compare|guides|sample-search|sample-laptops)\//);
   const browse = await (await fetch(`${shop.url}/shop/?category=${category._id}&page=2`)).text();
-  assert.equal((browse.match(/disabled title="Cart services are currently unavailable">Add to cart/g) || []).length, 1);
+  assert.equal((browse.match(/disabled title="Cart services are currently unavailable">/g) || []).length, 1);
   assert.match(browse, /<h1>Women&#39;s Fashion<\/h1>/);
   assert.match(browse, /Page 2 of 2/);
   assert.match(browse, /href="\/shop\/" aria-current="page">Shop<\/a>/);

@@ -6,10 +6,10 @@ const productPrice = (value, currency) => `<span class="price-amount">${e(curren
 export function shopCard(p, currency, headingLevel = 2, { session, accountsEnabled = false } = {}) {
   const back = `/shop/products/${p.id}/`;
   const cartAction = !accountsEnabled
-    ? '<button class="button" type="button" disabled title="Cart services are currently unavailable">Add to cart</button><p class="shop-card-availability">Cart currently unavailable</p>'
+    ? `<button class="button" type="button" disabled title="Cart services are currently unavailable">${icon("cart")}Add to cart</button><p class="shop-card-availability">Cart currently unavailable</p>`
     : session?.user
-      ? form("cart-add", session.csrf, hidden("productId", p.id), "Add to cart", { back: "/cart/", className: "shop-card-cart" })
-      : `<a class="button" href="/account/sign-in/?next=${encodeURIComponent(back)}" title="Sign in to add this item to your cart">Add to cart</a>`;
+      ? form("cart-add", session.csrf, hidden("productId", p.id), "Add to cart", { back: "/cart/", className: "shop-card-cart", buttonIcon: "cart" })
+      : `<a class="button" href="/account/sign-in/?next=${encodeURIComponent(back)}" title="Sign in to add this item to your cart">${icon("cart")}Add to cart</a>`;
   return `<article class="product-card shop-card" data-provider="route"><a class="shop-card-image" href="/shop/products/${p.id}/" tabindex="-1" aria-hidden="true"><img src="${e(p.images[0])}" alt="" width="480" height="400" loading="lazy" data-shop-image><span class="shop-card-open">${icon("arrow")}</span></a><div class="product-info"><p class="product-brand">${e(p.brand?.name || p.category?.name || "Route")}</p><h${headingLevel} class="shop-card-title"><a href="/shop/products/${p.id}/">${e(p.title)}</a></h${headingLevel}><p class="shop-price">${productPrice(p.discountedPrice ?? p.price, currency)}</p><a class="detail-link" href="/shop/products/${p.id}/">View product ${icon("arrow")}</a><div class="shop-card-actions">${cartAction}</div></div></article>`;
 }
 export function shopListing({

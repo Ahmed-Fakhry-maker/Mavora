@@ -7,6 +7,7 @@ colors:
   ink: "#192a35"
   muted: "#58666e"
   border: "#dce0de"
+  card-border: "#b8c5c0"
   blue: "#1458cc"
   blue-hover: "#0d45a5"
   stage: "#e9eff9"
@@ -16,6 +17,7 @@ colors:
   dark-ink: "#eef2f2"
   dark-muted: "#b4c1c8"
   dark-border: "#394953"
+  dark-card-border: "#526773"
   dark-blue: "#9bbdff"
   dark-blue-hover: "#b8d0ff"
   dark-stage: "#e9eff9"
@@ -108,7 +110,7 @@ components:
 
 Mavora gives a broad retail collection a calm, editorial setting. Warm paper, deep ink, real category photography and local Manrope create a generous first impression; the confirmed Mavora blue identifies actions and selections. Shopping has priority across the website.
 
-The interface becomes denser where shoppers work: compact labels, native controls, clear prices and open product cards support browsing. Reading pages share the same edges and type family, with topic navigation and generous line spacing. Thin dividers and image wells organize content without decorative elevation.
+The interface becomes denser where shoppers work: compact labels, native controls, clear prices and outlined product cards support browsing. Reading pages share the same edges and type family, with topic navigation and generous line spacing. Thin dividers and image wells organize content without decorative elevation.
 
 **Key Characteristics:**
 
@@ -134,6 +136,7 @@ Warm paper and blue-gray ink give the retail collection a quieter setting; the e
 - **Clean surface** (`surface`): fields, account panels and contained feedback surfaces.
 - **Blue-gray ink** (`ink`) and **slate copy** (`muted`): primary and supporting information.
 - **Fine divider** (`border`): category rows, form separation, topic boundaries and panel outlines.
+- **Card outline** (`card-border`): stronger theme-aware boundaries around retail products and between their imagery and details.
 - **Soft paper** (`soft`): featured-product section, footer, notices and applied filters.
 - **Pale archive blue** (`stage`): retained light imagery stages in the device guide archive. Retail product wells stay fixed white in both themes; featured category wells stay fixed warm gray (`#f0f1ee`).
 
@@ -191,7 +194,7 @@ Applied-filter chips use a soft fill, compact label and inline close icon. Each 
 
 ### Cards / Containers
 
-Retail cards have an open, transparent information area beneath a fixed white image well. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
+Retail cards have a soft neutral information area beneath a fixed white image well, enclosed by a stronger theme-aware outline and (12px) corners. Details have (20px) padding on desktop and (14px 12px) on phones. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward, and hover or keyboard focus turns the outline blue; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
 
 ### Inputs / Fields
 

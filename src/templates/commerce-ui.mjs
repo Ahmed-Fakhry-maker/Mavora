@@ -19,9 +19,9 @@ export function form(
   csrf,
   content,
   button,
-  { back = "/account/", className = "", danger = false } = {},
+  { back = "/account/", className = "", danger = false, buttonIcon = "" } = {},
 ) {
-  return `<form method="post" action="/api/commerce/${e(action)}" class="commerce-form ${className}"><input type="hidden" name="_csrf" value="${e(csrf)}"><input type="hidden" name="_return" value="${e(back)}">${content}<button class="button${danger ? " shop-danger" : ""}" type="submit">${e(button)}</button><p class="commerce-feedback" role="status" aria-live="polite"></p></form>`;
+  return `<form method="post" action="/api/commerce/${e(action)}" class="commerce-form ${className}"><input type="hidden" name="_csrf" value="${e(csrf)}"><input type="hidden" name="_return" value="${e(back)}">${content}<button class="button${danger ? " shop-danger" : ""}" type="submit">${buttonIcon ? icon(buttonIcon) : ""}${e(button)}</button><p class="commerce-feedback" role="status" aria-live="polite"></p></form>`;
 }
 export const hidden = (name, value) =>
   `<input type="hidden" name="${e(name)}" value="${e(value)}">`;
