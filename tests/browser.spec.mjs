@@ -600,7 +600,11 @@ test("all public pages, responsive widths, image loading and accessibility", asy
     "/sample-laptops/",
     "/search/?q=Apple",
     "/mobile-phones/",
-    ...products.map((product) => `/${product.category}/${product.slug}/`),
+    // Detail pages share one template. Audit every original record plus an
+    // imported laptop/reference image and an imported phone/photo; HTTP-check
+    // every product URL below rather than repeating axe on 200 identical shells.
+    ...products.filter(product => product.id < 2000 || product.id === 2000 || product.id === 3000)
+      .map((product) => `/${product.category}/${product.slug}/`),
     "/compare/?ids=78,123",
     "/compare/?ids=78,82",
     "/guides/",
@@ -616,6 +620,7 @@ test("all public pages, responsive widths, image loading and accessibility", asy
   page.on("pageerror", (error) => errors.push(error.message));
   const failures = [];
   const links = new Set();
+  for (const product of products) links.add(`/${product.category}/${product.slug}/`);
   for (const route of routes) {
     await page.goto(route);
     await page.locator("main").waitFor();

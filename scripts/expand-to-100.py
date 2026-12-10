@@ -42,6 +42,25 @@ def slug(value):
     return re.sub(r'[^a-z0-9]+', '-', value.lower()).strip('-')
 
 
+def jpeg_size(content):
+    offset = 2
+    while offset < len(content):
+        if content[offset] != 255:
+            offset += 1
+            continue
+        marker = content[offset + 1]
+        offset += 2
+        if marker in (0xD8, 0xD9):
+            continue
+        length = int.from_bytes(content[offset:offset + 2], 'big')
+        if marker in (0xC0, 0xC1, 0xC2):
+            height = int.from_bytes(content[offset + 3:offset + 5], 'big')
+            width = int.from_bytes(content[offset + 5:offset + 7], 'big')
+            return width, height
+        offset += length
+    raise ValueError('JPEG dimensions unavailable')
+
+
 def balanced(rows, key):
     groups = {}
     for row in rows:
@@ -122,7 +141,8 @@ def main():
                 raise ValueError('Expected JPEG')
             src = f"/images/mobile-phones/{product['id']}-1.jpg"
             (ROOT / 'public' / src.lstrip('/')).write_bytes(content)
-            product['images'] = [dict(src=src, width=320, height=420,
+            width, height = jpeg_size(content)
+            product['images'] = [dict(src=src, width=width, height=height,
                                       alt=f"{product['brand']} {product['name']}", source=url, credit='GSMArena via public dataset')]
         except Exception as error:
             reference = next(p for p in products if p['category'] == 'mobile-phones')

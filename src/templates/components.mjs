@@ -34,15 +34,15 @@ export const amount = (product) =>
 export const productPath = (product) => `/${product.category || "laptops"}/${product.slug}/`;
 export function picture(
   product,
-  { index = product.coverIndex || 0, priority = false, className = "" } = {},
+  { index = product.coverIndex || 0, priority = false, className = "", showNote = false } = {},
 ) {
   const image = product.images[index];
-  return `<img class="${className}" src="${image.src}" alt="${escapeHTML(image.alt)}" width="${image.width}" height="${image.height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${product.illustrativeImage ? '<span class="product-image-note">Illustrative image</span>' : ""}`;
+  return `<img class="${className}" src="${image.src}" alt="${escapeHTML(image.alt)}" width="${image.width}" height="${image.height}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">${product.illustrativeImage && (showNote || className === "detail-image") ? '<span class="product-image-note">Illustrative image</span>' : ""}`;
 }
 export function card(product) {
   const label = product.category === "mobile-phones" ? "phone" : "laptop";
   return `<article class="product-card" data-product-id="${product.id}" data-brand="${escapeHTML(product.brand)}">
-    <a class="product-image" href="${productPath(product)}" tabindex="-1" aria-hidden="true">${picture(product)}</a>
+    <a class="product-image" href="${productPath(product)}" tabindex="-1" aria-hidden="true">${picture(product, { showNote: true })}</a>
     <div class="product-info"><span class="product-brand">${escapeHTML(product.brand)}</span><h3><a href="${productPath(product)}">${escapeHTML(product.name)}</a></h3><p class="product-description">${escapeHTML(product.description)}</p>
     <div class="product-price"><strong data-price-id="${product.id}">${amount(product)}</strong><span>Demo price · currency unconfirmed</span></div>
     <div class="product-actions"><a class="detail-link" href="${productPath(product)}">View ${label} ${icon("arrow")}</a><button class="compare-add" data-add="${product.id}" aria-label="Add ${escapeHTML(product.name)} to comparison" aria-pressed="false" hidden>${icon("plus")}<span>Compare</span></button></div></div>
