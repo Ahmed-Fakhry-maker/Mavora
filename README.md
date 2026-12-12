@@ -7,7 +7,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed in the terminal, normally http://127.0.0.1:8765/. For a prebuilt server run `npm run build` and then `npm start` behind HTTPS. The shop uses server-rendered pages and native forms. Static hosting alone cannot run the catalog or cart.
+Open the URL printed in the terminal, normally http://127.0.0.1:8765/. If that port is occupied, development tries ports 8766–8785 and keeps the selected port through source reloads. Set `PORT` to require a specific port; an occupied explicit port produces an error. For a prebuilt server run `npm run build` and then `npm start` behind HTTPS. The shop uses server-rendered pages and native forms. Static hosting alone cannot run the catalog or cart.
 
 ## Catalog
 

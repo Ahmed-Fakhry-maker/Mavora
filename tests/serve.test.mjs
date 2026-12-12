@@ -120,7 +120,7 @@ test(
 );
 
 test(
-  "watched development refuses an occupied default port instead of opening another copy",
+  "watched development uses a fallback when the default port is occupied",
   { timeout: 15000 },
   async t => {
     try {
@@ -129,9 +129,10 @@ test(
       if (error.code !== "EADDRINUSE") throw error;
     }
     const server = launch(t, undefined, { MAVORA_DEV_SERVER: "true" });
-    const [code] = await server.exited;
-    assert.equal(code, 1);
-    assert.match(server.output(), /port 8765 is in use/);
-    assert.doesNotMatch(server.output(), /trying 8766|Mavora is running/);
+    const url = await server.url();
+    const port = Number(new URL(url).port);
+    assert.ok(port > 8765 && port <= 8785);
+    assert.match(server.output(), /Port 8765 is in use; trying 8766/);
+    assert.equal((await fetch(url)).status, 200);
   },
 );

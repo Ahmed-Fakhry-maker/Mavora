@@ -31,8 +31,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error("PORT must be an integer between 1 and 65535.");
   process.exit(1);
 }
-// Watched development must not silently open a second site on another port.
-const lastPort = explicitPort || process.env.MAVORA_DEV_SERVER === "true" ? port : port + 20;
+// Development pins the selected port after the first successful startup.
+const lastPort = explicitPort ? port : Math.min(port + 20, 65535);
 
 const server = createServer(async (request, response) => {
   if (process.env.NODE_ENV !== "production")
@@ -74,7 +74,10 @@ server.on("error", (error) => {
   }
   process.exitCode = 1;
 });
-server.on("listening", () =>
-  console.log(`Mavora is running at http://${host}:${server.address().port}`),
-);
+server.on("listening", () => {
+  const port = server.address().port;
+  if (process.env.MAVORA_DEV_SERVER === "true" && process.send)
+    process.send({ type: "listening", port });
+  console.log(`Mavora is running at http://${host}:${port}`);
+});
 server.listen(port, host);

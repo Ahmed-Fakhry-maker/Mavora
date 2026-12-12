@@ -7,21 +7,35 @@ let child;
 let timer;
 let restarting = false;
 let stopping = false;
+let selectedPort;
 const watchers = [];
 
 function start() {
   child = spawn(process.execPath, ["scripts/serve.mjs"], {
-    stdio: "inherit",
-    env: { ...process.env, NODE_ENV: "development", MAVORA_DEV_SERVER: "true" },
+    stdio: ["inherit", "inherit", "inherit", "ipc"],
+    env: {
+      ...process.env,
+      NODE_ENV: "development",
+      MAVORA_DEV_SERVER: "true",
+      ...(selectedPort === undefined ? {} : { PORT: String(selectedPort) }),
+    },
   });
-  child.on("error", (error) =>
-    console.error(`Could not start Mavora: ${error.message}`),
-  );
-  child.on("exit", () => {
+  child.on("message", (message) => {
+    if (message?.type === "listening") selectedPort = message.port;
+  });
+  child.on("error", (error) => {
+    console.error(`Could not start Mavora: ${error.message}`);
+    stop();
+    process.exitCode = 1;
+  });
+  child.on("exit", (code) => {
     child = undefined;
     if (restarting && !stopping) {
       restarting = false;
       start();
+    } else if (!stopping) {
+      stop();
+      process.exitCode = code || 1;
     }
   });
 }
@@ -69,4 +83,6 @@ function stop() {
 
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
+// A supervising process can close IPC to stop the watcher and its server cleanly.
+if (process.connected) process.on("disconnect", stop);
 start();
