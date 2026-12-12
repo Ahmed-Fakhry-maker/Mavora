@@ -157,6 +157,7 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 # Mavora build and verification files
+.vercel/
 dist/
 test-results/
 .taste-skill/

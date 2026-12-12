@@ -9,6 +9,14 @@ npm run dev
 
 Open the URL printed in the terminal, normally http://127.0.0.1:8765/. If that port is occupied, development tries ports 8766–8785 and keeps the selected port through source reloads. Set `PORT` to require a specific port; an occupied explicit port produces an error. For a prebuilt server run `npm run build` and then `npm start` behind HTTPS. The shop uses server-rendered pages and native forms. Static hosting alone cannot run the catalog or cart.
 
+## Vercel deployment
+
+`vercel.json` runs `npm run build:vercel`, which generates `.vercel/output` using Vercel's Build Output API. Assets are served from the CDN; all page and commerce API requests go to the Node.js storefront function. Keep the framework preset set to **Other**, the project root at the repository root, and the Output Directory override disabled. Deploying `public` or `dist` alone cannot run the storefront.
+
+Configure `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` in Vercel for account authentication. `APP_ORIGIN` may explicitly set the canonical HTTPS origin; otherwise the function uses Vercel's production domain or preview deployment URL for form origin validation. Do not use a localhost origin in production.
+
+Demo shopping sessions, profiles and reviews currently live in each warm function instance. They can reset on cold starts or differ between instances. Persistent shopping on Vercel needs a shared store; the single-process encrypted file option is for hosts with a persistent volume.
+
 ## Catalog
 
 The server fetches `categories`, `products`, `amazonproducts` and `walmartproducts` from https://fakestoreapi.noksha.dev/api. It starts from the bundled ReactBD snapshot in `src/data/reactbd.json` and refreshes in the background on demand every five minutes. A failed refresh preserves the last complete catalog and retries after a minute. The snapshot contains only public product and category data. No user or payment feeds are used.
