@@ -9,10 +9,38 @@ for (const link of document.querySelectorAll('.information-nav a[href^="#"]')) {
 }
 
 const $ = (selector) => document.querySelector(selector);
+// Keep the wordmark readable at rest; motion only adds a short greeting.
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const brandAnimations = new Set();
+for (const brand of document.querySelectorAll(".brand")) {
+  const greet = () => {
+    if (reducedMotion.matches || brand.getAnimations({ subtree: true }).some(animation => animation.playState === "running")) return;
+    const letters = brand.querySelectorAll(".brand-letter, .brand-period");
+    for (const [index, letter] of [...letters].entries()) {
+      const animation = letter.animate(
+        [{ transform: "translateY(0)" }, { transform: "translateY(-4px)", offset: .4 }, { transform: "translateY(0)" }],
+        { duration: 450, delay: index * 45, easing: "cubic-bezier(.2,.8,.2,1)" },
+      );
+      brandAnimations.add(animation);
+      animation.finished.then(() => brandAnimations.delete(animation), () => brandAnimations.delete(animation));
+    }
+  };
+  brand.addEventListener("pointerenter", greet);
+  brand.addEventListener("focus", greet);
+}
+reducedMotion.addEventListener("change", () => {
+  if (reducedMotion.matches) {
+    for (const animation of brandAnimations) animation.cancel();
+    brandAnimations.clear();
+  }
+});
 const themeButton = $(".theme-toggle");
 themeButton.hidden = false;
 function themeLabel() {
   const dark = document.documentElement.dataset.theme === "dark";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute(
+    "content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),
+  );
   themeButton.setAttribute(
     "aria-label",
     `Switch to ${dark ? "light" : "dark"} theme`,

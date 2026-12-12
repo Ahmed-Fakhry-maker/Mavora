@@ -2,7 +2,7 @@
   display: flex;
   max-width: 440px;
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   margin-bottom: 16px;
 }
@@ -80,6 +80,12 @@
   outline: 2px solid var(--blue);
   border-radius: 8px;
 }
+.catalog-search:focus-within { border-color: var(--blue); }
+.catalog-search button { flex-shrink: 0; }
+.catalog-hero .store-hero-copy { display: grid; gap: 16px; }
+.catalog-hero .store-hero-copy > p { margin: 0; font-size: 14px; line-height: 1.7; max-width: 35ch; }
+.catalog-hero .store-hero-copy .catalog-search { margin: 0; max-width: none; }
+.catalog-hero .store-hero-copy > .button { justify-content: space-between; }
 .store-help p {
   color: var(--ink);
 }
@@ -145,6 +151,7 @@
 }
 .catalog-hero .store-feature-image {
   background: var(--soft);
+  border-radius: var(--radius);
 }
 @media (prefers-reduced-motion: no-preference) {
   .catalog-hero .store-feature-image img {
@@ -393,12 +400,14 @@
 [data-cart-content][aria-busy="true"] {
   cursor: progress;
 }
-@media (max-width: 900px) {
+@media (max-width: 850px) {
   .catalog-hero .store-hero-copy {
-    display: flex;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 20px;
     align-items: end;
   }
+  .catalog-hero .store-hero-copy > p { grid-column: 1 / -1; max-width: none; }
   .catalog-search {
     margin: 0;
     flex: 1;
@@ -426,14 +435,15 @@
   .catalog-hero .store-hero-copy {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
   .catalog-hero .store-masthead h1 {
-    font-size: clamp(36px, 10vw, 54px);
+    font-size: clamp(32px, 9.4vw, 54px);
   }
   .catalog-hero .store-editorial {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
   .catalog-hero .store-feature {
     flex-direction: column;
@@ -443,39 +453,37 @@
     padding: 0;
     min-height: 0;
   }
-  .catalog-hero .store-feature:first-child {
-    grid-column: 1/-1;
-  }
   .catalog-hero .store-feature-image {
-    flex: 1;
-    min-height: 112px;
+    flex: 1 1 auto;
+    min-height: 180px;
   }
   .catalog-hero .store-feature:first-child .store-feature-image {
-    min-height: 170px;
+    min-height: 220px;
   }
   .catalog-hero .store-feature-image img {
     position: absolute;
     height: 100%;
   }
   .catalog-hero .store-feature-label {
-    padding-top: 8px;
-    flex: 0;
-    gap: 2px;
+    inset: auto 12px 12px;
+    padding: 10px 12px 10px 16px;
+    gap: 12px;
   }
   .catalog-hero .store-feature-label h2 {
-    font-size: 14px;
+    font-size: 16px;
   }
   .catalog-hero .round-arrow {
-    border: none;
-    width: 22px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
   }
   .catalog-hero .store-hero-bottom {
     gap: 8px;
     flex-wrap: wrap;
     margin: 0;
-    padding-block: 8px;
+    padding-block: 16px;
+    font-size: 12px;
   }
+  .catalog-hero .store-hero-bottom a { font-size: 12px; }
   .catalog-hero .store-masthead {
     gap: 16px;
     margin-bottom: 22px;
@@ -484,4 +492,20 @@
     padding: 8px;
     font-size: 12px;
   }
+  .store-eyebrow { margin-bottom: 16px; font-size: 12px; }
+  .catalog-search input { font-size: 16px; }
+  .section-heading { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .catalog-card .product-brand { flex-wrap: wrap; gap: 4px; }
+  .catalog-card .shop-card-actions .button { white-space: normal; padding-inline: 10px; gap: 8px; }
+  .shop-pagination { flex-wrap: wrap; gap: 12px; }
+}
+@media (max-width: 359px) {
+  .header-inner > .brand { font-size: 21px; gap: 6px; }
+  .header-inner .brand-mark { width: 20px; }
+  .commerce-access a { min-width: 38px; padding-inline: 6px; }
+  .theme-toggle { width: 38px; }
+  .shop-grid, .shop-workspace .shop-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .catalog-card .product-info { padding: 20px; }
+  .catalog-card .product-info .shop-card-title { font-size: 16px; }
+  .catalog-card .shop-card-image img { aspect-ratio: 4 / 3; }
 }

@@ -29,7 +29,7 @@ export const icon = (name) => {
   };
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
 };
-export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span>Mavora<span class="brand-period">.</span></span>`;
+export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path pathLength="1" d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="brand-word" aria-hidden="true">${[..."Mavora"].map((letter, index) => `<span class="brand-letter" style="--letter:${index}">${letter}</span>`).join("")}<span class="brand-period">.</span></span>`;
 export function layout({
   title,
   description,
@@ -52,8 +52,8 @@ export function layout({
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Mavora</title><meta name="description" content="${escapeHTML(description)}">
-    <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f7f8fa">
+    <title>${escapeHTML(title ? `${title} | Mavora` : "Mavora")}</title><meta name="description" content="${escapeHTML(description)}">
+    <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f8f7f3">
     <meta property="og:title" content="Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>

@@ -2,33 +2,33 @@
 name: Mavora
 description: A clear, editorial retail storefront with Mavora blue.
 colors:
-  bg: "#fafaf7"
+  bg: "#f8f7f3"
   surface: "#ffffff"
-  ink: "#192a35"
-  muted: "#58666e"
-  border: "#dce0de"
-  card-border: "#b8c5c0"
-  blue: "#1458cc"
-  blue-hover: "#0d45a5"
+  ink: "#142638"
+  muted: "#5b6775"
+  border: "#dce1e8"
+  card-border: "#d3dae5"
+  blue: "#2359d9"
+  blue-hover: "#1946b5"
   stage: "#e9eff9"
-  soft: "#f0f2ee"
-  dark-bg: "#121b22"
-  dark-surface: "#1b272f"
-  dark-ink: "#eef2f2"
-  dark-muted: "#b4c1c8"
-  dark-border: "#394953"
-  dark-card-border: "#526773"
-  dark-blue: "#9bbdff"
-  dark-blue-hover: "#b8d0ff"
+  soft: "#edf1f7"
+  dark-bg: "#101923"
+  dark-surface: "#192634"
+  dark-ink: "#f1f5fb"
+  dark-muted: "#b4c1d2"
+  dark-border: "#334355"
+  dark-card-border: "#43576d"
+  dark-blue: "#a6c1ff"
+  dark-blue-hover: "#c0d3ff"
   dark-stage: "#e9eff9"
-  dark-soft: "#23333d"
+  dark-soft: "#1e2d3e"
 typography:
   display:
     fontFamily: "Manrope, Arial, sans-serif"
-    fontSize: "clamp(48px, 5.4vw, 80px)"
+    fontSize: "clamp(48px, 5.8vw, 84px)"
     fontWeight: 600
-    lineHeight: 1.09
-    letterSpacing: "-0.04em"
+    lineHeight: 1.07
+    letterSpacing: "-0.055em"
   headline:
     fontFamily: "Manrope, Arial, sans-serif"
     fontSize: "clamp(36px, 4vw, 58px)"
@@ -56,10 +56,10 @@ typography:
     fontSize: "12px"
     fontWeight: 600
 rounded:
-  radius: "12px"
+  radius: "16px"
   field: "6px"
-  button: "6px"
-  control: "8px"
+  button: "10px"
+  control: "10px"
   panel: "12px"
 spacing:
   compact: "12px"
@@ -164,7 +164,7 @@ The shared centered wrapper caps at (1320px), subtracting (112px) from viewport 
 
 The header has an (88px) desktop rhythm. At (850px), brand and account/cart/theme actions form the upper row; the three primary links remain permanently visible in an equal-width lower row with (50px) targets. The masthead allowance becomes (130px). At compact desktop widths, account/cart text hides while accessible names and icon links remain.
 
-The home masthead pairs expansive type with supporting copy above three category photographs. Phones convert those features into compact image-and-title rows. The category directory uses two columns of bordered rows, then a single column on phones. The product collection uses three columns, reducing to two at tablet widths and retaining two columns on phones.
+The home masthead pairs expansive type with supporting copy above three category photographs. Category names sit in white inset labels over the photos. Phones stack the three photographs into full-width tiles. The category directory uses two columns of bordered rows, then a single column on phones. The product collection uses three columns, reducing to two at tablet and phone widths and one below 360px.
 
 The catalog places a (232px) filter sidebar beside results with a (40px) gap. Compact desktop uses (200px) and (28px); at tablet widths it stacks. Applied filters sit above the product grid. Product results become two columns at compact desktop; phone gaps tighten to (14px), with image heights (200px), then (170px) on narrow phones.
 
@@ -194,7 +194,7 @@ Applied-filter chips use a soft fill, compact label and inline close icon. Each 
 
 ### Cards / Containers
 
-Retail cards have a soft neutral information area beneath a fixed white image well, enclosed by a stronger theme-aware outline and (12px) corners. Details have (20px) padding on desktop and (14px 12px) on phones. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward, and hover or keyboard focus turns the outline blue; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
+Retail cards have a clean theme-aware surface beneath a fixed white image well, enclosed by a theme-aware outline and (16px) corners. Details have (20px) padding on desktop and (14px 12px) on phones. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward, and hover or keyboard focus turns the outline blue; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
 
 ### Inputs / Fields
 
@@ -225,7 +225,7 @@ Global keyboard focus is a blue outline (3px), offset (5px). Preserve the skip l
 ### Do:
 
 - **Do** preserve Mavora blue, local Manrope and semantic light/dark roles.
-- **Do** keep two-column retail cards on phones and the three primary navigation links visible.
+- **Do** keep the three primary navigation links visible; use two-column retail cards on phones and one column below 360px.
 - **Do** preserve native filters, gallery links, disclosures, keyboard focus and reduced-motion behavior.
 - **Do** place provider, currency and availability disclosures beside the information they qualify.
 
@@ -235,3 +235,11 @@ Global keyboard focus is a blue outline (3px), offset (5px). Preserve the skip l
 - **Don't** mix device archive records, sample prices or comparison state into the Route shopping experience.
 - **Don't** crop provider product imagery or darken its fixed white image well.
 - **Don't** add recurring motion or decorative card shadows to the retail system.
+
+## Responsive and wordmark refresh
+
+Warm ivory, deeper navy and refreshed cobalt share the same semantic roles in both themes. Search fields and buttons use 10px corners; product cards and image tiles use 16px. Photo labels retain a fixed white surface with navy text and cobalt arrows for readable contrast in either theme. The footer gives the Mavora name a larger typographic role.
+
+The header mark draws once on load while the six letters arrive 55ms apart. Pointer entry and keyboard focus play a short staggered letter wave on either wordmark; there is no recurring loop. Reduced motion disables the CSS entrance and JavaScript wave, and changing that preference cancels active waves. The accessible link name remains “Mavora home.”
+
+At 640px and below, hero photographs stack in one column, search and primary actions fill the available width, section headings stack above their links, and product metadata can wrap. Below 360px the product grid uses one column with larger titles and a compact header. Native search, navigation and shopping forms remain available without JavaScript.
