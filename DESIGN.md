@@ -27,8 +27,9 @@ typography:
     fontFamily: "Manrope, Arial, sans-serif"
     fontSize: "clamp(48px, 5.8vw, 84px)"
     fontWeight: 600
-    lineHeight: 1.07
-    letterSpacing: "-0.055em"
+    lineHeight: 1.12
+    letterSpacing: "-0.025em"
+    wordSpacing: "0.04em"
   headline:
     fontFamily: "Manrope, Arial, sans-serif"
     fontSize: "clamp(36px, 4vw, 58px)"
