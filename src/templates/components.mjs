@@ -52,7 +52,7 @@ export function layout({
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>${escapeHTML(title ? `${title} | Mavora` : "Mavora")}</title><meta name="description" content="${escapeHTML(description)}">
+    <title>${escapeHTML(title ? `Mavora | ${title}` : "Mavora")}</title><meta name="description" content="${escapeHTML(description)}">
     <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f8f7f3">
     <meta property="og:title" content="Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->

@@ -262,7 +262,7 @@ test("separate auth pages preserve safe destinations and reject mismatched signu
   t.after(() => shop.close());
   const a = await browser(shop);
   const login = await (await a.get("/account/sign-in/?next=%2Fcheckout%2F")).text();
-  assert.match(login, /<title>Sign in \| Mavora/);
+  assert.match(login, /<title>Mavora \| Sign in<\/title>/);
   assert.match(login, /action="\/api\/commerce\/shopper-login"/);
   assert.doesNotMatch(login, /action="\/api\/commerce\/shopper-register"/);
   assert.match(login, /href="\/account\/register\/\?next=%2Fcheckout%2F"/);
