@@ -215,10 +215,24 @@ export function shopQuery(params, { slugs = false } = {}) {
     "sort",
     "page",
     "limit",
+    ...(slugs ? ["size", "rating", "availability"] : []),
   ]);
   for (const [key] of params)
     if (!allowed.has(key) || params.getAll(key).length !== 1)
       throw new CommerceError("Unsupported shop filter.");
+  if (slugs) {
+    if (params.get("size")) q.set("size", text(params.get("size"), "size", 30));
+    if (params.get("rating")) {
+      if (!["1", "2", "3", "4", "5"].includes(params.get("rating")))
+        throw new CommerceError("Choose a rating between 1 and 5.");
+      q.set("rating", params.get("rating"));
+    }
+    if (params.get("availability")) {
+      if (!["in-stock", "out-of-stock"].includes(params.get("availability")))
+        throw new CommerceError("Choose an availability filter.");
+      q.set("availability", params.get("availability"));
+    }
+  }
   const keyword = params.get("keyword")?.trim();
   if (keyword) q.set("keyword", text(keyword, "search", 100));
   for (const key of ["brand", "category"])

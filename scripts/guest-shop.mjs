@@ -4,6 +4,7 @@ import { sellingPrice } from "./reactbd.mjs";
 import { storefront } from "../src/templates/storefront.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
 import { guestPage } from "../src/templates/guest.mjs";
+import { comparePage, finderPage, profilePage, recentSection } from "../src/templates/discovery.mjs";
 
 const conflict = () => {
   throw new CommerceError(
@@ -55,6 +56,8 @@ function change(action, body, state, catalog, currency) {
   switch (action) {
     case "wishlist-add":
       catalog.get(productId);
+      if (state.saved.length >= 100 && !state.saved.includes(productId))
+        throw new CommerceError("Your wishlist holds up to 100 products.");
       if (!state.saved.includes(productId)) state.saved.push(productId);
       break;
     case "wishlist-remove":
@@ -86,10 +89,39 @@ function change(action, body, state, catalog, currency) {
       break;
     }
     case "cart-remove":
+      if (!line) conflict();
+      state.undo = { id: randomUUID(), line: { ...line }, expires: Date.now() + 60000 };
       state.lines = state.lines.filter((l) => l !== line);
+      break;
+    case "cart-restore": {
+      if (!state.undo || state.undo.expires < Date.now())
+        throw new CommerceError("The undo period has ended.");
+      if (typeof body.undoToken !== "string" || !state.undo.id || body.undoToken !== state.undo.id) conflict();
+      const restored = state.undo.line;
+      const p = catalog.get(restored.productId);
+      if (p.sizes.length ? !p.sizes.includes(restored.size) : restored.size !== "") conflict();
+      if (state.lines.some(l => l.productId === restored.productId && l.size === restored.size)) conflict();
+      checkStock(p, restored.count + state.lines.reduce((n, l) => n + (l.productId === p.id ? l.count : 0), 0));
+      state.lines.push(restored);
+      delete state.undo;
+      break;
+    }
+    case "compare-add":
+      catalog.get(productId);
+      if (!state.compared.includes(productId)) {
+        if (state.compared.length >= 3) throw new CommerceError("Compare up to three products. Remove one to add another.");
+        state.compared.push(productId);
+      }
+      break;
+    case "compare-remove":
+      state.compared = state.compared.filter(id => id !== productId);
+      break;
+    case "recent-clear":
+      state.recent = [];
       break;
     case "cart-clear":
       state.lines = [];
+      delete state.undo;
       break;
     case "demo-checkout": {
       const cart = cartFor(catalog, state, currency);
@@ -116,6 +148,7 @@ function change(action, body, state, catalog, currency) {
       });
       state.orders = state.orders.slice(0, 10);
       state.lines = [];
+      delete state.undo;
       return "/account/orders/";
     }
     default:
@@ -135,8 +168,14 @@ export function guestShop({
   html,
   json,
   redirect,
+  shoppers,
+  persist = async () => {},
+  durable = false,
+  recordView = true,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
+  state.compared ??= [];
+  state.recent ??= [];
   const count = () => state.lines.reduce((sum, l) => sum + l.count, 0);
   const options = {
     session,
@@ -146,23 +185,30 @@ export function guestShop({
     keywordSearchEnabled: true,
     serviceNotice: false,
     accountNavigation: false,
+    durable,
   };
   const saved = () =>
     state.saved.map((id) => catalog.index.get(id)).filter(Boolean);
   const api = path.slice("/api/commerce/".length);
-  function render() {
+  const resolve = ids => ids.map(id => catalog.index.get(id)).filter(Boolean);
+  async function render() {
     if (path.startsWith("/api/commerce/")) {
       switch (api) {
         case "products":
           return json(200, catalog.listing(url.searchParams));
+        case "suggestions":
+          if ([...url.searchParams.keys()].some(k => k !== "keyword") || url.searchParams.getAll("keyword").length > 1)
+            throw new CommerceError("Unsupported search parameter.");
+          if ((url.searchParams.get("keyword") || "").length > 100) throw new CommerceError("Search is too long.");
+          return json(200, catalog.suggestions(url.searchParams.get("keyword")));
         case "categories":
         case "brands":
           return json(200, { items: catalog[api] });
         case "session":
           return json(200, {
             csrf: session.csrf,
-            user: null,
-            accountsEnabled: false,
+            user: session.shopper || null,
+            accountsEnabled: true,
             demo: true,
             cartCount: count(),
           });
@@ -172,6 +218,10 @@ export function guestShop({
           return json(200, cartFor(catalog, state, currency));
         case "orders":
           return json(200, state.orders);
+        case "compare":
+          return json(200, resolve(state.compared));
+        case "recent":
+          return json(200, resolve(state.recent));
         default:
           if (api.startsWith("products/"))
             return json(200, catalog.get(api.slice(9)));
@@ -183,7 +233,7 @@ export function guestShop({
       const products = catalog.listing(new URLSearchParams("limit=6"));
       return html(
         200,
-        storefront({ ...options, categories, products }),
+        storefront({ ...options, categories, products }) + recentSection(resolve(state.recent).slice(0, 3), options),
         "Fashion, electronics and home",
         products.items[0]?.images[0],
       );
@@ -198,6 +248,12 @@ export function guestShop({
           "Shop all products",
       );
     }
+    if (path === "/shop/compare/")
+      return html(200, comparePage(resolve(state.compared), options), "Compare products");
+    if (path === "/shop/finder/")
+      return html(200, finderPage(catalog, url.searchParams, options), "Find your product");
+    if (path === "/shop/recent/")
+      return html(200, recentSection(resolve(state.recent), options, true), "Recently viewed");
     if (path.startsWith("/shop/products/")) {
       const product = catalog.get(
         path.match(/^\/shop\/products\/([^/]+)\/$/)?.[1],
@@ -215,14 +271,22 @@ export function guestShop({
             Number(a.category.id === product.category.id),
         )
         .slice(0, 3);
+      const previous = resolve(state.recent).filter(p => p.id !== product.id).slice(0, 3);
+      if (recordView) {
+        state.recent = [product.id, ...state.recent.filter(id => id !== product.id)].slice(0, 10);
+        await persist();
+      }
+      const reviewItems = await shoppers.reviews(product.id);
       return html(
         200,
-        shopProduct({ ...options, product, related }),
+        shopProduct({ ...options, product, related, reviewItems }) + recentSection(previous, options),
         product.title,
         product.images[0],
       );
     }
-    if (path === "/account/" || path === "/checkout/return/")
+    if (path === "/account/")
+      return html(200, profilePage(options), "Your shopper profile");
+    if (path === "/checkout/return/")
       return redirect("/account/orders/");
     const title = {
       "/wishlist/": "Wishlist",
@@ -249,5 +313,7 @@ export function guestShop({
     render,
     count,
     change: (action, body) => change(action, body, state, catalog, currency),
+    cart: () => cartFor(catalog, state, currency),
+    cartHTML: () => guestPage({ ...options, title: "Your cart", path: "/cart/", cart: cartFor(catalog, state, currency), saved: saved(), orders: state.orders }),
   };
 }

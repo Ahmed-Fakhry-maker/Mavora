@@ -1,6 +1,7 @@
 import { escapeHTML as e, icon } from "./components.mjs";
 import { categoryPath, categoryTiles } from "./categories.mjs";
 import { shopCard } from "./shop.mjs";
+import { shoppingTools } from "./discovery.mjs";
 
 export function storefront({ categories, products, currency, ...options }) {
   const roots = categories.filter((c) => !c.parentId);
@@ -14,6 +15,7 @@ export function storefront({ categories, products, currency, ...options }) {
     <div class="store-editorial" data-enter>${featured.map((c, i) => `<a class="store-feature" href="${categoryPath(c)}"><div class="store-feature-image"><img src="${e(c.image)}" alt="" width="720" height="580" ${i === 0 ? 'fetchpriority="high"' : 'loading="eager"'} data-shop-image></div><div class="store-feature-label"><h2>${e(c.name)}</h2><span class="round-arrow">${icon("arrow")}</span></div></a>`).join("")}</div>
     <div class="store-hero-bottom"><span>${options.demo ? `${products.total} products · ${roots.length} departments` : "A good find for every day."}</span><a href="#categories">Find your category ${icon("arrow")}</a></div>
   </div></section>
+  ${options.demo ? `<div class="wrap">${shoppingTools(options.session)}</div>` : ""}
   <section class="store-section wrap" id="categories"><div class="section-heading"><div><h2>Shop by department</h2></div><a class="text-link" href="/shop/">View all products ${icon("arrow")}</a></div>${categoryTiles(roots)}</section>
   <section class="store-section store-products"><div class="wrap"><div class="section-heading"><div><h2>Featured products</h2></div><a class="text-link" href="/shop/">Shop the collection ${icon("arrow")}</a></div>${
     products.items.length

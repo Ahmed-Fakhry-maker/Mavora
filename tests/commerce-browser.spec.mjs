@@ -11,7 +11,7 @@ async function addToCart(page, button, javaScriptEnabled) {
     button.click(),
   ]);
   if (javaScriptEnabled) {
-    await expect(button.locator("..").getByRole("status")).toHaveText("Added to cart.");
+    await expect(button.locator("..").getByRole("status")).toContainText("Added to cart.");
     await expect(button).toBeEnabled();
   }
 }

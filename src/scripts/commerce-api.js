@@ -1,3 +1,5 @@
+import { confirmCartAddition, updateCartInline } from "./cart-interactions.js";
+
 // Native forms remain usable without JavaScript.
 // The native disclosure remains usable if JavaScript is unavailable.
 const filters = document.querySelector(".filter-disclosure");
@@ -19,20 +21,24 @@ window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();
 });
 let pending = false;
-for (const form of document.querySelectorAll(".commerce-form")) {
-  form.addEventListener("submit", async (event) => {
+document.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches(".commerce-form")) return;
     event.preventDefault();
     if (pending) return;
     pending = true;
-    const buttons = [...document.querySelectorAll(".commerce-form button")];
-    buttons.forEach((button) => {
-      button.disabled = true;
+    const data = Object.fromEntries(new FormData(form));
+    const controls = [...document.querySelectorAll('.commerce-form button, [data-cart-content] input:not([type="hidden"])')]
+      .map(element => ({ element, disabled: element.disabled }));
+    controls.forEach(({ element }) => {
+      element.disabled = true;
     });
+    const cartContent = form.closest("[data-cart-content]");
+    cartContent?.setAttribute("aria-busy", "true");
     const status = form.querySelector(".commerce-feedback");
     status.textContent = "Submitting…";
     let completed = false;
     try {
-      const data = Object.fromEntries(new FormData(form));
       const response = await fetch(form.action, {
         method: "POST",
         headers: {
@@ -56,13 +62,13 @@ for (const form of document.querySelectorAll(".commerce-form")) {
           // A form with an uncertain outcome cannot be submitted again from this document.
           completed = true;
         } else if (result.error?.code === "unauthorized")
-          location.assign("/account/sign-in/");
+          location.assign(new URL(form.action).pathname.includes("/shopper-") ? "/account/" : "/account/sign-in/");
         else if (result.error?.code === "cart_changed") {
           status.replaceChildren(document.createTextNode(result.error.message + " "));
           const review = document.createElement("a");
-          review.href = "/checkout/";
+          review.href = cartContent ? "/cart/" : "/checkout/";
           review.className = "text-link";
-          review.textContent = "Review updated checkout";
+          review.textContent = cartContent ? "Reload your cart" : "Review updated checkout";
           status.append(review);
           completed = true;
         }
@@ -71,29 +77,51 @@ for (const form of document.querySelectorAll(".commerce-form")) {
             result.error?.message || "The change could not be completed.";
         return;
       }
-      if (new URL(form.action).pathname === "/api/commerce/cart-add") {
-        status.textContent = "Added to cart.";
-        const count = document.querySelector("[data-cart-count]");
-        if(count && Number.isInteger(result.cartCount)) count.textContent = result.cartCount;
+      const action = new URL(form.action).pathname.split("/").pop();
+      const count = document.querySelector("[data-cart-count]");
+      if (count && Number.isInteger(result.cartCount)) count.textContent = result.cartCount;
+      if (updateCartInline(form, result, data)) {
+        // Delegated submission also handles the replacement's native forms.
+      } else if (action === "compare-add" || action === "compare-remove") {
+        const selected = result.compared.includes(data.productId);
+        document.querySelectorAll("[data-compare-count]").forEach(node => node.textContent = `(${result.compared.length})`);
+        if (location.pathname === "/shop/compare/") {
+          completed = true;
+          location.assign(result.redirect);
+        } else {
+          form.action = `/api/commerce/${selected ? "compare-remove" : "compare-add"}`;
+          form.querySelector("button").textContent = selected ? "Remove from comparison" : "Compare";
+          status.textContent = selected ? "Added to comparison." : "Removed from comparison.";
+          if (selected) {
+            const comparison = document.createElement("a");
+            comparison.href = "/shop/compare/";
+            comparison.className = "text-link";
+            comparison.textContent = "View comparison";
+            status.append(document.createTextNode(" "), comparison);
+          }
+        }
+      } else if (action === "cart-add") {
+        confirmCartAddition(status);
       } else {
         completed = true;
         location.assign(result.redirect);
       }
     } catch {
-      status.textContent =
+      const feedback = status.isConnected ? status : document.querySelector("[data-cart-feedback]");
+      feedback.textContent =
         "The change was not confirmed. Reload this page to check the current state before trying again.";
       completed = true;
     } finally {
       // Avoid duplicate submissions during navigation or after an uncertain result.
       if (!completed) {
         pending = false;
-        buttons.forEach((button) => {
-          button.disabled = false;
+        controls.forEach(({ element, disabled }) => {
+          element.disabled = disabled;
         });
       }
+      cartContent?.removeAttribute("aria-busy");
     }
-  });
-}
+});
 for (const image of document.querySelectorAll("[data-shop-image]")) {
   if (image.complete && !image.naturalWidth) image.src = "/images/shop-unavailable.svg";
   image.addEventListener(

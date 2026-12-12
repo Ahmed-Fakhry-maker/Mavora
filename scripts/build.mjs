@@ -16,7 +16,7 @@ await cp("public/images/catalog", `${out}/images/catalog`, { recursive: true });
 await cp("public/images/shop-unavailable.svg", `${out}/images/shop-unavailable.svg`);
 await cp("src/styles", `${out}/styles`, { recursive: true });
 await mkdir(`${out}/scripts`, { recursive: true });
-for (const script of ["app.js", "theme-init.js", "commerce-api.js"])
+for (const script of ["app.js", "theme-init.js", "commerce-api.js", "discovery.js", "cart-interactions.js"])
   await cp(`src/scripts/${script}`, `${out}/scripts/${script}`);
 async function page(route, options) {
   const target = route.endsWith(".html")

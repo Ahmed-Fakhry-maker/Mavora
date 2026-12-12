@@ -20,6 +20,7 @@ import {
 } from "./commerce-models.mjs";
 import { createCatalog } from "./reactbd.mjs";
 import { guestShop } from "./guest-shop.mjs";
+import { shopperService, emptyShopping } from "./shoppers.mjs";
 import {
   createSessionStore,
   cookieId,
@@ -116,6 +117,16 @@ const actionFields = {
   "cart-quantity": ["productId", "count","size"],
   "cart-remove": ["productId","size"],
   "cart-clear": [],
+  "cart-restore": ["undoToken"],
+  "compare-add": ["productId"],
+  "compare-remove": ["productId"],
+  "recent-clear": [],
+  "shopper-register": ["username", "name", "password"],
+  "shopper-login": ["username", "password"],
+  "shopper-logout": [],
+  "shopper-review": ["productId", "rating", "review"],
+  "shopper-review-delete": ["productId"],
+  "shopper-review-helpful": ["productId", "reviewId"],
   "cart-coupon": ["couponName"],
   checkout: ["cartId", "cartVersion", "details", "phone", "city", "postalCode", "paymentMethod"],
   "order-cash": ["cartId", "cartVersion", "details", "phone", "city", "postalCode"],
@@ -126,7 +137,7 @@ const actionFields = {
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
-  return /^\/(?:shop\/(?:products\/(?:[a-f\d]{24}|(?:products|amazon|walmart)-\d+)\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
+  return /^\/(?:shop\/(?:(?:compare|finder|recent)\/|products\/(?:[a-f\d]{24}|(?:products|amazon|walmart)-\d+)\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
     value,
   )
     ? value
@@ -193,6 +204,7 @@ export async function createCommerceHandler({
     file: process.env.COMMERCE_SESSION_FILE,
     secret: process.env.COMMERCE_SESSION_SECRET,
   });
+  const shoppers = catalog && shopperService(sessions);
   const accounts = client && accountService(client),
     carts = client && cartService(client),
     reviews = client && reviewService(client);
@@ -287,7 +299,7 @@ export async function createCommerceHandler({
     }
     const api = path.startsWith("/api/commerce/");
     const page =
-      ["/", "/browse", "/browse/", "/shop", "/shop/"].includes(path) ||
+      ["/", "/browse", "/browse/", "/shop", "/shop/", "/shop/compare/", "/shop/finder/", "/shop/recent/"].includes(path) ||
       path.startsWith("/shop/products/") ||
       path === "/account/" ||
       path.startsWith("/account/") ||
@@ -335,7 +347,7 @@ export async function createCommerceHandler({
           content,
           active,
           pageClass: "commerce",
-          user: catalog ? undefined : session?.user,
+          user: catalog ? session?.shopper : session?.user,
           demo: !!catalog,
           cartCount: session?.reactbd?.lines.reduce((n,l)=>n+l.count,0)??0,
         }),
@@ -368,9 +380,16 @@ export async function createCommerceHandler({
           ({sid,session}=await sessions.create(sid));
           response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
         }
-        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect};
+        const persist = async () => {
+          await shoppers.save(session);
+          await sessions.set(sid, session);
+        };
+        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,recordView:request.method==="GET"};
         if(reading){
-          guestShop({...context,session}).render();
+          await shoppers.transaction(async () => {
+            await shoppers.hydrate(session);
+            await guestShop({...context,session}).render();
+          });
           return true;
         }
         rateLimit(request);
@@ -380,13 +399,40 @@ export async function createCommerceHandler({
         requireCSRF(request,session,body,origin);
         if(locks.has(sid))throw new CommerceError("Another change is in progress.",409,"busy");
         locks.set(sid,true);
+        const lockedSid = sid;
         try{
-          const shop=guestShop({...context,session});
-          const destination=shop.change(action,body)||safeReturn(body._return,action.startsWith("wishlist-")?"/wishlist/":"/cart/");
-          await sessions.set(sid,session);
-          if(wantsJSON)json(200,{redirect:destination,cartCount:shop.count()});
-          else redirect(destination);
-        }finally{locks.delete(sid)}
+          await shoppers.transaction(async () => {
+            // Recheck inside the transaction: a queued request may hold a rotated session.
+            if (await sessions.get(sid) !== session)
+              throw new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
+            await shoppers.hydrate(session);
+            let shop=guestShop({...context,session});
+            let destination;
+            if (["shopper-register", "shopper-login"].includes(action)) {
+              if (session.shopper) throw new CommerceError("Sign out before switching profiles.");
+              await shoppers.authenticate(action, body, session);
+              ({ sid, session } = await sessions.create(sid, {
+                reactbd: session.reactbd, shopper: session.shopper,
+                shopperKey: session.shopperKey, shopperVersion: session.shopperVersion,
+              }));
+              response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
+              destination = "/account/";
+            } else if (action === "shopper-logout") {
+              await shoppers.save(session);
+              ({ sid, session } = await sessions.create(sid, { reactbd: emptyShopping() }));
+              response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
+              destination = "/account/";
+            } else if (action.startsWith("shopper-review")) {
+              await shoppers.review(action, body, session, context.catalog);
+              destination = `/shop/products/${body.productId}/`;
+            } else destination = shop.change(action,body);
+            shop = guestShop({...context,session});
+            destination ||= safeReturn(body._return,action.startsWith("wishlist-")?"/wishlist/":action.startsWith("compare-")?"/shop/compare/":action==="recent-clear"?"/shop/recent/":"/cart/");
+            await persist();
+            if(wantsJSON)json(200,{redirect:destination,cartCount:shop.count(),compared:session.reactbd.compared, ...(["cart-quantity", "cart-remove", "cart-restore", "cart-clear"].includes(action) ? {cart:shop.cart(), cartHTML:shop.cartHTML()} : {})});
+            else redirect(destination);
+          });
+        }finally{locks.delete(lockedSid)}
         return true;
       }
       const options = () => ({
@@ -754,7 +800,7 @@ export async function createCommerceHandler({
       const message = known
         ? error.message
         : "The shop could not complete this request. Please try again later.";
-      if (status === 401 && sid) {
+      if (status === 401 && sid && !catalog) {
         await sessions.delete(sid);
         response.setHeader(
           "Set-Cookie",

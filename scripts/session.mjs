@@ -69,6 +69,7 @@ export async function createSessionStore({
     await writing;
   }
   return {
+    persistent: !!file,
     async get(sid) {
       const s = sessions.get(sid);
       if (s?.expires > now()) return s;
@@ -83,7 +84,7 @@ export async function createSessionStore({
       for (const [k, s] of sessions) if (s.expires <= now()) sessions.delete(k);
       if (sessions.size >= max) {
         const disposable = [...sessions].find(
-          ([k, v]) => !k.startsWith("checkout:") && !v.token,
+          ([k, v]) => !/^(checkout|shopper|reviews):/.test(k) && !v.token,
         );
         if (!disposable)
           throw new CommerceError(

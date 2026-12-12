@@ -7,12 +7,31 @@ const feeds = ["products", "amazonproducts", "walmartproducts"];
 const invalid = () => {
   throw new Error("Incomplete ReactBD catalog");
 };
-const clean = (value) => (typeof value === "string" ? value.trim() : "");
+const clean = (value) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "");
 const fold = (value) =>
   value
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}|['’]/gu, "");
+const aliases = new Map([["hoody", "hoodie"], ["jins", "jean"], ["khakhi", "khaki"], ["wollen", "wool"], ["earphone", "earbud"]]);
+const tokens = (value) => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  .map(w => aliases.get(w) || (w.length > 4 ? w.replace(/s$/, "") : w));
+// Bounded edit distance also handles a swapped pair of letters.
+export function closeWord(a, b) {
+  const tolerance = a.length >= 7 ? 2 : a.length >= 4 ? 1 : 0;
+  if (Math.abs(a.length - b.length) > tolerance) return false;
+  const rows = [Array.from({ length: b.length + 1 }, (_, i) => i)];
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(row[j - 1] + 1, rows[i - 1][j] + 1, rows[i - 1][j - 1] + Number(a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        row[j] = Math.min(row[j], rows[i - 2][j - 2] + 1);
+    }
+    rows.push(row);
+  }
+  return rows[a.length][b.length] <= tolerance;
+}
 const slug = (name) =>
   fold(name)
     .replace(/[^a-z0-9]+/g, "-")
@@ -100,6 +119,15 @@ const rules = [
   [/\bwomens?\b/i, "womens-clothing"],
 ];
 const titleCorrections = new Map([
+  ["Long sleeve Jacket", "Long Sleeve Jacket"],
+  ["Compact fashion t-shirt", "Compact Fashion T-Shirt"],
+  ["Black t-shirt for women", "Women’s Black T-Shirt"],
+  ["Black top with jeans", "Black Top with Jeans"],
+  ["Clothes with bag", "Kids’ Clothing Set with Bag"],
+  ["Black full sleeve", "Black Long Sleeve Top"],
+  ["Light tops", "Light Tops"],
+  ["T-Shirt Men", "Men’s T-Shirt"],
+  ["Grill Heavy Duty", "Heavy Duty Grill"],
   ["Yellow Hoody", "Yellow Hoodie"],
   ["Blue jins", "Blue Jeans"],
   ["Gouwn with Red velvet", "Red Velvet Gown"],
@@ -190,6 +218,11 @@ export function normalizeCatalog(raw) {
         trail.push(k);
       }
       const image = photo(feed, row, trail);
+      const extraPhotos = (Array.isArray(row.images) ? row.images : []).slice(0, 8)
+        .filter(value => typeof value === "string")
+        .map(value => photo(feed, { ...row, image: value }, trail))
+        .filter(value => !value.representative)
+        .map(value => value.url);
       for (const k of trail) {
         const node = nodes.get(k);
         node.count++;
@@ -214,12 +247,15 @@ export function normalizeCatalog(raw) {
         provider: "reactbd",
         id,
         title,
+        sourceTitle: original,
         category: nodes.get(key),
         categories: trail,
         brand: brands.get(brandId) ?? null,
-        images: [image.url],
+        images: [...new Set([image.url, ...extraPhotos])].slice(0, 8),
         lifestyle: !!image.lifestyle,
         representative: !!image.representative,
+        photoKind: image.representative ? "Category photo" : image.lifestyle ? "Illustrative photo" : "Supplier photo",
+        source: feed === "products" ? "ReactBD" : feed === "amazonproducts" ? "ReactBD Amazon feed" : "ReactBD Walmart feed",
         price: before ? old : row.price,
         discountedPrice: sale ? row.discountedPrice : before ? row.price : null,
         quantity:
@@ -250,37 +286,34 @@ export function normalizeCatalog(raw) {
     return i < 0 ? (p.representative ? 1000 : 100) : i;
   };
   const products = [...index.values()].sort((a, b) => rank(a) - rank(b));
+  const searchWords = new Map(products.map(p => [p.id, tokens([p.title, p.sourceTitle, p.type, p.brand?.name, ...p.categories.map(k => nodes.get(k).name), p.description].join(" "))]));
   function listing(params) {
     const q = shopQuery(params, { slugs: true });
-    const words = fold(
-      titleCorrections.get(q.get("keyword")) ?? q.get("keyword") ?? "",
-    )
-      .split(/\s+/)
-      .map((w) => (w.length > 4 ? w.replace(/s$/, "") : w));
-    const filtered = products.filter((p) => {
-      if (
-        q.has("category[in]") &&
-        !p.categories.includes(q.get("category[in]"))
-      )
-        return false;
-      if (q.has("brand") && p.brand?.id !== q.get("brand")) return false;
-      if (
-        sellingPrice(p) < Number(q.get("price[gte]") ?? 0) ||
-        sellingPrice(p) > Number(q.get("price[lte]") ?? Infinity)
-      )
-        return false;
-      const haystack = fold(
-        [
-          p.title,
-          p.type,
-          p.brand?.name,
-          ...p.categories.map((k) => nodes.get(k).name),
-          p.description,
-        ].join(" "),
-      );
-      return words.every((w) => haystack.includes(w));
-    });
+    const words = tokens(titleCorrections.get(q.get("keyword")) ?? q.get("keyword") ?? "");
+    const searchMatches = new Set(products.filter(p => words.every(w => searchWords.get(p.id).some(t => t.includes(w) || closeWord(w, t)))).map(p => p.id));
+    const matches = (p, omit = "") => {
+      if (q.has("category[in]") && !p.categories.includes(q.get("category[in]"))) return false;
+      if (omit !== "brand" && q.has("brand") && p.brand?.id !== q.get("brand")) return false;
+      if (sellingPrice(p) < Number(q.get("price[gte]") ?? 0) || sellingPrice(p) > Number(q.get("price[lte]") ?? Infinity)) return false;
+      if (omit !== "size" && q.has("size") && !p.sizes.includes(q.get("size"))) return false;
+      if (omit !== "rating" && q.has("rating") && (p.rating == null || p.rating < Number(q.get("rating")))) return false;
+      if (omit !== "availability" && q.get("availability") === "in-stock" && !(p.quantity > 0)) return false;
+      if (omit !== "availability" && q.get("availability") === "out-of-stock" && p.quantity !== 0) return false;
+      return searchMatches.has(p.id);
+    };
+    const filtered = products.filter(p => matches(p));
+    const facet = (key, choices, test) => choices.map(choice => ({ ...choice, count: products.filter(p => matches(p, key) && test(p, choice.id)).length }));
+    const facets = {
+      brands: facet("brand", [...brands.values()], (p, id) => p.brand?.id === id),
+      sizes: facet("size", [...new Set(products.flatMap(p => p.sizes))].map(id => ({ id, name: id })), (p, id) => p.sizes.includes(id)),
+      ratings: facet("rating", [4, 3, 2, 1].map(n => ({ id: String(n), name: `${n} stars & up` })), (p, id) => p.rating != null && p.rating >= Number(id)),
+      availability: facet("availability", [{ id: "in-stock", name: "In stock" }, { id: "out-of-stock", name: "Out of stock" }], (p, id) => id === "in-stock" ? p.quantity > 0 : p.quantity === 0),
+    };
     const sort = q.get("sort");
+    if (sort === "-createdAt" && words.length) {
+      const relevance = p => words.reduce((score, word) => score + Math.max(...tokens(p.title).map(t => t.includes(word) ? 6 : closeWord(word, t) ? 3 : 0), 0), 0);
+      filtered.sort((a, b) => relevance(b) - relevance(a));
+    }
     if (sort === "price" || sort === "-price")
       filtered.sort(
         (a, b) =>
@@ -294,6 +327,7 @@ export function normalizeCatalog(raw) {
       limit = Number(q.get("limit")),
       start = (page - 1) * limit;
     return {
+      facets,
       items: filtered.slice(start, start + limit),
       total: filtered.length,
       page,
@@ -316,6 +350,15 @@ export function normalizeCatalog(raw) {
       a.name.localeCompare(b.name, "en"),
     ),
     listing,
+    suggestions(value) {
+      const keyword = String(value || "").trim();
+      if (keyword.length < 2) return { products: [], categories: [] };
+      const result = listing(new URLSearchParams({ keyword, limit: "5" }));
+      return {
+        products: result.items.map(p => ({ id: p.id, title: p.title, image: p.images[0], price: sellingPrice(p), category: p.category.name })),
+        categories: categories.filter(c => tokens(keyword).every(w => tokens(c.name).some(t => t.includes(w) || closeWord(w, t)))).slice(0, 3).map(c => ({ id: c.id, name: c.name })),
+      };
+    },
     get,
     index,
   };

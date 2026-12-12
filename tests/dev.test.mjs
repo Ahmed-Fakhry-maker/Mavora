@@ -89,7 +89,8 @@ test(
         else child.kill("SIGTERM");
       }
       await exited;
-      await rm(root, { recursive: true, force: true });
+      // Windows may briefly retain handles after the watched process exits.
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
     });
     const url = `http://127.0.0.1:${port}`;
     const get = (path) =>

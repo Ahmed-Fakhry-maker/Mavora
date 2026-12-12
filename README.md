@@ -15,15 +15,23 @@ The server fetches `categories`, `products`, `amazonproducts` and `walmartproduc
 
 Product IDs include their source, such as `products-1`, `amazon-1` and `walmart-101`. The provider uses inconsistent free-text categories. The rules in `scripts/reactbd.mjs` group products into the supplied hierarchy, adding kids’ clothing and jewelry. Each parent includes its descendants. Empty categories are hidden. Search, filtering and sorting use the combined catalog and the current selling price.
 
-The public API lives under `/api/commerce/`. Use `products`, `products/<id>`, `categories` and `brands`. A sample query is `/api/commerce/products?category=electronics&keyword=canon&sort=price`. Other filters include `min`, `max`, `brand`, `page` and `limit` (1–50). The default is 12 products per page.
+The public API lives under `/api/commerce/`. Use `products`, `products/<id>`, `categories` and `brands`. A sample query is `/api/commerce/products?category=electronics&keyword=canon&sort=price`. Other filters include `min`, `max`, `brand`, `size`, `rating` (1–5 minimum provider stars), `availability` (`in-stock` or `out-of-stock`), `page` and `limit` (1–50). The default is 12 products per page. Responses include contextual brand, size, rating and stock facet counts. Unknown stock is excluded from both availability filters.
+
+Search normalizes accents, plural forms and known supplier misspellings, tolerates small typos and prioritizes title matches. `/api/commerce/suggestions?keyword=headphnoes` returns up to five product and three department suggestions. Suggestions support keyboard navigation; native search works without JavaScript.
 
 The cached photos in `public/images/catalog` come from the snapshot's Pexels and ImgBB links and the original Amazon image IDs via the Amazon media CDN. Some supplied photography is illustrative. Unusable photos receive a labeled category image. Verify rights, accuracy and currency before using assets or amounts commercially.
 
 ## Demo shopping
 
-The cart, wishlist and last ten demo orders belong to an eight-hour server session. No account, real payment, shipping, or external writes are supported. Mavora validates sizes, quantities and checkout totals on the server. The previous Route integration is retained for explicitly injected clients and regression tests only. Old Route settings cannot activate it on the running site.
+Guest shopping belongs to an eight-hour server session. Optional shopper profiles at `/account/` keep shopping across sessions and devices. No real payment, shipping or external writes are supported. Mavora validates sizes, quantities and checkout totals on the server. Cart quantity changes, removals and totals update inline, with a one-minute, single-use removal undo. Native forms still work without JavaScript. The previous Route integration is retained for explicitly injected clients and regression tests only. Old Route settings cannot activate it on the running site.
 
-See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. For a different host, set `APP_ORIGIN` to the browser origin. Sessions are in memory by default. Optional encrypted file storage requires one server process and a private secret outside served folders.
+Use `/shop/compare/` to compare up to three active catalog products, `/shop/finder/` for department, use, budget and priority matching, and `/shop/recent/` to revisit or clear the last ten viewed items. Product pages include photo zoom, a gallery when additional approved images are supplied, source labels, structured attributes and size guidance without invented measurements.
+
+Profiles use usernames and salted scrypt password hashes; registration, sign-in and sign-out rotate the HttpOnly session cookie. Guest favorites and missing cart selections merge on sign-in without doubling quantities. Existing profile quantities take precedence for identical selections. Profiles also retain comparison lists and browsing history. Password recovery is not available in this demo.
+
+Signed-in shoppers can publish one review per catalog product, edit or delete their own review, and toggle a helpful vote on someone else's review. Display names and review text are public. Mavora reviews have their own averages and rating breakdowns, separate from provider ratings; they do not verify a purchase. The UI shows the 20 most recent reviews. Reviews and profiles expire after one year since their last save.
+
+See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. For a different host, set `APP_ORIGIN` to the browser origin. Sessions, profiles and reviews are in memory by default. To retain them across server restarts, set `COMMERCE_SESSION_FILE` to a private path outside `public`, `src` and `dist`, and `COMMERCE_SESSION_SECRET` to a private secret of at least 32 characters. This encrypts the store with AES-256-GCM. Keep the same secret across restarts and use one server process with a persistent volume. The profile page reports whether persistent storage is configured.
 
 ## Verification
 
@@ -31,4 +39,5 @@ The first real-checkout backend milestone is available as isolated repository an
 
 - `npm test` runs catalog, session, server and legacy commerce tests.
 - `npm run test:browser` uses Microsoft Edge through Playwright. Set `MAVORA_TEST_URL` to test a running server.
+- `npx playwright test --config tests/discovery.playwright.mjs` runs isolated search, comparison, finder, profile, reviews, no-JavaScript and accessibility checks without an upstream catalog or development server.
 - `npm run check:catalog` checks the four live feeds and reports department totals.

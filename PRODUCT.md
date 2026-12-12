@@ -1,35 +1,31 @@
 # Mavora
 
-Mavora is an English-language retail storefront. The current user request is to use the new Route API and fit the website to its categories. This replaces the earlier laptop-focused main experience while preserving its tools in a device guide archive.
+Mavora is an English-language retail demo store for clothing, electronics, home goods, outdoor gear and personal care. The active catalog combines the ReactBD products, Amazon and Walmart sample feeds. README.md describes current runtime settings and API routes. Older Route implementation documents are historical; Route is available only to explicitly injected test clients.
 
-The confirmed redesign prioritizes shopping and retains Mavora blue. The main shopper path is home → Shop → category and filters → product results → product detail → category, with account, cart and checkout available when enabled. Homepage category links enter Shop with that category selected. The category directory, product gallery, help topics and unavailable-service states keep that path clear across screen sizes.
+## Shopping and discovery
 
-The primary pages are **Shop**, **About Mavora**, and **Help & contact**, in that order in the shared header and footer. All three remain visible on phones without JavaScript. The header provides cart and account access. The homepage introduces the broader collection through actual category photography, all returned categories and six Route products. Shop opens `/shop/`; legacy `/browse/` links redirect there with their query parameters intact.
+The main shopper path is home → Shop → filters → product detail → cart → demo checkout. Native server-rendered links and forms remain usable without JavaScript. The shared navigation keeps Shop, About Mavora, Help & contact, wishlist, cart and shopper profile accessible on phones.
 
-## Current catalog
+Search supports product, brand, type and category matching, normalized spelling, small typos and product/category suggestions. Featured search results prioritize title relevance. Shop filters include category, brand, selling-price range, size, minimum provider rating and known stock. Contextual facet counts and removable filter chips explain selections. Filter submissions reset pagination; pages contain 12 products by default.
 
-Use the categories returned by `/api/v1/categories`, including their IDs, names and approved image URLs. Do not hardcode category IDs, product counts or inventory. The current API taxonomy includes Music, Men's Fashion, Women's Fashion, SuperMarket, Baby & Toys, Home, Books, Beauty & Health, Mobiles and Electronics. Empty categories stay discoverable and display a clear empty state rather than unrelated products.
+Product cards and details identify illustrative and category photography. Details include zoom, additional approved images when supplied, structured source attributes, description and supplier sizes. Never invent measurements, technical specifications, delivery terms or verified availability.
 
-Shop supports category, brand and price filters, provider sorting and 12-product pages. Category links reset other filters and pagination; filter submissions reset pagination. Product pages link back to their own category. Native server-rendered links and forms work without JavaScript. Public data is cached for up to one minute in a bounded server cache. A provider error displays recovery options and never silently substitutes sample data.
+Retail comparison at /shop/compare/ holds up to three active catalog products. It displays available prices, sizes, brands, ratings, stock, type and descriptions; missing values are explicit. /shop/finder/ matches a department, intended use, budget and priority with the same validated catalog queries. /shop/recent/ shows up to ten recently viewed items and provides a clear-history action.
 
-Route records use string IDs tagged with `provider: "route"`. Prices, descriptions, images, stock and ratings come from Route. Currency stays unconfirmed unless the operator configures a verified currency. Keyword search defaults off because live provider matching was unreliable. Do not imply verified delivery, returns, discounts, specifications or purchase capabilities absent from provider responses and server configuration.
+## Guest shopping and profiles
 
-## Identity and implementation
+Guests can save up to 100 wishlist items, choose sizes, edit quantities and place demo orders. Cart totals, stock and selected sizes are validated on the server. Inline cart updates retain focus and expose status feedback. Removal undo is limited to one minute, bound to the removal, and revalidates stock and sizes. Keep native form fallback.
 
-Preserve Manrope, the existing blue accent, shared content edges, rounded controls and light/dark tokens. Category photography and product imagery must come from approved Route HTTPS URLs; failed or unapproved images use the local unavailable-image fallback. Use semantic HTML, native JavaScript modules and shared templates. Check narrow screens, contrast, keyboard focus, empty states and no-JavaScript navigation.
+Guest sessions last eight hours. Optional profiles at /account/ use a username, display name and password of 12–128 characters. Passwords are salted and hashed with scrypt. Authentication rotates the session identifier and CSRF token. Sign-in merges guest favorites and missing cart selections without duplicating matching quantities; existing profile selections take precedence. Profiles sync shopping, comparisons, history and the last ten demo orders across devices. Sign-out starts an empty guest session. Password recovery is not implemented.
 
-The live storefront requires the Node server. Static builds show explicit server-required entry pages. No domain, production hosting, analytics or direct contact destination has been configured.
+Profiles and reviews use the existing server store. They remain in memory unless COMMERCE_SESSION_FILE and COMMERCE_SESSION_SECRET configure encrypted file persistence. Use one server process and a private persistent volume. The profile page states whether restart persistence is configured. Do not store credentials or private shopping data in static assets or browser storage.
 
-## Accounts and purchasing
+## Shopper reviews
 
-Accounts, registration, recovery, profile updates, wishlist, addresses, cart and reviews remain behind the existing accounts gate, default off. Order history, cash ordering and online checkout have separate gates, default off. Checkout also requires accounts, enabled order history and verified currency. No live authenticated contracts or purchases have been verified; injected mock tests do not establish those guarantees.
+Signed-in shoppers can publish one review per product, edit/delete their own review and toggle a helpful vote on another shopper’s review. Review text is 10–2,000 characters and ratings are integers from one to five. Escape all public content. Display names and review text are public. Keep Mavora averages and rating breakdowns separate from imported provider ratings; never imply verified purchases. The page shows the latest 20 reviews, with a demo limit of 500 per product. Profiles and review records expire after one year since their last save.
 
-Use opaque HttpOnly session cookies, CSRF/origin validation and server-side upstream tokens. Production requires HTTPS, encrypted persistent sessions on a single-process persistent volume or an injected shared store. Unknown checkout outcomes remain blocked pending reconciliation. Tokens, passwords and private account data must never enter static files or browser storage.
+## Identity and boundaries
 
-## Device guide archive
+Preserve Manrope, Mavora blue, shared content edges, rounded controls and light/dark tokens. Reuse existing templates and CSS tokens. Check 320px and wider layouts, contrast, keyboard focus, no-JavaScript behavior, empty states and session isolation.
 
-Preserve 100 sample laptops, 100 sample phones, 12-card pagination, descriptions, galleries and comparison shortlists of up to three devices. `/sample-laptops/`, `/mobile-phones/`, `/browse/mobile-phones/`, `/compare/`, `/guides/`, `/sample-search/` and legacy `/search/` remain available. Device archive category navigation uses `/sample-laptops/`, keeping retail discovery at `/shop/`.
-
-DummyJSON sample prices remain illustrative with unconfirmed currency. Additional historical records and imagery retain provenance from the laptop and GSMArena datasets, Apple Newsroom and Notebookcheck. Model families are not verified purchasable configurations. Do not mix these IDs, prices or specifications with Route records.
-
-TechSpecs v5 search and complete specifications remain at `/devices/` and `/laptops/`. Credentials and requests stay server-side; responses are transient and account quotas apply. No retailer prices or product images are supplied by the current account. Shopping pages must not fetch the archived device catalog, refresh DummyJSON prices or display a saved sample shortlist.
+Checkout is a demo: no payment, shipping, fulfillment or external writes. USD is a configured display convention for sample amounts, without currency conversion. Product data and images are supplied by the sample feeds; retain provenance and clear photo labels. Archived device records and former Route IDs must not enter the active retail catalog or retail comparison. Legacy device pages are not published by the current build.
