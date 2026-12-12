@@ -27,6 +27,8 @@ See `.env.example` for options. USD is a configurable display convention for the
 
 ## Verification
 
+The first real-checkout backend milestone is available as isolated repository and service modules. See [checkout foundation](docs/checkout-foundation.md) for contracts, deployment requirements and remaining integration work. The running storefront still uses demo checkout.
+
 - `npm test` runs catalog, session, server and legacy commerce tests.
 - `npm run test:browser` uses Microsoft Edge through Playwright. Set `MAVORA_TEST_URL` to test a running server.
 - `npm run check:catalog` checks the four live feeds and reports department totals.
