@@ -100,7 +100,7 @@ input, select { accent-color: var(--blue); }
 .store-hero-bottom a:hover { color: var(--blue); }
 .store-hero [data-enter] { animation: collection-enter .8s var(--ease) both; }
 .store-editorial[data-enter] { animation-delay: .08s; }
-@keyframes collection-enter { from { opacity: 1; transform: translateY(16px); clip-path: inset(0 0 4% 0); } to { opacity: 1; transform: translateY(0); clip-path: inset(0); } }
+@keyframes collection-enter { from { opacity: 1; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 .store-section { padding-block: 88px; }
 .section-heading { margin-bottom: 40px; gap: 24px; align-items: end; }
 .section-heading h2 { font-size: clamp(28px, 3vw, 42px); }
