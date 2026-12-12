@@ -29,7 +29,7 @@ export const icon = (name) => {
   };
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
 };
-export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path pathLength="1" d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="brand-word" aria-hidden="true">${[..."Mavora"].map((letter, index) => `<span class="brand-letter" style="--letter:${index}">${letter}</span>`).join("")}<span class="brand-period">.</span></span>`;
+export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path pathLength="1" d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="brand-word" aria-hidden="true">${[..."avora"].map((letter, index) => `<span class="brand-letter" style="--letter:${index}">${letter}</span>`).join("")}<span class="brand-period">.</span></span>`;
 export function layout({
   title,
   description,

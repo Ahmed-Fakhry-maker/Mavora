@@ -31,7 +31,7 @@ h1, h2, h3 { letter-spacing: -.035em; }
 .wrap { width: min(1320px, calc(100% - 112px)); }
 .site-header { background: var(--bg); }
 .header-inner { gap: 28px; min-height: var(--nav); }
-.brand { font-size: 28px; gap: 9px; letter-spacing: -.05em; min-height: 44px; flex-shrink: 0; }
+.brand { font-size: 28px; gap: .06em; letter-spacing: -.05em; min-height: 44px; flex-shrink: 0; }
 .brand-mark { width: 25px; }
 .brand-mark path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .brand-word { display: inline-flex; align-items: baseline; }

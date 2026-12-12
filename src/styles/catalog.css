@@ -500,7 +500,7 @@
   .shop-pagination { flex-wrap: wrap; gap: 12px; }
 }
 @media (max-width: 359px) {
-  .header-inner > .brand { font-size: 21px; gap: 6px; }
+  .header-inner > .brand { font-size: 21px; }
   .header-inner .brand-mark { width: 20px; }
   .commerce-access a { min-width: 38px; padding-inline: 6px; }
   .theme-toggle { width: 38px; }
