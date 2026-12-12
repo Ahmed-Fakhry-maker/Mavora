@@ -47,7 +47,7 @@ h1, h2, h3 { letter-spacing: -.035em; }
   .site-header .brand-period { animation: brand-arrive .65s .42s var(--ease) backwards; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .brand:hover .brand-mark svg { animation: brand-spin 3.6s cubic-bezier(.45, 0, .8, 1) infinite; }
+  .brand.is-spinning .brand-mark svg { animation: brand-spin 3.6s cubic-bezier(.45, 0, .8, 1) infinite; }
 }
 @keyframes brand-arrive {
   from { opacity: 0; transform: translateY(10px); }

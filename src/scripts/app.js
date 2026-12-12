@@ -13,6 +13,16 @@ const $ = (selector) => document.querySelector(selector);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const brandAnimations = new Set();
 for (const brand of document.querySelectorAll(".brand")) {
+  let hovered = false;
+  brand.addEventListener("pointerenter", () => {
+    hovered = true;
+    if (!reducedMotion.matches) brand.classList.add("is-spinning");
+  });
+  brand.addEventListener("pointerleave", () => { hovered = false; });
+  // Finish the current turn at its original speed before resting upright.
+  brand.querySelector(".brand-mark svg")?.addEventListener("animationiteration", (event) => {
+    if (event.animationName === "brand-spin" && !hovered) brand.classList.remove("is-spinning");
+  });
   const greet = () => {
     const letters = brand.querySelectorAll(".brand-letter, .brand-period");
     if (reducedMotion.matches || [...letters].some(letter => letter.getAnimations().some(animation => animation.playState === "running"))) return;
@@ -32,6 +42,7 @@ reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) {
     for (const animation of brandAnimations) animation.cancel();
     brandAnimations.clear();
+    for (const brand of document.querySelectorAll(".brand")) brand.classList.remove("is-spinning");
   }
 });
 const themeButton = $(".theme-toggle");
