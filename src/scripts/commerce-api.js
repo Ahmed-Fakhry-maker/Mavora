@@ -1,4 +1,4 @@
-// Native forms remain usable without JavaScript. No Route token enters the browser.
+// Native forms remain usable without JavaScript.
 // The native disclosure remains usable if JavaScript is unavailable.
 const filters = document.querySelector(".filter-disclosure");
 if (filters && window.matchMedia("(max-width: 850px)").matches) filters.open = false;
@@ -73,6 +73,8 @@ for (const form of document.querySelectorAll(".commerce-form")) {
       }
       if (new URL(form.action).pathname === "/api/commerce/cart-add") {
         status.textContent = "Added to cart.";
+        const count = document.querySelector("[data-cart-count]");
+        if(count && Number.isInteger(result.cartCount)) count.textContent = result.cartCount;
       } else {
         completed = true;
         location.assign(result.redirect);

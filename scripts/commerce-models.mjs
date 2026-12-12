@@ -204,7 +204,7 @@ export function listData(value, normalize) {
   if (!Array.isArray(value?.data)) return bad();
   return value.data.map(normalize);
 }
-export function shopQuery(params) {
+export function shopQuery(params, { slugs = false } = {}) {
   const q = new URLSearchParams();
   const allowed = new Set([
     "keyword",
@@ -222,8 +222,12 @@ export function shopQuery(params) {
   const keyword = params.get("keyword")?.trim();
   if (keyword) q.set("keyword", text(keyword, "search", 100));
   for (const key of ["brand", "category"])
-    if (params.get(key))
-      q.set(key === "category" ? "category[in]" : key, id(params.get(key)));
+    if (params.get(key)) {
+      const value = params.get(key);
+      if (slugs && !/^[a-z0-9][a-z0-9-]{0,99}$/.test(value))
+        throw new CommerceError("Invalid shop filter.");
+      q.set(key === "category" ? "category[in]" : key, slugs ? value : id(value));
+    }
   for (const [key, api] of [
     ["min", "price[gte]"],
     ["max", "price[lte]"],

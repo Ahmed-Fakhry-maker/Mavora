@@ -9,6 +9,7 @@ export const escapeHTML = (value) =>
   );
 export const icon = (name) => {
   const paths = {
+    heart: '<path d="M20.5 4.8a5.4 5.4 0 0 0-7.6 0L12 5.7l-.9-.9a5.4 5.4 0 1 0-7.6 7.6L12 21l8.5-8.6a5.4 5.4 0 0 0 0-7.6Z"/>',
     arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
     compare: '<path d="M5 7h14M5 17h14M8 4 5 7l3 3m8 4 3 3-3 3"/>',
@@ -37,6 +38,7 @@ export function layout({
   pageClass = "",
   image = "/images/shop-unavailable.svg",
   user,
+  demo=true,cartCount=0,
 }) {
   const accountName = user?.name?.trim() || "Account";
   const primaryLinks = [
@@ -50,16 +52,16 @@ export function layout({
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
     <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f7f8fa">
-    <meta property="og:title" content="${escapeHTML(title)} | Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="${escapeHTML(title)} | Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
+    <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><link rel="stylesheet" href="/styles/catalog.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
   </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Mavora home">${logo}</a>
       <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
-      <div class="header-actions"><nav class="commerce-access" aria-label="Shop access"><a href="/cart/" aria-label="Cart"${active === "cart" ? ' aria-current="page"' : ""}>${icon("bag")}<span>Cart</span></a><a href="/account/" aria-label="${escapeHTML(accountName)}" title="${escapeHTML(accountName)}"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>${escapeHTML(accountName)}</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
+      <div class="header-actions"><nav class="commerce-access" aria-label="Shop access">${demo?`<a href="/wishlist/" aria-label="Wishlist"${active==="wishlist"?' aria-current="page"':""}>${icon("heart")}<span>Wishlist</span></a>`:""}<a href="/cart/" aria-label="Cart"${active === "cart" ? ' aria-current="page"' : ""}>${icon("bag")}<span>Cart</span>${demo?`<b data-cart-count>${cartCount}</b>`:""}</a>${demo?"":`<a href="/account/" aria-label="${escapeHTML(accountName)}" title="${escapeHTML(accountName)}"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>${escapeHTML(accountName)}</span></a>`}</nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
     <main id="main" tabindex="-1"><div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a><a href="/account/">Your account</a><a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">Your orders</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>Product data and images: Route.</span><a href="/privacy/">Privacy</a></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a>${demo?"":'<a href="/account/">Your account</a>'}<a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">${demo?"Demo orders":"Your orders"}</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>${demo?"Demo catalog from ReactBD · Photography from Pexels and product suppliers":"Product data and images from Route"}</span><a href="/privacy/">Privacy</a></div></div></footer>
   </body></html>`;
 }

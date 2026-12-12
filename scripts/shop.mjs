@@ -18,7 +18,8 @@ import {
   collection,
   shopQuery,
 } from "./commerce-models.mjs";
-import { createRouteClient } from "./route-api.mjs";
+import { createCatalog } from "./reactbd.mjs";
+import { guestShop } from "./guest-shop.mjs";
 import {
   createSessionStore,
   cookieId,
@@ -42,7 +43,7 @@ export function commerceConfig(env = process.env) {
     onlineEnabled: enabled("ROUTE_ONLINE_CHECKOUT_ENABLED"),
     ordersEnabled: enabled("ROUTE_ORDER_HISTORY_ENABLED"),
     origin: env.APP_ORIGIN,
-    currency: env.ROUTE_CURRENCY || null,
+    currency: env.CATALOG_CURRENCY || env.ROUTE_CURRENCY || null,
     production,
   };
   if (config.origin) {
@@ -61,7 +62,7 @@ export function commerceConfig(env = process.env) {
   }
   if (config.currency && !/^[A-Z]{3}$/.test(config.currency))
     throw new Error(
-      "ROUTE_CURRENCY must be a verified three-letter currency code.",
+      "Use a three-letter currency code.",
     );
   if (config.currency)
     new Intl.NumberFormat("en", {
@@ -110,9 +111,10 @@ const actionFields = {
   "wishlist-remove": ["productId"],
   "address-add": ["name", "details", "phone", "city"],
   "address-remove": ["addressId"],
-  "cart-add": ["productId"],
-  "cart-quantity": ["productId", "count"],
-  "cart-remove": ["productId"],
+  "demo-checkout": ["cartVersion"],
+  "cart-add": ["productId","size"],
+  "cart-quantity": ["productId", "count","size"],
+  "cart-remove": ["productId","size"],
   "cart-clear": [],
   "cart-coupon": ["couponName"],
   checkout: ["cartId", "cartVersion", "details", "phone", "city", "postalCode", "paymentMethod"],
@@ -124,7 +126,7 @@ const actionFields = {
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
-  return /^\/(?:shop\/(?:products\/[a-f\d]{24}\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
+  return /^\/(?:shop\/(?:products\/(?:[a-f\d]{24}|(?:products|amazon|walmart)-\d+)\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
     value,
   )
     ? value
@@ -176,17 +178,24 @@ async function readBody(request, action) {
   return body;
 }
 export async function createCommerceHandler({
-  client = createRouteClient(),
-  config = commerceConfig(),
+  // Only explicitly injected clients use the legacy account integration.
+  client,
+  catalog = client ? null : createCatalog(),
+  config = client ? commerceConfig() : commerceConfig({
+    NODE_ENV:process.env.NODE_ENV, APP_ORIGIN:process.env.APP_ORIGIN,
+    COMMERCE_ENABLED:process.env.COMMERCE_ENABLED,
+    COMMERCE_SESSION_FILE:process.env.COMMERCE_SESSION_FILE,
+    CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD"
+  }),
   sessions,
 } = {}) {
   sessions ||= await createSessionStore({
     file: process.env.COMMERCE_SESSION_FILE,
     secret: process.env.COMMERCE_SESSION_SECRET,
   });
-  const accounts = accountService(client),
-    carts = cartService(client),
-    reviews = reviewService(client);
+  const accounts = client && accountService(client),
+    carts = client && cartService(client),
+    reviews = client && reviewService(client);
   const locks = new Map(),
     limits = new Map(),
     cache = new Map();
@@ -262,16 +271,17 @@ export async function createCommerceHandler({
       return true;
     }
     const infoType = { "/about/": "about", "/contact/": "contact", "/privacy/": "privacy" }[path];
-    if (infoType && config.enabled && config.accountsEnabled && ["GET", "HEAD"].includes(request.method)) {
+    if (infoType && config.enabled && (catalog || config.accountsEnabled) && ["GET", "HEAD"].includes(request.method)) {
       const sessionId = cookieId(request);
-      const user = sessionId ? (await sessions.get(sessionId))?.user : null;
-      if (user) {
+      const current = sessionId ? await sessions.get(sessionId) : null;
+      const user = catalog ? null : current?.user;
+      if (user || catalog) {
         response.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
         });
-        response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user }));
+        response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user, demo: !!catalog, cartCount:current?.reactbd?.lines.reduce((sum,l)=>sum+l.count,0)??0 }));
         return true;
       }
     }
@@ -303,7 +313,9 @@ export async function createCommerceHandler({
     response.setHeader("Referrer-Policy", "same-origin");
     response.setHeader(
       "Content-Security-Policy",
-      "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
+      catalog
+        ? "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; img-src 'self' https://images.pexels.com https://i.ibb.co https://fakestoreapi.com"
+        : "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
     );
     const json = (status, data) => {
       response.writeHead(status, {
@@ -323,7 +335,9 @@ export async function createCommerceHandler({
           content,
           active,
           pageClass: "commerce",
-          user: session?.user,
+          user: catalog ? undefined : session?.user,
+          demo: !!catalog,
+          cartCount: session?.reactbd?.lines.reduce((n,l)=>n+l.count,0)??0,
         }),
       );
     };
@@ -346,6 +360,35 @@ export async function createCommerceHandler({
           "feature_disabled",
         );
       session = sid && (await sessions.get(sid));
+      if(catalog){
+        const reading=["GET","HEAD"].includes(request.method);
+        if(!reading && (!api || request.method!=="POST"))
+          throw new CommerceError("Unsupported shop method.",405);
+        if(!session&&reading){
+          ({sid,session}=await sessions.create(sid));
+          response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
+        }
+        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect};
+        if(reading){
+          guestShop({...context,session}).render();
+          return true;
+        }
+        rateLimit(request);
+        const action=path.slice("/api/commerce/".length);
+        if(!Object.hasOwn(actionFields,action))throw new CommerceError("Shop endpoint not found.",404);
+        const body=await readBody(request,action);
+        requireCSRF(request,session,body,origin);
+        if(locks.has(sid))throw new CommerceError("Another change is in progress.",409,"busy");
+        locks.set(sid,true);
+        try{
+          const shop=guestShop({...context,session});
+          const destination=shop.change(action,body)||safeReturn(body._return,action.startsWith("wishlist-")?"/wishlist/":"/cart/");
+          await sessions.set(sid,session);
+          if(wantsJSON)json(200,{redirect:destination,cartCount:shop.count()});
+          else redirect(destination);
+        }finally{locks.delete(sid)}
+        return true;
+      }
       const options = () => ({
         active,
         session,
@@ -378,7 +421,7 @@ export async function createCommerceHandler({
       };
       if (api && request.method !== "GET") {
         const action = path.slice("/api/commerce/".length);
-        if (!Object.hasOwn(actionFields, action))
+        if (action === "demo-checkout" || !Object.hasOwn(actionFields, action))
           throw new CommerceError("Shop endpoint not found.", 404);
         if (request.method !== "POST") {
           response.setHeader("Allow", "POST");
@@ -746,7 +789,7 @@ export async function createCommerceHandler({
               : "The shop needs a moment",
             message,
             `<a class="button" href="${e(safeReturn(path, "/shop/"))}">Return to this page</a> <a class="text-link" href="/shop/">Browse all products</a>`,
-            { accountsEnabled: config.accountsEnabled, active },
+            { accountsEnabled: config.accountsEnabled, active, serviceNotice: !catalog },
           ),
         );
     }

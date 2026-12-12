@@ -6,12 +6,13 @@ import { infoPage } from "../src/templates/pages.mjs";
 
 const out = resolve("dist");
 // Fixed generated directory, never derived from content or user input.
-await rm(out, { recursive: true, force: true });
+await rm(out, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
 await mkdir(out, { recursive: true });
 // Publish only assets used by the API storefront.
 await cp("public/fonts", `${out}/fonts`, { recursive: true });
 await cp("public/favicon.svg", `${out}/favicon.svg`);
 await mkdir(`${out}/images`, { recursive: true });
+await cp("public/images/catalog", `${out}/images/catalog`, { recursive: true });
 await cp("public/images/shop-unavailable.svg", `${out}/images/shop-unavailable.svg`);
 await cp("src/styles", `${out}/styles`, { recursive: true });
 await mkdir(`${out}/scripts`, { recursive: true });
@@ -28,7 +29,7 @@ await page("", {
   title: "A good find for every day",
   description:
     "Explore fashion, electronics, home and more with Mavora.",
-  content: shell("The collection needs a server", "Run the Node-hosted Mavora application to explore current products and categories from Route.", '<p>This static copy cannot retrieve the live catalog. Start Mavora with npm run dev or npm start on your host.</p>', { accountsEnabled: false }),
+  content: shell("The collection needs a server", "Run the Node-hosted Mavora application to explore current products and categories from ReactBD.", '<p>This static copy cannot retrieve the live catalog. Start Mavora with npm run dev or npm start on your host.</p>', { accountsEnabled: false }),
   pageClass: "commerce",
 });
 await page("shop", {
@@ -42,9 +43,9 @@ for (const type of ["about", "contact", "privacy"])
   await page(type, infoPage(type));
 for (const route of ["account", "account/sign-in", "account/register", "account/forgot-password", "account/verify-reset", "account/reset-password", "account/addresses", "account/orders", "wishlist", "cart", "checkout", "checkout/return"])
   await page(route, {
-    title: "Route shop requires the Mavora server",
-    description: "Run Mavora with its Node server to use the Route shop.",
-    content: shell("The shop needs a server", "This static copy cannot connect shop accounts or process purchases. Use the Node-hosted Mavora application for the Route shop.", '<a class="button" href="/shop/">Browse products</a>', { accountsEnabled: false }),
+    title: "Mavora shop requires the Mavora server",
+    description: "Run Mavora with its Node server to use the shop.",
+    content: shell("The shop needs a server", "This static copy cannot connect shop accounts or process purchases. Use the Node-hosted Mavora application for the shop.", '<a class="button" href="/shop/">Browse products</a>', { accountsEnabled: false }),
     active: "shop",
     pageClass: "commerce",
   });

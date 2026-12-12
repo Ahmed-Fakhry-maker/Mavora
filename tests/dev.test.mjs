@@ -50,6 +50,8 @@ test(
       "src/templates",
       "src/styles",
       "src/scripts",
+      "public/images/catalog",
+      "src/data/reactbd.json",
       "public/fonts",
     ])
       await cp(directory, join(root, directory), { recursive: true });

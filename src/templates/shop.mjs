@@ -1,9 +1,11 @@
 import { e, field, form, hidden, price, shell, pager } from "./commerce-ui.mjs";
 import { categoryNavigation, categoryPath } from "./categories.mjs";
 import { icon } from "./components.mjs";
+import { guestCard,guestProduct } from "./guest.mjs";
 import { customerReviews } from "./reviews.mjs";
 const productPrice = (value, currency) => `<span class="price-amount">${e(currency ? price(value, currency) : new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value))}</span>${currency ? "" : '<span class="price-note">currency unconfirmed</span>'}`;
-export function shopCard(p, currency, headingLevel = 2, { session, accountsEnabled = false, returnTo = "/shop/" } = {}) {
+export function shopCard(p, currency, headingLevel = 2, { demo,session, accountsEnabled = false, returnTo = "/shop/" } = {}) {
+  if(demo)return guestCard(p,currency,headingLevel,session,returnTo);
   const back = `/shop/products/${p.id}/`;
   const cartAction = p.quantity === 0
     ? '<button class="button" type="button" disabled>Out of stock</button>'
@@ -25,13 +27,13 @@ export function shopListing({
   ...options
 }) {
   const select = (key, label, items) =>
-    `<label class="shop-field">${label}<select name="${key}" aria-label="${label}"><option value="">All ${key === "category" ? "categories" : "brands"}</option>${items.map((x) => `<option value="${x.id}"${query.get(key) === x.id ? " selected" : ""}>${e(x.name)}</option>`).join("")}</select></label>`;
+    `<label class="shop-field">${label}<select name="${key}" aria-label="${label}"><option value="">All ${key === "category" ? "categories" : "brands"}</option>${items.map((x) => `<option value="${x.id}"${query.get(key) === x.id ? " selected" : ""}>${x.parentId?"↳ ":""}${e(x.name)}${x.count?` (${x.count})`:""}</option>`).join("")}</select></label>`;
   const sorts = [
-    ["-createdAt", "Newest"],
+    ["-createdAt", options.demo?"Featured":"Newest"],
     ["price", "Price: low to high"],
     ["-price", "Price: high to low"],
     ["title", "Product name"],
-    ["-ratingsAverage", "Provider rating"],
+    ["-ratingsAverage", "Top rated"],
   ];
   const keywordField = keywordSearchEnabled ? field("keyword", "Search products", { value: query.get("keyword"), required: false, type: "search" }) : "";
   const selectedCategory = categories.find(c => c.id === query.get("category"));
@@ -43,10 +45,10 @@ export function shopListing({
     const label = key === "category" ? selectedCategory?.name || "Category" : key === "brand" ? brands.find(b => b.id === query.get(key))?.name || "Brand" : `${key === "min" ? "Min" : key === "max" ? "Max" : "Search"}: ${query.get(key)}`;
     return `<a class="filter-chip" href="${pathname}${q.size ? `?${e(q.toString())}` : ""}" aria-label="Remove ${e(label)} filter">${e(label)} ${icon("close")}</a>`;
   }).join("");
-  const body = `${categoryNavigation(categories, query.get("category"))}<div class="shop-workspace"><aside class="shop-sidebar"><details class="filter-disclosure" open><summary>${icon("filter")} Filters${activeCount ? ` <span>${activeCount}</span>` : ""}<span class="filter-chevron">${icon("plus")}</span></summary><form action="${pathname}" method="get" class="shop-filters" role="search" aria-label="Route products">${keywordField}${select("category", "Category", categories)}${select("brand", "Brand", brands)}<fieldset class="price-fields"><legend>Price range</legend>${field("min", "Minimum price", { type: "number", min: 0, step: "0.01", value: query.get("min"), required: false })}${field("max", "Maximum price", { type: "number", min: 0, step: "0.01", value: query.get("max"), required: false })}</fieldset><label class="shop-field">Sort<select name="sort" aria-label="Sort">${sorts.map(([value, label]) => `<option value="${value}"${(query.get("sort") || "-createdAt") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label><button class="button" type="submit">Apply filters ${icon("arrow")}</button><a class="text-link filter-clear" href="${pathname}">Clear filters</a>${!keywordSearchEnabled ? '<p class="filter-hint">Browse by category, brand or price. Product keyword search is currently unavailable.</p>' : ""}</form></details></aside><section class="shop-collection" aria-label="Product results"><div class="collection-toolbar"><p class="shop-results" role="status">${products.total} ${products.total === 1 ? "product" : "products"}<span> &middot; ${products.items.length} on this page</span></p><span class="collection-sort">${e(sorts.find(([v]) => v === (query.get("sort") || "-createdAt"))?.[1] || "Newest")}</span></div>${chips ? `<div class="filter-chips" aria-label="Applied filters">${chips}</div>` : ""}${products.items.length ? `<div class="shop-grid">${products.items.map(p => shopCard(p, currency, 2, options)).join("")}</div>` : `<div class="shop-empty">${icon("search")}<h2>${selectedCategory ? `No products in ${e(selectedCategory.name)} right now` : "No products found"}</h2><p>Try removing a filter or choosing another category.</p><a class="button" href="${pathname}">Browse all products ${icon("arrow")}</a></div>`}${pager(products, pathname, query)}</section></div>`;
+  const body = `${categoryNavigation(categories, query.get("category"))}<div class="shop-workspace"><aside class="shop-sidebar"><details class="filter-disclosure" open><summary>${icon("filter")} Filters${activeCount ? ` <span>${activeCount}</span>` : ""}<span class="filter-chevron">${icon("plus")}</span></summary><form action="${pathname}" method="get" class="shop-filters" role="search" aria-label="Search and filter products">${keywordField}${select("category", "Category", categories)}${select("brand", "Brand", brands)}<fieldset class="price-fields"><legend>Price range</legend>${field("min", "Minimum price", { type: "number", min: 0, step: "0.01", value: query.get("min"), required: false })}${field("max", "Maximum price", { type: "number", min: 0, step: "0.01", value: query.get("max"), required: false })}</fieldset><label class="shop-field">Sort<select name="sort" aria-label="Sort">${sorts.map(([value, label]) => `<option value="${value}"${(query.get("sort") || "-createdAt") === value ? " selected" : ""}>${label}</option>`).join("")}</select></label><button class="button" type="submit">Apply filters ${icon("arrow")}</button><a class="text-link filter-clear" href="${pathname}">Clear filters</a>${!keywordSearchEnabled ? '<p class="filter-hint">Browse by category, brand or price. Product keyword search is currently unavailable.</p>' : ""}</form></details></aside><section class="shop-collection" aria-label="Product results"><div class="collection-toolbar"><p class="shop-results" role="status">${products.total} ${products.total === 1 ? "product" : "products"}<span> &middot; ${products.items.length} on this page</span></p><span class="collection-sort">${e(sorts.find(([v]) => v === (query.get("sort") || "-createdAt"))?.[1] || "Newest")}</span></div>${chips ? `<div class="filter-chips" aria-label="Applied filters">${chips}</div>` : ""}${products.items.length ? `<div class="shop-grid">${products.items.map(p => shopCard(p, currency, 2, options)).join("")}</div>` : `<div class="shop-empty">${icon("search")}<h2>${selectedCategory ? `No products in ${e(selectedCategory.name)} right now` : "No products found"}</h2><p>Try removing a filter or choosing another category.</p><a class="button" href="${pathname}">Browse all products ${icon("arrow")}</a></div>`}${pager(products, pathname, query)}</section></div>`;
   return shell(
-    selectedCategory ? selectedCategory.name : "The everyday collection.",
-    selectedCategory ? `Explore ${selectedCategory.name} in the current collection. Filter by brand or price to find your way.` : "From fashion to electronics, explore the collection by category, brand and price.",
+    selectedCategory ? selectedCategory.name : options.demo?"Shop all products":"The everyday collection.",
+    options.demo ? "" : selectedCategory ? `Explore ${selectedCategory.name} in the current collection. Filter by brand or price to find your way.` : "From fashion to electronics, explore the collection by category, brand and price.",
     body,
     { ...options, accountNavigation: false, pageType: "shop-listing" },
   );
@@ -59,6 +61,7 @@ export function shopProduct({
   currency,
   ...options
 }) {
+  if(options.demo)return guestProduct(p,currency,options);
   const back = `/shop/products/${p.id}/`;
   const actions = options.accountsEnabled
     ? options.session?.user

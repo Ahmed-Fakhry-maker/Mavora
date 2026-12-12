@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseEnv } from "node:util";
 import { createRouteClient } from "../scripts/route-api.mjs";
 import {
   collection,
@@ -68,8 +67,8 @@ async function customer(t, config = {}) {
   return { ...server, request, refresh, act, login, cookie: () => cookie };
 }
 
-test("documented local environment allows cash checkout, online checkout and order history", async t => {
-  const config = commerceConfig(parseEnv(await readFile(new URL("../.env.example", import.meta.url), "utf8")));
+test("explicit legacy client supports cash checkout, online checkout and order history", async t => {
+  const config = commerceConfig({ ROUTE_ACCOUNTS_ENABLED: "true", ROUTE_CASH_ORDERS_ENABLED: "true", ROUTE_ONLINE_CHECKOUT_ENABLED: "true", ROUTE_ORDER_HISTORY_ENABLED: "true", ROUTE_CURRENCY: "EGP" });
   for (const paymentMethod of ["cash", "online"]) {
     const c = await customer(t, config);
     await c.login();
