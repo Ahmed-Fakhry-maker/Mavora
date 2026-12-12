@@ -1,0 +1,151 @@
+import { CommerceError } from "./commerce-models.mjs";
+
+// Use Firebase's HTTPS password API from the server so native forms keep working.
+// Neither passwords nor Firebase tokens are stored in the shopper record/browser.
+export function createFirebaseAuth({
+  apiKey = process.env.FIREBASE_API_KEY,
+  projectId = process.env.FIREBASE_PROJECT_ID,
+  fetchImpl = fetch,
+} = {}) {
+  apiKey = apiKey?.trim();
+  projectId = projectId?.trim();
+  const configured = !!(apiKey && projectId);
+  return {
+    provider: "firebase",
+    projectId,
+    configured,
+    async authenticate(action, body) {
+      if (!configured)
+        throw new CommerceError(
+          "Sign-in is not configured yet. Please try again later.",
+          503,
+          "auth_not_configured",
+        );
+      const register = action === "shopper-register";
+      const email = typeof body.email === "string" ? body.email.trim() : "";
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new CommerceError("Enter a valid email address.");
+      const password = body.password;
+      // Existing accounts may have passwords shorter than the current signup policy.
+      if (
+        typeof password !== "string" ||
+        !password.length ||
+        password.length > 128
+      )
+        throw new CommerceError("Enter a password of up to 128 characters.");
+      if (register && password.length < 6)
+        throw new CommerceError("Use a password of at least 6 characters.");
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      if (register && (!name || name.length > 60))
+        throw new CommerceError("Enter a display name of 1–60 characters.");
+
+      let response, value;
+      try {
+        response = await fetchImpl(
+          `https://identitytoolkit.googleapis.com/v1/accounts:${register ? "signUp" : "signInWithPassword"}?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              email,
+              password,
+              returnSecureToken: true,
+              ...(register ? { displayName: name } : {}),
+            }),
+            redirect: "error",
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        value = await response.json();
+      } catch {
+        throw new CommerceError(
+          register
+            ? "Account creation was not confirmed. Try signing in before creating another account."
+            : "Sign-in is temporarily unavailable. Please try again later.",
+          503,
+          register ? "unknown_outcome" : "auth_unavailable",
+        );
+      }
+      if (!response.ok) {
+        // Never echo upstream errors, which can contain submitted credentials.
+        const code = String(value?.error?.message || "").split(/[ :]/)[0];
+        const errors = {
+          EMAIL_EXISTS: [
+            "An account already uses this email. Sign in instead.",
+            409,
+          ],
+          INVALID_EMAIL: ["Enter a valid email address.", 400],
+          WEAK_PASSWORD: [
+            "Choose a stronger password that meets the account password requirements.",
+            400,
+          ],
+          PASSWORD_DOES_NOT_MEET_REQUIREMENTS: [
+            "Choose a stronger password that meets the account password requirements.",
+            400,
+          ],
+          INVALID_LOGIN_CREDENTIALS: [
+            "The email or password is incorrect.",
+            401,
+            "credentials",
+          ],
+          EMAIL_NOT_FOUND: [
+            "The email or password is incorrect.",
+            401,
+            "credentials",
+          ],
+          INVALID_PASSWORD: [
+            "The email or password is incorrect.",
+            401,
+            "credentials",
+          ],
+          USER_DISABLED: [
+            "This account has been disabled. Contact support for help.",
+            403,
+          ],
+          TOO_MANY_ATTEMPTS_TRY_LATER: [
+            "Too many attempts. Please wait before trying again.",
+            429,
+          ],
+          OPERATION_NOT_ALLOWED: [
+            "Email and password sign-in is currently unavailable. Contact support for help.",
+            503,
+          ],
+          CONFIGURATION_NOT_FOUND: [
+            "Sign-in is not configured yet. Please try again later.",
+            503,
+          ],
+        };
+        const [message, status, errorCode] = errors[code] || [
+          "Authentication could not be completed. Please try again later.",
+          503,
+        ];
+        throw new CommerceError(message, status, errorCode || "auth_error");
+      }
+      if (
+        typeof value?.localId !== "string" ||
+        !value.localId ||
+        value.localId.length > 128 ||
+        typeof value.email !== "string" ||
+        !value.email ||
+        typeof value.idToken !== "string" ||
+        !value.idToken
+      )
+        throw new CommerceError(
+          "Sign-in was not confirmed. Please try signing in again.",
+          502,
+          "invalid_response",
+        );
+      return {
+        uid: value.localId,
+        projectId,
+        email: value.email,
+        name: register
+          ? name
+          : String(value.displayName || value.email.split("@")[0]).slice(0, 60),
+      };
+    },
+  };
+}

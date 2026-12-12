@@ -23,9 +23,17 @@ const fail = (message) => {
   throw new CommerceError(message);
 };
 
+function mergeShopping(shopping, guest) {
+  for (const [key, max] of [["saved", 100], ["recent", 10], ["compared", 3]])
+    shopping[key] = [...new Set(key === "recent" ? [...(guest[key] || []), ...(shopping[key] || [])] : [...(shopping[key] || []), ...(guest[key] || [])])].slice(0, max);
+  for (const line of guest.lines)
+    if (!shopping.lines.some(l => l.productId === line.productId && l.size === line.size))
+      shopping.lines.push(structuredClone(line));
+}
+
 // The same encrypted store can persist profiles and reviews, without exposing
 // credentials to the browser or sending anything to the catalog provider.
-export function shopperService(store) {
+export function shopperService(store, auth = null) {
   let queue = Promise.resolve();
   function transaction(work) {
     const result = queue.then(work);
@@ -37,9 +45,12 @@ export function shopperService(store) {
     async hydrate(session) {
       const profile =
         session.shopperKey && (await store.get(session.shopperKey));
-      if (profile && profile.version === session.shopperVersion) {
+      if (profile && profile.version === session.shopperVersion &&
+          (!auth || (profile.provider === "firebase" && profile.projectId === auth.projectId))) {
         session.reactbd = profile.shopping;
-        session.shopper = { name: profile.name, username: profile.username };
+        session.shopper = profile.provider === "firebase"
+          ? { name: profile.name, email: profile.email }
+          : { name: profile.name, username: profile.username };
       } else {
         if (session.shopperKey) session.reactbd = emptyShopping();
         delete session.shopperKey;
@@ -61,6 +72,26 @@ export function shopperService(store) {
       await store.set(session.shopperKey, profile);
     },
     async authenticate(action, body, session) {
+      if (auth) {
+        const identity = await auth.authenticate(action, body);
+        // Identity comes only from Firebase's response, never a submitted email/UID.
+        const key = `shopper:firebase:${createHash("sha256").update(JSON.stringify([identity.projectId, identity.uid])).digest("hex")}`;
+        let profile = await store.get(key);
+        if (!profile) {
+          profile = {
+            provider: "firebase", projectId: identity.projectId,
+            uid: identity.uid, version: randomUUID(),
+            shopping: structuredClone(session.reactbd || emptyShopping()),
+          };
+        } else mergeShopping(profile.shopping, session.reactbd || emptyShopping());
+        Object.assign(profile, { name: identity.name, email: identity.email, expires: lifetime() });
+        await store.set(key, profile);
+        session.shopperKey = key;
+        session.shopperVersion = profile.version;
+        session.shopper = { name: profile.name, email: profile.email };
+        session.reactbd = profile.shopping;
+        return;
+      }
       const username = String(body.username || "")
         .trim()
         .toLowerCase();

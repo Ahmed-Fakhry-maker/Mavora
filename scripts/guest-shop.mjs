@@ -171,6 +171,8 @@ export function guestShop({
   shoppers,
   persist = async () => {},
   durable = false,
+  authProvider,
+  authConfigured,
   recordView = true,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
@@ -186,6 +188,8 @@ export function guestShop({
     serviceNotice: false,
     accountNavigation: false,
     durable,
+    authProvider,
+    authConfigured,
   };
   const saved = () =>
     state.saved.map((id) => catalog.index.get(id)).filter(Boolean);
@@ -208,7 +212,8 @@ export function guestShop({
           return json(200, {
             csrf: session.csrf,
             user: session.shopper || null,
-            accountsEnabled: true,
+            accountsEnabled: authProvider === "firebase" ? authConfigured : true,
+            authProvider: authProvider || "local",
             demo: true,
             cartCount: count(),
           });
@@ -284,7 +289,7 @@ export function guestShop({
         product.images[0],
       );
     }
-    if (path === "/account/")
+    if (["/account/", "/account/sign-in/", "/account/register/"].includes(path))
       return html(200, profilePage(options), "Your shopper profile");
     if (path === "/checkout/return/")
       return redirect("/account/orders/");

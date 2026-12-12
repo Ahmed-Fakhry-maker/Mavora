@@ -14,6 +14,7 @@ import { shopperService, emptyShopping } from "../scripts/shoppers.mjs";
 async function storefront(t, sessions) {
   const catalog = normalizeCatalog(raw);
   const handler = await createCommerceHandler({
+    firebaseAuth: null,
     catalog: { read: () => catalog },
     config: { enabled: true, currency: "USD" },
     sessions,

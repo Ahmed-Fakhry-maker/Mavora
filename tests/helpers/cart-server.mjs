@@ -9,10 +9,11 @@ import { createSessionStore } from "../../scripts/session.mjs";
 
 // Each test server has its own snapshot and memory store. No provider requests,
 // development server, build output or configured shopper data are touched.
-export async function startCartServer() {
+export async function startCartServer({ firebaseAuth = null } = {}) {
   const catalog = normalizeCatalog(structuredClone(raw));
   const sessions = await createSessionStore();
   const handler = await createCommerceHandler({
+    firebaseAuth,
     catalog: { read: () => catalog }, sessions,
     config: { enabled: true, currency: "USD" },
   });

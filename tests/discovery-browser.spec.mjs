@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { startCartServer } from "./helpers/cart-server.mjs";
+import { mockFirebase } from "./helpers/firebase-auth.mjs";
 
 let shop;
 test.beforeAll(async () => {
@@ -9,6 +10,44 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   shop.close();
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`Firebase email signup, sign-out and sign-in work with JavaScript ${javaScriptEnabled ? "enabled" : "disabled"}`, async ({ browser }) => {
+    const firebase = mockFirebase();
+    const firebaseShop = await startCartServer({ firebaseAuth: firebase.auth });
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(firebaseShop.origin + "/shop/products/products-1/");
+      await page.getByRole("button", { name: "Save to wishlist" }).click();
+      await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible();
+      await page.goto(firebaseShop.origin + "/account/");
+      const register = page.locator('form[action="/api/commerce/shopper-register"]');
+      const login = page.locator('form[action="/api/commerce/shopper-login"]');
+      await register.getByLabel("Display name").fill("Firebase shopper");
+      await register.getByLabel("Email address").fill("browser@example.com");
+      await register.getByLabel("Choose a password (at least 6 characters)", { exact: true }).fill("six123");
+      await register.getByRole("button").click();
+      await expect(page.getByRole("heading", { name: "Firebase shopper" })).toBeVisible();
+      await expect(page.locator(".profile-summary")).toContainText("browser@example.com");
+      await page.getByRole("button", { name: "Sign out", exact: true }).click();
+      await expect(login).toBeVisible();
+      await login.getByLabel("Email address").fill("browser@example.com");
+      await login.getByLabel("Password", { exact: true }).fill("wrong-password");
+      await login.getByRole("button").click();
+      await expect(page.getByText("The email or password is incorrect.", { exact: true })).toBeVisible();
+      await login.getByLabel("Password", { exact: true }).fill("six123");
+      await login.getByRole("button").click();
+      await expect(page.getByRole("heading", { name: "Firebase shopper" })).toBeVisible();
+      await page.getByRole("link", { name: "Open wishlist" }).click();
+      await expect(page.locator(".shop-card-title")).toContainText("Long Sleeve Jacket");
+      expect(firebase.calls.filter(call => call.url.includes("accounts:signUp"))).toHaveLength(1);
+    } finally {
+      await context.close();
+      firebaseShop.close();
+    }
+  });
+}
 
 test("search suggestions support keyboard navigation and typo searches", async ({
   page,

@@ -21,6 +21,8 @@ import {
 import { createCatalog } from "./reactbd.mjs";
 import { guestShop } from "./guest-shop.mjs";
 import { shopperService, emptyShopping } from "./shoppers.mjs";
+import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { profilePage } from "../src/templates/discovery.mjs";
 import {
   createSessionStore,
   cookieId,
@@ -121,8 +123,8 @@ const actionFields = {
   "compare-add": ["productId"],
   "compare-remove": ["productId"],
   "recent-clear": [],
-  "shopper-register": ["username", "name", "password"],
-  "shopper-login": ["username", "password"],
+  "shopper-register": ["email", "username", "name", "password"],
+  "shopper-login": ["email", "username", "password"],
   "shopper-logout": [],
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
@@ -199,12 +201,13 @@ export async function createCommerceHandler({
     CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD"
   }),
   sessions,
+  firebaseAuth = createFirebaseAuth(),
 } = {}) {
   sessions ||= await createSessionStore({
     file: process.env.COMMERCE_SESSION_FILE,
     secret: process.env.COMMERCE_SESSION_SECRET,
   });
-  const shoppers = catalog && shopperService(sessions);
+  const shoppers = catalog && shopperService(sessions, firebaseAuth);
   const accounts = client && accountService(client),
     carts = client && cartService(client),
     reviews = client && reviewService(client);
@@ -358,7 +361,7 @@ export async function createCommerceHandler({
       response.end();
     };
     let sid = cookieId(request),
-      session, checkoutSubmission;
+      session, checkoutSubmission, shopperSubmission;
     const wantsJSON =
       (request.headers.accept || "").includes("application/json") ||
       (api && request.method === "GET");
@@ -384,7 +387,7 @@ export async function createCommerceHandler({
           await shoppers.save(session);
           await sessions.set(sid, session);
         };
-        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,recordView:request.method==="GET"};
+        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,authProvider:firebaseAuth?.provider,authConfigured:firebaseAuth?.configured,recordView:request.method==="GET"};
         if(reading){
           await shoppers.transaction(async () => {
             await shoppers.hydrate(session);
@@ -397,6 +400,7 @@ export async function createCommerceHandler({
         if(!Object.hasOwn(actionFields,action))throw new CommerceError("Shop endpoint not found.",404);
         const body=await readBody(request,action);
         requireCSRF(request,session,body,origin);
+        if (["shopper-register", "shopper-login"].includes(action)) shopperSubmission = body;
         if(locks.has(sid))throw new CommerceError("Another change is in progress.",409,"busy");
         locks.set(sid,true);
         const lockedSid = sid;
@@ -811,6 +815,13 @@ export async function createCommerceHandler({
         json(status, {
           error: { code: known ? error.code : "internal_error", message },
         });
+      else if (catalog && session && shopperSubmission)
+        html(status, profilePage({
+          session, durable: !!sessions.persistent, authProvider: firebaseAuth?.provider,
+          authConfigured: firebaseAuth?.configured,
+          notice: message, values: { email: shopperSubmission.email, name: shopperSubmission.name },
+          serviceNotice: false, accountNavigation: false,
+        }), "Your shopper profile");
       else if (status === 401 && request.method === "GET")
         redirect(
           `/account/sign-in/?next=${encodeURIComponent(safeReturn(path))}`,

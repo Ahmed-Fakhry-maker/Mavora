@@ -23,15 +23,26 @@ The cached photos in `public/images/catalog` come from the snapshot's Pexels and
 
 ## Demo shopping
 
-Guest shopping belongs to an eight-hour server session. Optional shopper profiles at `/account/` keep shopping across sessions and devices. No real payment, shipping or external writes are supported. Mavora validates sizes, quantities and checkout totals on the server. Cart quantity changes, removals and totals update inline, with a one-minute, single-use removal undo. Native forms still work without JavaScript. The previous Route integration is retained for explicitly injected clients and regression tests only. Old Route settings cannot activate it on the running site.
+Guest shopping belongs to an eight-hour server session. Optional shopper profiles at `/account/` keep shopping across sessions and devices. No real payment or shipping is supported. Account registration creates users in your configured Firebase project. Mavora validates sizes, quantities and checkout totals on the server. Cart quantity changes, removals and totals update inline, with a one-minute, single-use removal undo. Native forms still work without JavaScript. The previous Route integration is retained for explicitly injected clients and regression tests only. Old Route settings cannot activate it on the running site.
 
 Use `/shop/compare/` to compare up to three active catalog products, `/shop/finder/` for department, use, budget and priority matching, and `/shop/recent/` to revisit or clear the last ten viewed items. Product pages include photo zoom, a gallery when additional approved images are supplied, source labels, structured attributes and size guidance without invented measurements.
 
-Profiles use usernames and salted scrypt password hashes; registration, sign-in and sign-out rotate the HttpOnly session cookie. Guest favorites and missing cart selections merge on sign-in without doubling quantities. Existing profile quantities take precedence for identical selections. Profiles also retain comparison lists and browsing history. Password recovery is not available in this demo.
+Profiles use Firebase Authentication with email and password; registration, sign-in and sign-out rotate the HttpOnly session cookie. Firebase user IDs identify shopping records. Passwords and Firebase tokens are not stored in shopper records or exposed to the browser. Guest favorites and missing cart selections merge on sign-in without doubling quantities. Existing profile quantities take precedence for identical selections. Profiles also retain comparison lists and browsing history. Password recovery is not available in this demo.
 
 Signed-in shoppers can publish one review per catalog product, edit or delete their own review, and toggle a helpful vote on someone else's review. Display names and review text are public. Mavora reviews have their own averages and rating breakdowns, separate from provider ratings; they do not verify a purchase. The UI shows the 20 most recent reviews. Reviews and profiles expire after one year since their last save.
 
-See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. For a different host, set `APP_ORIGIN` to the browser origin. Sessions, profiles and reviews are in memory by default. To retain them across server restarts, set `COMMERCE_SESSION_FILE` to a private path outside `public`, `src` and `dist`, and `COMMERCE_SESSION_SECRET` to a private secret of at least 32 characters. This encrypts the store with AES-256-GCM. Keep the same secret across restarts and use one server process with a persistent volume. The profile page reports whether persistent storage is configured.
+See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. For a different host, set `APP_ORIGIN` to the browser origin. Firebase accounts persist in Firebase. Shopping profiles, sessions and reviews are in memory by default. To retain them across server restarts, set `COMMERCE_SESSION_FILE` to a private path outside `public`, `src` and `dist`, and `COMMERCE_SESSION_SECRET` to a private secret of at least 32 characters. This encrypts the store with AES-256-GCM. Keep the same secret across restarts and use one server process with a persistent volume. The profile page reports whether persistent storage is configured.
+
+## Firebase authentication
+
+In your Firebase project, enable **Authentication > Sign-in method > Email/Password**. Copy the Web app `apiKey` and `projectId` from **Project settings > General > Your apps** into `.env.local`:
+
+```dotenv
+FIREBASE_API_KEY=your-web-api-key
+FIREBASE_PROJECT_ID=your-project-id
+```
+
+Restart `npm run dev` (the development watcher also reloads `.env.local`). The server calls the [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) over HTTPS, so sign-in and sign-up work with or without JavaScript. No service-account credentials or Firebase browser SDK are needed. The API key must permit the Identity Toolkit API and requests from this server; browser HTTP-referrer restrictions are incompatible with server requests. Firebase enforces your configured password policy on registration. Existing accounts can still sign in with their current password. Missing Firebase configuration returns a service-unavailable response and never creates a local account. Old username profiles remain separate from Firebase identities.
 
 ## Verification
 

@@ -96,17 +96,26 @@ export function finderPage(catalog, query, options) {
 
 export function profilePage(options) {
   const { session, durable } = options;
+  const firebase = options.authProvider === "firebase";
+  const values = options.values || {};
+  const credentials = (register) => firebase
+    ? field("email", "Email address", { type: "email", autocomplete: "username", value: values.email, maxLength: 254 }) +
+      field("password", register ? "Choose a password (at least 6 characters)" : "Password", { type: "password", autocomplete: register ? "new-password" : "current-password", minLength: register ? 6 : 1 })
+    : field("username", register ? "Choose a username" : "Username", { autocomplete: "username" }) +
+      field("password", register ? "Choose a password (12–128 characters)" : "Password", { type: "password", autocomplete: register ? "new-password" : "current-password" });
   const body =
     shoppingTools(session) +
     (session.shopper
-      ? `<section class="profile-summary"><h2>${e(session.shopper.name)}</h2><p>Signed in as ${e(session.shopper.username)}. Your cart, wishlist, comparisons, browsing history and demo orders follow this profile across browsers.</p><div class="profile-links"><a href="/wishlist/">Open wishlist</a><a href="/cart/">Open cart</a><a href="/account/orders/">View demo orders</a></div>${form("shopper-logout", session.csrf, "", "Sign out", { back: "/account/" })}</section>`
-      : `<p>Create a profile to keep shopping across devices. Guest cart items and favorites are kept when you create a profile or sign in. Choose a unique password; password recovery is unavailable in this demo.</p><div class="profile-forms"><section><h2>Sign in</h2>${form("shopper-login", session.csrf, field("username", "Username", { autocomplete: "username" }) + field("password", "Password", { type: "password", autocomplete: "current-password" }), "Sign in to profile", { back: "/account/" })}</section><section><h2>Create a profile</h2>${form("shopper-register", session.csrf, field("name", "Display name", { autocomplete: "nickname" }) + field("username", "Choose a username", { autocomplete: "username" }) + field("password", "Choose a password (12–128 characters)", { type: "password", autocomplete: "new-password" }), "Create shopper profile", { back: "/account/" })}</section></div>`);
+      ? `<section class="profile-summary"><h2>${e(session.shopper.name)}</h2><p>Signed in as ${e(session.shopper.email || session.shopper.username)}. Your cart, wishlist, comparisons, browsing history and demo orders follow this profile across browsers.</p><div class="profile-links"><a href="/wishlist/">Open wishlist</a><a href="/cart/">Open cart</a><a href="/account/orders/">View demo orders</a></div>${form("shopper-logout", session.csrf, "", "Sign out", { back: "/account/" })}</section>`
+      : `<p>Create a profile to keep shopping across devices. Guest cart items and favorites are kept when you create a profile or sign in.${firebase ? " Use your email address and password to sign in." : " Choose a unique password; password recovery is unavailable in this demo."}</p><div class="profile-forms"><section><h2>Sign in</h2>${form("shopper-login", session.csrf, credentials(false), "Sign in to profile", { back: "/account/" })}</section><section><h2>Create a profile</h2>${form("shopper-register", session.csrf, field("name", "Display name", { autocomplete: "nickname", value: values.name, maxLength: 60 }) + credentials(true), "Create shopper profile", { back: "/account/" })}</section></div>`);
   return shell(
     "Your shopper profile",
-    durable
+    firebase
+      ? "Sign in with your email address to save your shopping."
+      : durable
       ? "Profiles are saved in the server’s encrypted store."
       : "Profiles stay available while this server is running. Restarting this server clears profiles and reviews unless encrypted storage is configured.",
-    body,
-    { ...options, pageType: "discovery-page" },
+    body + (firebase && options.authConfigured !== false ? `<p class="field-help">${durable ? "Your saved shopping and reviews are kept between visits." : "Your account is saved, but shopping history and reviews are temporary and may reset when the store restarts."}</p>` : ""),
+    { ...options, notice: options.notice || (firebase && options.authConfigured === false ? "Sign-in is temporarily unavailable. You can continue shopping as a guest." : ""), pageType: "discovery-page" },
   );
 }

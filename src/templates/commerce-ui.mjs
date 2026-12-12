@@ -11,9 +11,11 @@ export const field = (
     max,
     autocomplete = "",
     step,
+    minLength,
+    maxLength,
   } = {},
 ) =>
-  `<label class="shop-field">${e(label)}<input name="${e(name)}" type="${e(type)}" value="${e(value)}"${required ? " required" : ""}${min != null ? ` min="${min}"` : ""}${max != null ? ` max="${max}"` : ""}${step ? ` step="${step}"` : ""}${autocomplete ? ` autocomplete="${autocomplete}"` : ""} maxlength="${type === "password" ? 128 : 500}"></label>`;
+  `<label class="shop-field">${e(label)}<input name="${e(name)}" type="${e(type)}" value="${e(value)}"${required ? " required" : ""}${min != null ? ` min="${min}"` : ""}${max != null ? ` max="${max}"` : ""}${step ? ` step="${step}"` : ""}${autocomplete ? ` autocomplete="${autocomplete}"` : ""}${minLength != null ? ` minlength="${e(minLength)}"` : ""} maxlength="${e(maxLength ?? (type === "password" ? 128 : 500))}"></label>`;
 export function form(
   action,
   csrf,
