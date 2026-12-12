@@ -52,9 +52,9 @@ export function layout({
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>${escapeHTML(title)} | Mavora</title><meta name="description" content="${escapeHTML(description)}">
+    <title>Mavora</title><meta name="description" content="${escapeHTML(description)}">
     <meta name="page-type" content="product"><meta name="site-kind" content="other"><meta name="theme-color" content="#f7f8fa">
-    <meta property="og:title" content="${escapeHTML(title)} | Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
+    <meta property="og:title" content="Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><link rel="stylesheet" href="/styles/catalog.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
