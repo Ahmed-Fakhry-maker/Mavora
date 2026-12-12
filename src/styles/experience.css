@@ -33,11 +33,13 @@ h1, h2, h3 { letter-spacing: -.035em; }
 .header-inner { gap: 28px; min-height: var(--nav); }
 .brand { font-size: 28px; gap: .06em; letter-spacing: -.05em; min-height: 44px; flex-shrink: 0; }
 .brand-mark { width: 25px; }
+.brand-mark svg { transform-origin: center; overflow: visible; }
 .brand-mark path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .brand-word { display: inline-flex; align-items: baseline; }
 .brand-letter, .brand-period { display: inline-block; }
 .brand:focus-visible { border-radius: 4px; }
 @media (prefers-reduced-motion: no-preference) {
+  .brand-mark svg { animation: brand-spin 3.6s cubic-bezier(.45, 0, .8, 1) infinite; }
   .site-header .brand-letter {
     animation: brand-arrive .65s var(--ease) backwards;
     animation-delay: calc(80ms + var(--letter) * 55ms);
@@ -52,6 +54,18 @@ h1, h2, h3 { letter-spacing: -.035em; }
 @keyframes brand-draw {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+@keyframes brand-spin {
+  0%, 8% { transform: translateY(0) rotate(0deg) scale(1); }
+  24% { transform: translateY(2px) rotate(120deg) scale(.94); }
+  28% { transform: translateY(-1px) rotate(117deg) scale(1); }
+  33.333%, 41.333% { transform: translateY(0) rotate(120deg) scale(1); }
+  57.333% { transform: translateY(2px) rotate(240deg) scale(.94); }
+  61.333% { transform: translateY(-1px) rotate(237deg) scale(1); }
+  66.667%, 74.667% { transform: translateY(0) rotate(240deg) scale(1); }
+  90.667% { transform: translateY(2px) rotate(360deg) scale(.94); }
+  94.667% { transform: translateY(-1px) rotate(357deg) scale(1); }
+  100% { transform: translateY(0) rotate(360deg) scale(1); }
 }
 .primary-nav { gap: 32px; font-size: 13px; }
 .primary-nav > a[aria-current]:after { bottom: -22px; }

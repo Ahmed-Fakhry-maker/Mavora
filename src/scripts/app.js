@@ -9,13 +9,13 @@ for (const link of document.querySelectorAll('.information-nav a[href^="#"]')) {
 }
 
 const $ = (selector) => document.querySelector(selector);
-// Keep the wordmark readable at rest; motion only adds a short greeting.
+// The letters greet on interaction independently of the rotating M.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const brandAnimations = new Set();
 for (const brand of document.querySelectorAll(".brand")) {
   const greet = () => {
-    if (reducedMotion.matches || brand.getAnimations({ subtree: true }).some(animation => animation.playState === "running")) return;
     const letters = brand.querySelectorAll(".brand-letter, .brand-period");
+    if (reducedMotion.matches || [...letters].some(letter => letter.getAnimations().some(animation => animation.playState === "running"))) return;
     for (const [index, letter] of [...letters].entries()) {
       const animation = letter.animate(
         [{ transform: "translateY(0)" }, { transform: "translateY(-4px)", offset: .4 }, { transform: "translateY(0)" }],
