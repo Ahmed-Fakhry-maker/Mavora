@@ -22,22 +22,30 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole("button", { name: "Save to wishlist" }).click();
       await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible();
       await page.goto(firebaseShop.origin + "/account/");
+      await page.getByRole("link", { name: "New to Mavora? Create an account" }).click();
+      await expect(page).toHaveURL(firebaseShop.origin + "/account/register/");
       const register = page.locator('form[action="/api/commerce/shopper-register"]');
       const login = page.locator('form[action="/api/commerce/shopper-login"]');
       await register.getByLabel("Display name").fill("Firebase shopper");
       await register.getByLabel("Email address").fill("browser@example.com");
       await register.getByLabel("Choose a password (at least 6 characters)", { exact: true }).fill("six123");
-      await register.getByRole("button").click();
+      await register.getByLabel("Confirm password", { exact: true }).fill("six123");
+      if (javaScriptEnabled) {
+        await register.getByRole("button", { name: "Show passwords" }).click();
+        await expect(register.locator('[name="password"]')).toHaveAttribute("type", "text");
+        await register.getByRole("button", { name: "Hide passwords" }).click();
+      }
+      await register.getByRole("button", { name: "Create account", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Firebase shopper" })).toBeVisible();
       await expect(page.locator(".profile-summary")).toContainText("browser@example.com");
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
       await expect(login).toBeVisible();
       await login.getByLabel("Email address").fill("browser@example.com");
       await login.getByLabel("Password", { exact: true }).fill("wrong-password");
-      await login.getByRole("button").click();
+      await login.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page.getByText("The email or password is incorrect.", { exact: true })).toBeVisible();
       await login.getByLabel("Password", { exact: true }).fill("six123");
-      await login.getByRole("button").click();
+      await login.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Firebase shopper" })).toBeVisible();
       await page.getByRole("link", { name: "Open wishlist" }).click();
       await expect(page.locator(".shop-card-title")).toContainText("Long Sleeve Jacket");
@@ -48,6 +56,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test("Firebase auth pages are accessible, responsive and keep validation errors on the signup form", async ({ page }, testInfo) => {
+  const firebase = mockFirebase();
+  const firebaseShop = await startCartServer({ firebaseAuth: firebase.auth });
+  try {
+    for (const view of ["sign-in", "register"]) {
+      await page.goto(firebaseShop.origin + `/account/${view}/?next=%2Fcheckout%2F`);
+      for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath(`${view}-desktop.png`), fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: testInfo.outputPath(`${view}-mobile.png`), fullPage: true });
+    }
+    await page.getByLabel("Display name").fill("Shopper");
+    await page.getByLabel("Email address").fill("validation@example.com");
+    await page.getByLabel("Choose a password (at least 6 characters)", { exact: true }).fill("six123");
+    await page.getByLabel("Confirm password", { exact: true }).fill("different");
+    await page.getByRole("button", { name: "Create account", exact: true }).click();
+    await expect(page.getByText("The passwords must match.", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Email address")).toHaveValue("validation@example.com");
+    expect(firebase.calls).toHaveLength(0);
+    await page.getByRole("link", { name: "Already have an account? Sign in" }).click();
+    await expect(page).toHaveURL(firebaseShop.origin + "/account/sign-in/?next=%2Fcheckout%2F");
+  } finally {
+    firebaseShop.close();
+  }
+});
 
 test("search suggestions support keyboard navigation and typo searches", async ({
   page,

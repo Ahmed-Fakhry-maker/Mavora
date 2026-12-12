@@ -240,6 +240,14 @@ input, select { accent-color: var(--blue); }
 @media (max-width: 480px) { .review-author { flex-wrap: wrap; gap: 12px; } .review-score { flex-basis: 100%; margin-left: 0; flex-direction: row; align-items: center; gap: 10px; } .shop-review { padding-block: 24px; } .reviews-empty { padding: 24px; } }
 .shop-summary, .shop-account-panel { border-color: var(--border); box-shadow: none; }
 .shop-account-panel { max-width: 540px; padding: 32px; }
+.auth-page { max-width: 540px; }
+.auth-page .shop-heading h1 { font-size: clamp(32px, 5vw, 44px); }
+.auth-page .shop-account-panel { margin-bottom: 48px; }
+.auth-page .shop-account-links { margin-top: 20px; }
+.auth-form > .button { width: 100%; }
+.auth-password-toggle { justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--blue); font: inherit; cursor: pointer; }
+.auth-password-toggle:hover { text-decoration: underline; }
+.auth-page .field-help { margin-top: 20px; }
 .commerce-form { gap: 20px; }
 .commerce-feedback:not(:empty) { padding: 12px 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
 .shop-address-choice { display: grid; gap: 16px; margin-block: 20px 28px; }

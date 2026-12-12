@@ -42,6 +42,8 @@ FIREBASE_API_KEY=your-web-api-key
 FIREBASE_PROJECT_ID=your-project-id
 ```
 
+Open `/account/sign-in/` to sign in or `/account/register/` to create an account. Sign-up asks for a display name, email, password and password confirmation. Both pages work without JavaScript; JavaScript adds password visibility controls and inline feedback. Add a local `next` destination (for example `/account/sign-in/?next=%2Fcheckout%2F`) to return there after authentication. External destinations are rejected. Signed-in shoppers can manage their shopping and sign out at `/account/`.
+
 Restart `npm run dev` (the development watcher also reloads `.env.local`). The server calls the [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) over HTTPS, so sign-in and sign-up work with or without JavaScript. No service-account credentials or Firebase browser SDK are needed. The API key must permit the Identity Toolkit API and requests from this server; browser HTTP-referrer restrictions are incompatible with server requests. Firebase enforces your configured password policy on registration. Existing accounts can still sign in with their current password. Missing Firebase configuration returns a service-unavailable response and never creates a local account. Old username profiles remain separate from Firebase identities.
 
 ## Verification

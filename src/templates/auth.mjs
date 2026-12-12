@@ -1,0 +1,25 @@
+import { e, field, form, hidden, shell } from "./commerce-ui.mjs";
+
+export function authPage(options) {
+  const { session, values = {}, next = "/account/" } = options;
+  const register = options.authView === "register";
+  const title = register ? "Create your account" : "Welcome back";
+  const destination = next === "/account/" ? "" : `?next=${encodeURIComponent(next)}`;
+  const content = hidden("next", next) +
+    (register ? field("name", "Display name", { autocomplete: "nickname", value: values.name, maxLength: 60 }) : "") +
+    field("email", "Email address", { type: "email", autocomplete: "username", value: values.email, maxLength: 254 }) +
+    field("password", register ? "Choose a password (at least 6 characters)" : "Password", {
+      type: "password", autocomplete: register ? "new-password" : "current-password", minLength: register ? 6 : 1,
+    }) +
+    (register ? field("rePassword", "Confirm password", { type: "password", autocomplete: "new-password", minLength: 6 }) : "") +
+    `<button type="button" class="auth-password-toggle" data-toggle-password aria-pressed="false" hidden>Show ${register ? "passwords" : "password"}</button>`;
+  const body = `<div class="shop-account-panel">
+    ${form(register ? "shopper-register" : "shopper-login", session.csrf, content, register ? "Create account" : "Sign in", { className: "auth-form" })}
+    <div class="shop-account-links"><a href="/account/${register ? "sign-in" : "register"}/${e(destination)}">${register ? "Already have an account? Sign in" : "New to Mavora? Create an account"}</a><a href="/shop/">Continue shopping as a guest</a></div>
+    <p class="field-help">Your guest cart and wishlist are kept when you ${register ? "create an account" : "sign in"}.</p>
+  </div>`;
+  return shell(title, register ? "Save your finds and pick up where you left off." : "Sign in to your Mavora account to keep shopping.", body, {
+    ...options, accountNavigation: false, serviceNotice: false, pageType: "auth-page",
+    notice: options.notice || (options.authConfigured === false ? "Sign-in is temporarily unavailable. You can continue shopping as a guest." : ""),
+  });
+}

@@ -136,7 +136,7 @@ test("guest storefront supports size-specific carts and isolated demo orders wit
     assert.equal(page.status, 200, path);
     assert.doesNotMatch(
       await page.text(),
-      /routemisr|Route|Lorem ipsum|currency unconfirmed|sign-in/i,
+      /routemisr|Route|Lorem ipsum|currency unconfirmed/i,
     );
   }
   assert.equal(

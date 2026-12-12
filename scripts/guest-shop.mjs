@@ -173,6 +173,7 @@ export function guestShop({
   durable = false,
   authProvider,
   authConfigured,
+  next,
   recordView = true,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
@@ -190,6 +191,8 @@ export function guestShop({
     durable,
     authProvider,
     authConfigured,
+    next,
+    authView: path === "/account/register/" ? "register" : "sign-in",
   };
   const saved = () =>
     state.saved.map((id) => catalog.index.get(id)).filter(Boolean);
@@ -289,8 +292,10 @@ export function guestShop({
         product.images[0],
       );
     }
-    if (["/account/", "/account/sign-in/", "/account/register/"].includes(path))
-      return html(200, profilePage(options), "Your shopper profile");
+    if (["/account/", "/account/sign-in/", "/account/register/"].includes(path)) {
+      if (session.shopper && path !== "/account/") return redirect(next || "/account/");
+      return html(200, profilePage(options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+    }
     if (path === "/checkout/return/")
       return redirect("/account/orders/");
     const title = {

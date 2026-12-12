@@ -1,6 +1,7 @@
 import { e, field, form, hidden, price, shell } from "./commerce-ui.mjs";
 import { guestCard } from "./guest.mjs";
 import { sellingPrice } from "../../scripts/reactbd.mjs";
+import { authPage } from "./auth.mjs";
 
 export function shoppingTools(session) {
   return `<nav class="shopping-tools" aria-label="Shopping tools"><a href="/shop/finder/">Find your product</a><a href="/shop/compare/">Compare products <span data-compare-count>(${session?.reactbd?.compared?.length || 0})</span></a><a href="/shop/recent/">Recently viewed</a><a href="/account/">${session?.shopper ? "Your profile" : "Save your shopping"}</a></nav>`;
@@ -97,6 +98,7 @@ export function finderPage(catalog, query, options) {
 export function profilePage(options) {
   const { session, durable } = options;
   const firebase = options.authProvider === "firebase";
+  if (firebase && !session.shopper) return authPage(options);
   const values = options.values || {};
   const credentials = (register) => firebase
     ? field("email", "Email address", { type: "email", autocomplete: "username", value: values.email, maxLength: 254 }) +

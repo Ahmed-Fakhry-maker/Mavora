@@ -35,6 +35,8 @@ export function createFirebaseAuth({
         throw new CommerceError("Enter a password of up to 128 characters.");
       if (register && password.length < 6)
         throw new CommerceError("Use a password of at least 6 characters.");
+      if (register && body.rePassword !== undefined && body.rePassword !== password)
+        throw new CommerceError("The passwords must match.");
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (register && (!name || name.length > 60))
         throw new CommerceError("Enter a display name of 1–60 characters.");

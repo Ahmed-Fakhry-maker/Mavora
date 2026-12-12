@@ -25,7 +25,7 @@ test("ReactBD shopping across mobile and desktop", async ({ page }) => {
     .getByRole("button", { name: "Add to cart" })
     .click();
   await expect(page.locator("[data-cart-count]")).toHaveText("1");
-  await page.getByRole("link", { name: "Cart", exact: true }).click();
+  await page.getByRole("link", { name: "Cart 1 items", exact: true }).click();
   await expect(page.locator(".shop-cart-row")).toContainText("Size M");
   await page.getByRole("link", { name: "Review demo order" }).click();
   await page.getByRole("button", { name: "Place demo order" }).click();

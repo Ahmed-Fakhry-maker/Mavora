@@ -255,3 +255,43 @@ test("an unconfigured running storefront cannot fall back to local username acco
   );
   assert.equal((await a.read("session")).user, null);
 });
+
+test("separate auth pages preserve safe destinations and reject mismatched signup passwords before Firebase", async (t) => {
+  const firebase = mockFirebase();
+  const shop = await startCartServer({ firebaseAuth: firebase.auth });
+  t.after(() => shop.close());
+  const a = await browser(shop);
+  const login = await (await a.get("/account/sign-in/?next=%2Fcheckout%2F")).text();
+  assert.match(login, /<title>Sign in \| Mavora/);
+  assert.match(login, /action="\/api\/commerce\/shopper-login"/);
+  assert.doesNotMatch(login, /action="\/api\/commerce\/shopper-register"/);
+  assert.match(login, /href="\/account\/register\/\?next=%2Fcheckout%2F"/);
+  const signup = await (await a.get("/account/register/?next=%2Fcheckout%2F")).text();
+  assert.match(signup, /name="rePassword"[^>]*required/);
+  assert.doesNotMatch(signup, /action="\/api\/commerce\/shopper-login"/);
+  const credentials = { name: "Shopper", email: "forms@example.com", password: "six123", next: "/checkout/" };
+  const mismatch = await a.post("shopper-register", { ...credentials, rePassword: "different" }, true);
+  assert.equal(mismatch.status, 400);
+  const errorPage = await mismatch.text();
+  assert.match(errorPage, /The passwords must match/);
+  assert.match(errorPage, /action="\/api\/commerce\/shopper-register"/);
+  assert.match(errorPage, /name="next" value="\/checkout\/"/);
+  assert.match(errorPage, /value="forms@example.com"/);
+  assert.doesNotMatch(errorPage, /value="six123"|value="different"/);
+  assert.equal(firebase.calls.length, 0);
+  assert.equal((await a.read("session")).user, null);
+  const registered = await a.post("shopper-register", { ...credentials, rePassword: "six123" }, true);
+  assert.equal(registered.status, 303);
+  assert.equal(registered.headers.get("location"), "/checkout/");
+  const alreadySignedIn = await fetch(shop.origin + "/account/sign-in/?next=%2Fwishlist%2F", { redirect: "manual", headers: { cookie: a.cookie() } });
+  assert.equal(alreadySignedIn.status, 303);
+  assert.equal(alreadySignedIn.headers.get("location"), "/wishlist/");
+  await a.post("shopper-logout");
+  for (const next of ["https://example.com/", "//example.com/", "/account/register/"]) {
+    const externalPage = await (await a.get("/account/sign-in/?next=" + encodeURIComponent(next))).text();
+    assert.match(externalPage, /name="next" value="\/account\/"/);
+  }
+  const signedIn = await a.post("shopper-login", { email: credentials.email, password: credentials.password, next: "https://example.com/" }, true);
+  assert.equal(signedIn.status, 303);
+  assert.equal(signedIn.headers.get("location"), "/account/");
+});

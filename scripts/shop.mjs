@@ -123,8 +123,8 @@ const actionFields = {
   "compare-add": ["productId"],
   "compare-remove": ["productId"],
   "recent-clear": [],
-  "shopper-register": ["email", "username", "name", "password"],
-  "shopper-login": ["email", "username", "password"],
+  "shopper-register": ["email", "username", "name", "password", "rePassword", "next"],
+  "shopper-login": ["email", "username", "password", "next"],
   "shopper-logout": [],
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
@@ -387,7 +387,7 @@ export async function createCommerceHandler({
           await shoppers.save(session);
           await sessions.set(sid, session);
         };
-        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,authProvider:firebaseAuth?.provider,authConfigured:firebaseAuth?.configured,recordView:request.method==="GET"};
+        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,authProvider:firebaseAuth?.provider,authConfigured:firebaseAuth?.configured,next:safeReturn(url.searchParams.get("next")),recordView:request.method==="GET"};
         if(reading){
           await shoppers.transaction(async () => {
             await shoppers.hydrate(session);
@@ -420,7 +420,7 @@ export async function createCommerceHandler({
                 shopperKey: session.shopperKey, shopperVersion: session.shopperVersion,
               }));
               response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
-              destination = "/account/";
+              destination = safeReturn(body.next);
             } else if (action === "shopper-logout") {
               await shoppers.save(session);
               ({ sid, session } = await sessions.create(sid, { reactbd: emptyShopping() }));
@@ -819,9 +819,11 @@ export async function createCommerceHandler({
         html(status, profilePage({
           session, durable: !!sessions.persistent, authProvider: firebaseAuth?.provider,
           authConfigured: firebaseAuth?.configured,
+          authView: path.endsWith("/shopper-register") ? "register" : "sign-in",
+          next: safeReturn(shopperSubmission.next),
           notice: message, values: { email: shopperSubmission.email, name: shopperSubmission.name },
           serviceNotice: false, accountNavigation: false,
-        }), "Your shopper profile");
+        }), path.endsWith("/shopper-register") ? "Create your account" : "Sign in");
       else if (status === 401 && request.method === "GET")
         redirect(
           `/account/sign-in/?next=${encodeURIComponent(safeReturn(path))}`,

@@ -1,5 +1,16 @@
 import { confirmCartAddition, updateCartInline } from "./cart-interactions.js";
 
+for (const toggle of document.querySelectorAll("[data-toggle-password]")) {
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    const visible = toggle.getAttribute("aria-pressed") !== "true";
+    const inputs = toggle.form.querySelectorAll('[autocomplete="current-password"], [autocomplete="new-password"]');
+    for (const input of inputs) input.type = visible ? "text" : "password";
+    toggle.setAttribute("aria-pressed", String(visible));
+    toggle.textContent = `${visible ? "Hide" : "Show"} ${inputs.length > 1 ? "passwords" : "password"}`;
+  });
+}
+
 // Native forms remain usable without JavaScript.
 // The native disclosure remains usable if JavaScript is unavailable.
 const filters = document.querySelector(".filter-disclosure");
@@ -79,7 +90,10 @@ document.addEventListener("submit", async (event) => {
       }
       const action = new URL(form.action).pathname.split("/").pop();
       const count = document.querySelector("[data-cart-count]");
-      if (count && Number.isInteger(result.cartCount)) count.textContent = result.cartCount;
+      if (count && Number.isInteger(result.cartCount)) {
+        count.textContent = result.cartCount;
+        count.closest("a").setAttribute("aria-label", `Cart ${result.cartCount} items`);
+      }
       if (updateCartInline(form, result, data)) {
         // Delegated submission also handles the replacement's native forms.
       } else if (action === "compare-add" || action === "compare-remove") {
