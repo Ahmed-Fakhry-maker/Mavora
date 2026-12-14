@@ -1,5 +1,7 @@
 # Route storefront update
 
+> **Historical.** This describes the earlier Route integration, which the running shop does not use. See the [README](../README.md) for current behavior.
+
 The main website now uses Route products and categories. Homepage, Browse navigation, category headings, product breadcrumbs, About and Help reflect the retail catalog. Older device tools remain in the footer archive.
 
 ## Verification

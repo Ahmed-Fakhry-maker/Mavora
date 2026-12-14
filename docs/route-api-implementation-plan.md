@@ -1,5 +1,7 @@
 # Route E-commerce API implementation plan
 
+> **Historical.** This describes the earlier Route integration, which the running shop does not use. See the [README](../README.md) for current behavior.
+
 Date: 10 December 2026  
 Status: Proposed; implementation has not started  
 API documentation: [Route E-commerce App](https://documenter.getpostman.com/view/5709532/2s93JqTRWN)  

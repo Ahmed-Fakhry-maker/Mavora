@@ -1,6 +1,6 @@
 # Mavora
 
-Mavora is a responsive demo store backed by [ReactBD Fake Store API](https://fakestoreapi.reactbd.com/). Run it with Node.js 22.12+ and npm.
+Mavora is a responsive demo store backed by [ReactBD Fake Store API](https://fakestoreapi.reactbd.com/). Run it with Node.js 24 or later and npm; CI and Vercel use Node.js 24.
 
 ```powershell
 npm ci
@@ -59,6 +59,7 @@ Restart `npm run dev` (the development watcher also reloads `.env.local`). The s
 The first real-checkout backend milestone is available as isolated repository and service modules. See [checkout foundation](docs/checkout-foundation.md) for contracts, deployment requirements and remaining integration work. The running storefront still uses demo checkout.
 
 - `npm test` runs catalog, session, server and legacy commerce tests.
-- `npm run test:browser` uses Microsoft Edge through Playwright. Set `MAVORA_TEST_URL` to test a running server.
+- `npm run test:browser` uses Microsoft Edge through Playwright. It starts its own server on port 8791 (`MAVORA_TEST_PORT` changes it). Set `MAVORA_TEST_URL` to test a server that is already running.
+- `.github/workflows/ci.yml` runs the unit, deployment and browser suites and the dependency audit on every pull request.
 - `npx playwright test --config tests/discovery.playwright.mjs` runs isolated search, comparison, finder, profile, reviews, no-JavaScript and accessibility checks without an upstream catalog or development server.
 - `npm run check:catalog` checks the four live feeds and reports department totals.

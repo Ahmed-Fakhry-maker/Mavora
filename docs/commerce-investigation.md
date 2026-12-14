@@ -1,5 +1,7 @@
 # Orders, wishlist and checkout investigation
 
+> **Historical.** This describes the earlier Route integration, which the running shop does not use. See the [README](../README.md) for current behavior.
+
 Checked 10 December 2026. This report distinguishes local application fixes from live provider verification.
 
 ## Orders

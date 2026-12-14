@@ -1,5 +1,7 @@
 # Route API implementation and contract matrix
 
+> **Historical.** This describes the earlier Route integration, which the running shop does not use. See the [README](../README.md) for current behavior.
+
 Checked 10 December 2026. Source: [Route Postman collection](https://documenter.getpostman.com/view/5709532/2s93JqTRWN). The implementation plan remains a proposal/history document; this file records implementation decisions and remaining release requirements.
 
 See the [orders, wishlist and checkout investigation](commerce-investigation.md) for the subsequent usability fixes, local configuration findings and current verification results. Live release gates below still apply.
