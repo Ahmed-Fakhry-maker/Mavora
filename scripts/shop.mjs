@@ -21,6 +21,7 @@ import {
 import { createCatalog } from "./reactbd.mjs";
 import { guestShop } from "./guest-shop.mjs";
 import { shopperService, emptyShopping } from "./shoppers.mjs";
+import { createLocks } from "./locks.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
@@ -34,6 +35,7 @@ import { cartService } from "./cart.mjs";
 import { orderService } from "./orders.mjs";
 import { reviewService } from "./reviews.mjs";
 import { resolve, sep } from "node:path";
+import { randomBytes } from "node:crypto";
 
 export function commerceConfig(env = process.env) {
   const production = env.NODE_ENV === "production";
@@ -46,15 +48,21 @@ export function commerceConfig(env = process.env) {
     onlineEnabled: enabled("ROUTE_ONLINE_CHECKOUT_ENABLED"),
     ordersEnabled: enabled("ROUTE_ORDER_HISTORY_ENABLED"),
     origin: env.APP_ORIGIN,
+    // Extra exact origins for hosts that serve one deployment under several names.
+    alternateOrigins: (env.APP_ALTERNATE_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean),
     currency: env.CATALOG_CURRENCY || env.ROUTE_CURRENCY || null,
     production,
   };
-  if (config.origin) {
-    const u = new URL(config.origin);
+  // Without it every form would be rejected, so fail at startup instead.
+  if (production && config.enabled && !config.origin)
+    throw new Error(
+      "Production requires APP_ORIGIN, the exact public HTTPS origin without a trailing slash (for example https://shop.example).",
+    );
+  for (const origin of [config.origin, ...config.alternateOrigins].filter(Boolean)) {
+    const u = URL.parse(origin);
     if (
-      u.origin !== config.origin ||
-      u.username ||
-      u.password ||
+      !u ||
+      u.origin !== origin ||
       (production
         ? u.protocol !== "https:"
         : !["http:", "https:"].includes(u.protocol))
@@ -211,6 +219,7 @@ export async function createCommerceHandler({
   const accounts = client && accountService(client),
     carts = client && cartService(client),
     reviews = client && reviewService(client);
+  const shoppingLocks = createLocks();
   const locks = new Map(),
     limits = new Map(),
     cache = new Map();
@@ -271,8 +280,16 @@ export async function createCommerceHandler({
     limits.set(key, entry);
   }
   return async function handleCommerce(request, response) {
-    const url = new URL(request.url, "http://localhost"),
-      path = url.pathname;
+    const url = URL.parse(request.url, "http://localhost");
+    if (!url) {
+      response.writeHead(400, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      response.end("Bad request");
+      return true;
+    }
+    const path = url.pathname;
     // Provider deployments may append their own success/cancel paths to the base URL.
     const normalizedPath = path.replace(/\/{2,}/g, "/").replace(/\/$/, "");
     const paymentReturn = ["/allorders", "/checkout/return/allorders"].includes(normalizedPath);
@@ -367,6 +384,9 @@ export async function createCommerceHandler({
       (api && request.method === "GET");
     const origin =
       config.origin || `http://127.0.0.1:${request.socket.localPort}`;
+    const origins = config.origin
+      ? [config.origin, ...(config.alternateOrigins || [])]
+      : ["127.0.0.1", "localhost", "[::1]"].map((host) => `http://${host}:${request.socket.localPort}`);
     try {
       if (!config.enabled)
         throw new CommerceError(
@@ -376,67 +396,106 @@ export async function createCommerceHandler({
         );
       session = sid && (await sessions.get(sid));
       if(catalog){
-        const reading=["GET","HEAD"].includes(request.method);
-        if(!reading && (!api || request.method!=="POST"))
-          throw new CommerceError("Unsupported shop method.",405);
-        if(!session&&reading){
-          ({sid,session}=await sessions.create(sid));
-          response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
+        const reading = ["GET", "HEAD"].includes(request.method);
+        if (!reading && (!api || request.method !== "POST"))
+          throw new CommerceError("Unsupported shop method.", 405);
+        const endpoint = api && path.slice("/api/commerce/".length);
+        const stored = session;
+        session = stored ? await shoppers.open(stored) : null;
+        // Only pages with forms and the session endpoint need a stored session.
+        // Other anonymous reads use an empty one that is never saved.
+        if (!session && reading) {
+          if (request.method === "GET" && (!api || endpoint === "session")) {
+            const created = await sessions.create(sid);
+            sid = created.sid;
+            session = structuredClone(created.session);
+            response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
+          } else session = { csrf: randomBytes(32).toString("hex") };
         }
-        const persist = async () => {
-          await shoppers.save(session);
-          await sessions.set(sid, session);
-        };
-        const context={catalog:catalog.read(),currency:config.currency||"USD",path,url,html,json,redirect,shoppers,persist,durable:!!sessions.persistent,authProvider:firebaseAuth?.provider,authConfigured:firebaseAuth?.configured,next:safeReturn(url.searchParams.get("next")),recordView:request.method==="GET"};
-        if(reading){
-          await shoppers.transaction(async () => {
-            await shoppers.hydrate(session);
-            await guestShop({...context,session}).render();
+        // Re-read the session under its lock; it may have been rotated or ended.
+        const exclusive = (work) => {
+          const currentSid = sid, { csrf } = session;
+          return shoppingLocks.run(`session:${currentSid}`, async () => {
+            const latest = await sessions.get(currentSid);
+            if (latest?.csrf !== csrf)
+              throw new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
+            return work(latest);
           });
+        };
+        const withProfile = (key, work) => key ? shoppingLocks.run(key, work) : work();
+        // Browsing history is optional: it must never revive a session or break a page.
+        const recordView = async (productId) => {
+          if (request.method !== "GET") return;
+          try {
+            await exclusive((latest) => withProfile(latest.shopperKey, async () => {
+              const copy = await shoppers.open(latest);
+              copy.reactbd ??= emptyShopping();
+              copy.reactbd.recent = [productId, ...(copy.reactbd.recent || []).filter((id) => id !== productId)].slice(0, 10);
+              await sessions.commit([...(await shoppers.entries(copy)), [sid, copy]]);
+            }));
+          } catch (error) {
+            if (!(error instanceof CommerceError))
+              console.error("Browsing history was not saved.", error.code || error.name);
+          }
+        };
+        const context = {
+          catalog: catalog.read(), currency: config.currency || "USD", path, url, html, json, redirect, shoppers,
+          durable: !!sessions.persistent, authProvider: firebaseAuth?.provider, authConfigured: firebaseAuth?.configured,
+          next: safeReturn(url.searchParams.get("next")), recordView,
+        };
+        if (reading) {
+          await guestShop({ ...context, session }).render();
           return true;
         }
         rateLimit(request);
-        const action=path.slice("/api/commerce/".length);
-        if(!Object.hasOwn(actionFields,action))throw new CommerceError("Shop endpoint not found.",404);
-        const body=await readBody(request,action);
-        requireCSRF(request,session,body,origin);
-        if (["shopper-register", "shopper-login"].includes(action)) shopperSubmission = body;
-        if(locks.has(sid))throw new CommerceError("Another change is in progress.",409,"busy");
-        locks.set(sid,true);
+        const action = endpoint;
+        if (!Object.hasOwn(actionFields, action)) throw new CommerceError("Shop endpoint not found.", 404);
+        const body = await readBody(request, action);
+        requireCSRF(request, session, body, origins);
+        const signingIn = ["shopper-register", "shopper-login"].includes(action);
+        if (signingIn) shopperSubmission = body;
+        if (locks.has(sid)) throw new CommerceError("Another change is in progress.", 409, "busy");
+        locks.set(sid, true);
         const lockedSid = sid;
-        try{
-          await shoppers.transaction(async () => {
-            // Recheck inside the transaction: a queued request may hold a rotated session.
-            if (await sessions.get(sid) !== session)
-              throw new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
-            await shoppers.hydrate(session);
-            let shop=guestShop({...context,session});
-            let destination;
-            if (["shopper-register", "shopper-login"].includes(action)) {
-              if (session.shopper) throw new CommerceError("Sign out before switching profiles.");
-              await shoppers.authenticate(action, body, session);
-              ({ sid, session } = await sessions.create(sid, {
-                reactbd: session.reactbd, shopper: session.shopper,
-                shopperKey: session.shopperKey, shopperVersion: session.shopperVersion,
-              }));
-              response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
+        try {
+          const refuseSwitch = (current) => {
+            if (current.shopper) throw new CommerceError("Sign out before switching profiles.");
+          };
+          if (signingIn) refuseSwitch(session);
+          // The identity provider can be slow, so contact it before taking any lock.
+          const verified = signingIn && await shoppers.verify(action, body);
+          let destination;
+          await exclusive((latest) => withProfile(verified ? verified.key : latest.shopperKey, async () => {
+            const next = await shoppers.open(latest);
+            const shopping = guestShop({ ...context, session: next });
+            if (signingIn) {
+              refuseSwitch(next);
+              const { entries, session: member } = await verified.resolve(next.reactbd);
+              ({ sid, session } = await sessions.create(sid, member, entries));
               destination = safeReturn(body.next);
             } else if (action === "shopper-logout") {
-              await shoppers.save(session);
               ({ sid, session } = await sessions.create(sid, { reactbd: emptyShopping() }));
-              response.setHeader("Set-Cookie",sessionCookie(sid,config.production));
               destination = "/account/";
             } else if (action.startsWith("shopper-review")) {
-              await shoppers.review(action, body, session, context.catalog);
+              await shoppingLocks.run(`reviews:${body.productId}`, async () =>
+                sessions.commit(await shoppers.review(action, body, next, context.catalog)));
+              session = next;
               destination = `/shop/products/${body.productId}/`;
-            } else destination = shop.change(action,body);
-            shop = guestShop({...context,session});
-            destination ||= safeReturn(body._return,action.startsWith("wishlist-")?"/wishlist/":action.startsWith("compare-")?"/shop/compare/":action==="recent-clear"?"/shop/recent/":"/cart/");
-            await persist();
-            if(wantsJSON)json(200,{redirect:destination,cartCount:shop.count(),compared:session.reactbd.compared, ...(["cart-quantity", "cart-remove", "cart-restore", "cart-clear"].includes(action) ? {cart:shop.cart(), cartHTML:shop.cartHTML()} : {})});
-            else redirect(destination);
-          });
-        }finally{locks.delete(lockedSid)}
+            } else {
+              destination = shopping.change(action, body);
+              await sessions.commit([...(await shoppers.entries(next)), [sid, next]]);
+              session = next;
+            }
+          }));
+          if (sid !== lockedSid) {
+            session = structuredClone(session);
+            response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
+          }
+          const shop = guestShop({ ...context, session: structuredClone(session) });
+          destination ||= safeReturn(body._return, action.startsWith("wishlist-") ? "/wishlist/" : action.startsWith("compare-") ? "/shop/compare/" : action === "recent-clear" ? "/shop/recent/" : "/cart/");
+          if (wantsJSON) json(200, { redirect: destination, cartCount: shop.count(), compared: session.reactbd.compared || [], ...(["cart-quantity", "cart-remove", "cart-restore", "cart-clear"].includes(action) ? { cart: shop.cart(), cartHTML: shop.cartHTML() } : {}) });
+          else redirect(destination);
+        } finally { locks.delete(lockedSid); }
         return true;
       }
       const options = () => ({
@@ -485,7 +544,7 @@ export async function createCommerceHandler({
           );
         rateLimit(request);
         const body = await readBody(request, action);
-        requireCSRF(request, session, body, origin);
+        requireCSRF(request, session, body, origins);
         if (action === "checkout") checkoutSubmission = body;
         if (locks.has(sid))
           throw new CommerceError(

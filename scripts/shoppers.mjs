@@ -33,64 +33,79 @@ function mergeShopping(shopping, guest) {
 
 // The same encrypted store can persist profiles and reviews, without exposing
 // credentials to the browser or sending anything to the catalog provider.
+// Nothing here edits stored objects: functions return entries for the caller to commit.
 export function shopperService(store, auth = null) {
-  let queue = Promise.resolve();
-  function transaction(work) {
-    const result = queue.then(work);
-    queue = result.catch(() => {});
-    return result;
-  }
+  const profileFor = async (session) => {
+    const profile = session.shopperKey && (await store.get(session.shopperKey));
+    return profile && profile.version === session.shopperVersion &&
+      (!auth || (profile.provider === "firebase" && profile.projectId === auth.projectId))
+      ? profile
+      : null;
+  };
+  const shopperFor = (profile) => profile.provider === "firebase"
+    ? { name: profile.name, email: profile.email }
+    : { name: profile.name, username: profile.username };
   return {
-    transaction,
-    async hydrate(session) {
-      const profile =
-        session.shopperKey && (await store.get(session.shopperKey));
-      if (profile && profile.version === session.shopperVersion &&
-          (!auth || (profile.provider === "firebase" && profile.projectId === auth.projectId))) {
-        session.reactbd = profile.shopping;
-        session.shopper = profile.provider === "firebase"
-          ? { name: profile.name, email: profile.email }
-          : { name: profile.name, username: profile.username };
+    // Return an independent copy that a request can edit before saving.
+    async open(stored) {
+      const session = structuredClone(stored);
+      const profile = await profileFor(session);
+      if (profile) {
+        session.reactbd = structuredClone(profile.shopping);
+        session.shopper = shopperFor(profile);
       } else {
         if (session.shopperKey) session.reactbd = emptyShopping();
         delete session.shopperKey;
         delete session.shopper;
         delete session.shopperVersion;
       }
+      return session;
     },
-    async save(session) {
-      if (!session.shopperKey) return;
-      const profile = await store.get(session.shopperKey);
-      if (!profile || profile.version !== session.shopperVersion)
+    async entries(session) {
+      if (!session.shopperKey) return [];
+      const profile = await profileFor(session);
+      if (!profile)
         throw new CommerceError(
           "Your profile session has ended. Sign in again.",
           401,
           "unauthorized",
         );
-      profile.shopping = session.reactbd;
-      profile.expires = lifetime();
-      await store.set(session.shopperKey, profile);
+      return [[session.shopperKey, { ...profile, shopping: structuredClone(session.reactbd), expires: lifetime() }]];
     },
-    async authenticate(action, body, session) {
+    // Check credentials without touching shared state, so it can run outside locks.
+    // resolve() is then called under the profile's lock.
+    async verify(action, body) {
+      const register = action === "shopper-register";
+      if (register && !store.hasRoom("profiles"))
+        throw new CommerceError("New profiles can’t be saved right now. You can continue shopping as a guest.", 503, "capacity");
+      const attach = (key, profile) => ({
+        entries: [[key, profile]],
+        session: {
+          shopperKey: key, shopperVersion: profile.version,
+          shopper: shopperFor(profile), reactbd: structuredClone(profile.shopping),
+        },
+      });
+      const merged = (profile, guest) => {
+        const next = structuredClone(profile);
+        mergeShopping(next.shopping, guest);
+        return next;
+      };
       if (auth) {
         const identity = await auth.authenticate(action, body);
         // Identity comes only from Firebase's response, never a submitted email/UID.
         const key = `shopper:firebase:${createHash("sha256").update(JSON.stringify([identity.projectId, identity.uid])).digest("hex")}`;
-        let profile = await store.get(key);
-        if (!profile) {
-          profile = {
-            provider: "firebase", projectId: identity.projectId,
-            uid: identity.uid, version: randomUUID(),
-            shopping: structuredClone(session.reactbd || emptyShopping()),
-          };
-        } else mergeShopping(profile.shopping, session.reactbd || emptyShopping());
-        Object.assign(profile, { name: identity.name, email: identity.email, expires: lifetime() });
-        await store.set(key, profile);
-        session.shopperKey = key;
-        session.shopperVersion = profile.version;
-        session.shopper = { name: profile.name, email: profile.email };
-        session.reactbd = profile.shopping;
-        return;
+        return {
+          key,
+          async resolve(guest) {
+            const stored = await store.get(key);
+            const profile = stored ? merged(stored, guest) : {
+              provider: "firebase", projectId: identity.projectId,
+              uid: identity.uid, version: randomUUID(),
+              shopping: structuredClone(guest),
+            };
+            return attach(key, { ...profile, name: identity.name, email: identity.email, expires: lifetime() });
+          },
+        };
       }
       const username = String(body.username || "")
         .trim()
@@ -103,68 +118,48 @@ export function shopperService(store, auth = null) {
       if (password.length < 12 || password.length > 128)
         fail("Use a password of 12–128 characters.");
       const key = profileKey(username);
-      let profile = await store.get(key);
-      if (action === "shopper-register") {
-        if (profile)
-          fail("That username is unavailable. Choose another or sign in.");
+      if (register) {
         const name = String(body.name || "").trim();
         if (!name || name.length > 60)
           fail("Enter a display name of 1–60 characters.");
         const salt = randomBytes(16).toString("hex");
         const hash = (await scrypt(password, salt, 64)).toString("hex");
-        profile = {
-          username,
-          name,
-          salt,
-          hash,
-          version: randomUUID(),
-          shopping: structuredClone(session.reactbd || emptyShopping()),
-          expires: lifetime(),
+        return {
+          key,
+          async resolve(guest) {
+            if (await store.get(key))
+              fail("That username is unavailable. Choose another or sign in.");
+            return attach(key, {
+              username, name, salt, hash, version: randomUUID(),
+              shopping: structuredClone(guest), expires: lifetime(),
+            });
+          },
         };
-        await store.set(key, profile);
-      } else {
-        const hash = await scrypt(
-          password,
-          profile?.salt || "mavora-unknown-profile",
-          64,
-        );
-        if (
-          !profile ||
-          !timingSafeEqual(hash, Buffer.from(profile.hash, "hex"))
-        )
-          throw new CommerceError(
-            "The username or password is incorrect.",
-            401,
-            "credentials",
-          );
-        // Preserve guest choices on the first sign-in, without duplicating cart quantities.
-        const guest = session.reactbd || emptyShopping();
-        profile.shopping.saved = [
-          ...new Set([...profile.shopping.saved, ...guest.saved]),
-        ].slice(0, 100);
-        profile.shopping.recent = [
-          ...new Set([
-            ...(guest.recent || []),
-            ...(profile.shopping.recent || []),
-          ]),
-        ].slice(0, 10);
-        for (const line of guest.lines)
-          if (
-            !profile.shopping.lines.some(
-              (l) => l.productId === line.productId && l.size === line.size,
-            )
-          )
-            profile.shopping.lines.push(line);
-        await store.set(key, profile);
       }
-      session.shopperKey = key;
-      session.shopperVersion = profile.version;
-      session.shopper = { name: profile.name, username };
-      session.reactbd = profile.shopping;
+      const known = await store.get(key);
+      const hash = await scrypt(password, known?.salt || "mavora-unknown-profile", 64);
+      const incorrect = () => {
+        throw new CommerceError(
+          "The username or password is incorrect.",
+          401,
+          "credentials",
+        );
+      };
+      if (!known || !timingSafeEqual(hash, Buffer.from(known.hash, "hex"))) incorrect();
+      return {
+        key,
+        async resolve(guest) {
+          const stored = await store.get(key);
+          if (stored?.version !== known.version) incorrect();
+          // Preserve guest choices without duplicating cart quantities.
+          return attach(key, merged(stored, guest));
+        },
+      };
     },
     async reviews(productId) {
       return (await store.get(`reviews:${productId}`))?.items || [];
     },
+    // Call under the product's review lock and commit the returned entry.
     async review(action, body, session, catalog) {
       if (!session.shopperKey)
         throw new CommerceError(
@@ -174,10 +169,7 @@ export function shopperService(store, auth = null) {
         );
       catalog.get(body.productId);
       const key = `reviews:${body.productId}`;
-      const record = (await store.get(key)) || {
-        items: [],
-        expires: lifetime(),
-      };
+      const record = structuredClone(await store.get(key)) || { items: [] };
       const author = session.shopperVersion;
       const own = record.items.find((r) => r.author === author);
       if (action === "shopper-review") {
@@ -215,7 +207,7 @@ export function shopperService(store, auth = null) {
         else if (review.helpful.length < 2000) review.helpful.push(author);
       }
       record.expires = lifetime();
-      await store.set(key, record);
+      return [[key, record]];
     },
   };
 }

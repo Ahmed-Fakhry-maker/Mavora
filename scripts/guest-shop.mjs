@@ -169,12 +169,11 @@ export function guestShop({
   json,
   redirect,
   shoppers,
-  persist = async () => {},
   durable = false,
   authProvider,
   authConfigured,
   next,
-  recordView = true,
+  recordView = async () => {},
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
   state.compared ??= [];
@@ -280,10 +279,7 @@ export function guestShop({
         )
         .slice(0, 3);
       const previous = resolve(state.recent).filter(p => p.id !== product.id).slice(0, 3);
-      if (recordView) {
-        state.recent = [product.id, ...state.recent.filter(id => id !== product.id)].slice(0, 10);
-        await persist();
-      }
+      await recordView(product.id);
       const reviewItems = await shoppers.reviews(product.id);
       return html(
         200,

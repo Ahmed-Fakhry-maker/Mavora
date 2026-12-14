@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile, access } from "node:fs/promises";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import { once } from "node:events";
 
 test("Vercel output serves dynamic pages, API and native cart forms", async t => {
@@ -58,6 +59,32 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
   const cart = await fetch(base + "/cart/", { headers: { cookie } });
   assert.equal(cart.status, 200);
   assert.match(await cart.text(), new RegExp(product.id));
+  const malformed = connect(server.address().port, "127.0.0.1");
+  malformed.write("GET // HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+  let reply = "";
+  malformed.on("data", chunk => { reply += chunk; });
+  await once(malformed, "close");
+  assert.match(reply, /^HTTP\/1\.1 400 /);
+
+  // Previews accept both of their own addresses, and nothing else.
+  Object.assign(process.env, { VERCEL_ENV: "preview", VERCEL_URL: "mavora-abc.vercel.app", VERCEL_BRANCH_URL: "mavora-git-branch.vercel.app" });
+  const { default: previewHandler } = await import(new URL(`${descriptor.handler}?preview`, functionRoot));
+  const preview = createServer(previewHandler);
+  preview.listen(0, "127.0.0.1");
+  await once(preview, "listening");
+  t.after(() => { preview.closeAllConnections(); preview.close(); });
+  const previewBase = `http://127.0.0.1:${preview.address().port}`;
+  const previewSession = await fetch(previewBase + "/api/commerce/session");
+  const previewCookie = previewSession.headers.get("set-cookie").split(";")[0];
+  const token = (await previewSession.json()).csrf;
+  for (const [host, status] of [["mavora-abc", 303], ["mavora-git-branch", 303], ["mavora-nu", 403]]) {
+    const saved = await fetch(previewBase + "/api/commerce/wishlist-add", {
+      method: "POST", redirect: "manual",
+      headers: { origin: `https://${host}.vercel.app`, cookie: previewCookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ _csrf: token, productId: product.id }),
+    });
+    assert.equal(saved.status, status, host);
+  }
   const missing = await fetch(base + "/missing-page/");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /This page took a different path/);

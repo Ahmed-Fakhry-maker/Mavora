@@ -9,19 +9,31 @@ import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { CommerceError } from "./commerce-models.mjs";
 const random = () => randomBytes(32).toString("hex");
+// Prefixed records and browser sessions share one file but never one capacity:
+// stored profiles must not crowd out shoppers, and guests must not evict members.
+const kinds = { shopper: "profiles", reviews: "reviews", checkout: "checkouts" };
+const kindOf = (key) => kinds[/^(shopper|reviews|checkout):/.exec(key)?.[1]] || "sessions";
+const signedIn = (session) => !!(session.token || session.shopperKey);
+const capacity = (what) =>
+  new CommerceError(`${what} is at capacity. Try again later.`, 503, "capacity");
+
+// get() returns the stored object. Callers that may fail before saving must edit
+// a copy and pass it to set()/commit(), which publish only after a successful write.
 export async function createSessionStore({
   file,
   secret,
   now = Date.now,
   ttl = 8 * 60 * 60 * 1000,
   max = 2000,
+  limits = {},
 } = {}) {
   if (file && (!secret || secret.length < 32))
     throw new Error(
       "Persistent sessions require a secret of at least 32 characters.",
     );
+  limits = { guests: max, members: max, profiles: 10000, reviews: 2000, checkouts: max, ...limits };
   const key = secret && createHash("sha256").update(secret).digest();
-  const sessions = new Map();
+  const records = { sessions: new Map(), profiles: new Map(), reviews: new Map(), checkouts: new Map() };
   let writing = Promise.resolve();
   if (file) {
     try {
@@ -36,97 +48,120 @@ export async function createSessionStore({
         decipher.update(Buffer.from(envelope.data, "hex")),
         decipher.final(),
       ]);
-      for (const [sid, session] of JSON.parse(data))
-        if (session.expires > now()) sessions.set(sid, session);
+      for (const [id, value] of JSON.parse(data))
+        if (value.expires > now()) records[kindOf(id)].set(id, value);
     } catch (error) {
       if (error.code !== "ENOENT")
         throw new Error("Cannot read the encrypted session store.");
     }
   }
-  async function save() {
-    if (!file) return;
-    writing = writing
-      .catch(() => {})
-      .then(async () => {
-        const iv = randomBytes(12),
-          cipher = createCipheriv("aes-256-gcm", key, iv);
-        const data = Buffer.concat([
-          cipher.update(JSON.stringify([...sessions])),
-          cipher.final(),
-        ]);
-        await mkdir(dirname(file), { recursive: true });
-        await writeFile(
-          `${file}.tmp`,
-          JSON.stringify({
-            iv: iv.toString("hex"),
-            tag: cipher.getAuthTag().toString("hex"),
-            data: data.toString("hex"),
-          }),
-          { mode: 0o600 },
-        );
-        await rename(`${file}.tmp`, file);
-      });
-    await writing;
+  async function write() {
+    const iv = randomBytes(12),
+      cipher = createCipheriv("aes-256-gcm", key, iv);
+    const data = Buffer.concat([
+      cipher.update(JSON.stringify(Object.values(records).flatMap((map) => [...map]))),
+      cipher.final(),
+    ]);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(
+      `${file}.tmp`,
+      JSON.stringify({
+        iv: iv.toString("hex"),
+        tag: cipher.getAuthTag().toString("hex"),
+        data: data.toString("hex"),
+      }),
+      { mode: 0o600 },
+    );
+    await rename(`${file}.tmp`, file);
+  }
+  // Apply changes one at a time. A failed write restores the previous values.
+  function transaction(apply) {
+    const result = writing.then(async () => {
+      const undo = [];
+      const change = (id, value) => {
+        const map = records[kindOf(id)], previous = map.get(id);
+        undo.unshift(() => previous ? map.set(id, previous) : map.delete(id));
+        if (value) map.set(id, value);
+        else map.delete(id);
+      };
+      try {
+        const value = apply(change);
+        if (file && undo.length) await write();
+        return value;
+      } catch (error) {
+        for (const restore of undo) restore();
+        throw error;
+      }
+    });
+    writing = result.catch(() => {});
+    return result;
+  }
+  const live = (id) => {
+    const value = records[kindOf(id)].get(id);
+    return value?.expires > now() ? value : null;
+  };
+  const sweep = (kind, change) => {
+    for (const [id, value] of records[kind]) if (value.expires <= now()) change(id);
+  };
+  function put(change, entries) {
+    for (const [id, value] of entries) {
+      const kind = kindOf(id), map = records[kind];
+      if (kind === "sessions") {
+        // Update only: recreating an ID would undo sign-out and session rotation.
+        if (!live(id))
+          throw new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
+      } else if (!map.has(id) && map.size >= limits[kind]) {
+        sweep(kind, change);
+        if (map.size >= limits[kind])
+          throw capacity(kind === "profiles" ? "Profile storage" : kind === "reviews" ? "Review storage" : "The checkout store");
+      }
+      change(id, value);
+    }
   }
   return {
     persistent: !!file,
-    async get(sid) {
-      const s = sessions.get(sid);
-      if (s?.expires > now()) return s;
-      if (s) {
-        sessions.delete(sid);
-        await save();
-      }
-      return null;
+    hasRoom: (kind) =>
+      records[kind].size < limits[kind] ||
+      [...records[kind].values()].some((value) => value.expires <= now()),
+    async get(id) {
+      return live(id);
     },
-    async create(oldSid, data = {}) {
-      if (oldSid) sessions.delete(oldSid);
-      for (const [k, s] of sessions) if (s.expires <= now()) sessions.delete(k);
-      if (sessions.size >= max) {
-        const disposable = [...sessions].find(
-          ([k, v]) => !/^(checkout|shopper|reviews):/.test(k) && !v.token,
-        );
-        if (!disposable)
-          throw new CommerceError(
-            "The session store is at capacity. Try again later.",
-            503,
-          );
-        sessions.delete(disposable[0]);
-      }
-      const sid = random(),
-        session = {
-          ...data,
-          csrf: random(),
-          expires: Math.min(now() + ttl, data.tokenExpires || Infinity),
-        };
-      sessions.set(sid, session);
-      await save();
-      return { sid, session };
+    // Replace oldSid with a new session, saving related records in the same write.
+    create(oldSid, data = {}, entries = []) {
+      return transaction((change) => {
+        if (oldSid) change(oldSid);
+        sweep("sessions", change);
+        put(change, entries);
+        const member = signedIn(data);
+        const peers = [...records.sessions].filter(([, session]) => signedIn(session) === member);
+        if (peers.length >= limits[member ? "members" : "guests"]) {
+          if (member) throw capacity("The session store");
+          change(peers[0][0]); // The oldest guest.
+        }
+        const sid = random(),
+          session = {
+            ...data,
+            csrf: random(),
+            expires: Math.min(now() + ttl, data.tokenExpires || Infinity),
+          };
+        change(sid, session);
+        return { sid, session };
+      });
     },
-    async set(sid, session) {
-      sessions.set(sid, session);
-      await save();
+    // Save every entry, or none of them.
+    commit: (entries) => transaction((change) => put(change, entries)),
+    set: (id, value) => transaction((change) => put(change, [[id, value]])),
+    delete: (id) => transaction((change) => change(id)),
+    claimCheckout(userId, cartId) {
+      return transaction((change) => {
+        const id = `checkout:${userId}:${cartId}`;
+        if (live(id)) return false;
+        put(change, [[id, { expires: now() + 30 * 86400000, state: "pending" }]]);
+        return true;
+      });
     },
-    async delete(sid) {
-      sessions.delete(sid);
-      await save();
-    },
-    async claimCheckout(userId, cartId) {
-      const key = `checkout:${userId}:${cartId}`;
-      if (sessions.has(key)) return false;
-      if (sessions.size >= max)
-        throw new CommerceError(
-          "The checkout store is at capacity. Try again later.",
-          503,
-        );
-      sessions.set(key, { expires: now() + 30 * 86400000, state: "pending" });
-      await save();
-      return true;
-    },
-    async releaseCheckout(userId, cartId) {
-      sessions.delete(`checkout:${userId}:${cartId}`);
-      await save();
-    },
+    releaseCheckout: (userId, cartId) =>
+      transaction((change) => change(`checkout:${userId}:${cartId}`)),
   };
 }
 export function cookieId(request) {
@@ -141,9 +176,9 @@ export function cookieId(request) {
 export function sessionCookie(sid, secure = false) {
   return `mavora_session=${sid || ""}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sid ? 28800 : 0}${secure ? "; Secure" : ""}`;
 }
-export function requireCSRF(request, session, body, origin) {
+export function requireCSRF(request, session, body, origins) {
   if (
-    request.headers.origin !== origin ||
+    ![origins].flat().includes(request.headers.origin) ||
     request.headers["sec-fetch-site"] === "cross-site"
   )
     throw new CommerceError(

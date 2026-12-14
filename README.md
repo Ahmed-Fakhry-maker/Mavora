@@ -7,13 +7,13 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed in the terminal, normally http://127.0.0.1:8765/. If that port is occupied, development tries ports 8766–8785 and keeps the selected port through source reloads. Set `PORT` to require a specific port; an occupied explicit port produces an error. For a prebuilt server run `npm run build` and then `npm start` behind HTTPS. The shop uses server-rendered pages and native forms. Static hosting alone cannot run the catalog or cart.
+Open the URL printed in the terminal, normally http://127.0.0.1:8765/. If that port is occupied, development tries ports 8766–8785 and keeps the selected port through source reloads. Set `PORT` to require a specific port; an occupied explicit port produces an error. For a prebuilt server set `APP_ORIGIN` to the public HTTPS origin, run `npm run build` and then `npm start` behind HTTPS. The production server refuses to start without `APP_ORIGIN`, because forms are accepted only from that origin. The shop uses server-rendered pages and native forms. Static hosting alone cannot run the catalog or cart.
 
 ## Vercel deployment
 
 `vercel.json` runs `npm run build:vercel`, which generates `.vercel/output` using Vercel's Build Output API. Assets are served from the CDN; all page and commerce API requests go to the Node.js storefront function. Keep the framework preset set to **Other**, the project root at the repository root, and the Output Directory override disabled. Deploying `public` or `dist` alone cannot run the storefront.
 
-Configure `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` in Vercel for account authentication. `APP_ORIGIN` may explicitly set the canonical HTTPS origin; otherwise the function uses Vercel's production domain or preview deployment URL for form origin validation. Do not use a localhost origin in production.
+Configure `FIREBASE_API_KEY` and `FIREBASE_PROJECT_ID` in Vercel for account authentication. `APP_ORIGIN` may explicitly set the canonical HTTPS origin; otherwise the function uses Vercel's production domain. Previews accept their deployment URL and branch URL. Do not use a localhost origin in production.
 
 Demo shopping sessions, profiles and reviews currently live in each warm function instance. They can reset on cold starts or differ between instances. Persistent shopping on Vercel needs a shared store; the single-process encrypted file option is for hosts with a persistent volume.
 
@@ -39,7 +39,7 @@ Profiles use Firebase Authentication with email and password; registration, sign
 
 Signed-in shoppers can publish one review per catalog product, edit or delete their own review, and toggle a helpful vote on someone else's review. Display names and review text are public. Mavora reviews have their own averages and rating breakdowns, separate from provider ratings; they do not verify a purchase. The UI shows the 20 most recent reviews. Reviews and profiles expire after one year since their last save.
 
-See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. For a different host, set `APP_ORIGIN` to the browser origin. Firebase accounts persist in Firebase. Shopping profiles, sessions and reviews are in memory by default. To retain them across server restarts, set `COMMERCE_SESSION_FILE` to a private path outside `public`, `src` and `dist`, and `COMMERCE_SESSION_SECRET` to a private secret of at least 32 characters. This encrypts the store with AES-256-GCM. Keep the same secret across restarts and use one server process with a persistent volume. The profile page reports whether persistent storage is configured.
+See `.env.example` for options. USD is a configurable display convention for the sample amounts, without conversion. Development accepts forms from `127.0.0.1` and `localhost`; for any other host, set `APP_ORIGIN` to the browser origin. Firebase accounts persist in Firebase. Shopping profiles, sessions and reviews are in memory by default. To retain them across server restarts, set `COMMERCE_SESSION_FILE` to a private path outside `public`, `src` and `dist`, and `COMMERCE_SESSION_SECRET` to a private secret of at least 32 characters. This encrypts the store with AES-256-GCM. Keep the same secret across restarts and use one server process with a persistent volume. The profile page reports whether persistent storage is configured. Guests, signed-in sessions, profiles and reviews have separate capacities. When guest capacity is reached the oldest guest session is replaced; signed-in shoppers are never evicted, and full profile storage only refuses new profiles.
 
 ## Firebase authentication
 

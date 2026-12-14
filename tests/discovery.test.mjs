@@ -252,14 +252,19 @@ test("a recycled username cannot inherit another profile’s reviews", async () 
   const store = await createSessionStore();
   const shoppers = shopperService(store);
   const catalog = normalizeCatalog(raw);
-  const first = { reactbd: emptyShopping() };
+  const authenticate = async (action, body) => {
+    const { entries, session } = await (await shoppers.verify(action, body)).resolve(emptyShopping());
+    await store.commit(entries);
+    return session;
+  };
+  const review = async (...details) => store.commit(await shoppers.review(...details));
   const credentials = {
     username: "recycled",
     name: "First shopper",
     password: "a-long-test-password",
   };
-  await shoppers.authenticate("shopper-register", credentials, first);
-  await shoppers.review(
+  const first = await authenticate("shopper-register", credentials);
+  await review(
     "shopper-review",
     {
       productId: "products-1",
@@ -271,21 +276,16 @@ test("a recycled username cannot inherit another profile’s reviews", async () 
   );
   const profile = await store.get(first.shopperKey);
   profile.expires = 0;
-  const next = { reactbd: emptyShopping() };
-  await shoppers.authenticate(
-    "shopper-register",
-    { ...credentials, name: "New shopper" },
-    next,
-  );
+  const next = await authenticate("shopper-register", { ...credentials, name: "New shopper" });
   assert.notEqual(first.shopperVersion, next.shopperVersion);
-  await shoppers.review(
+  await review(
     "shopper-review-delete",
     { productId: "products-1" },
     next,
     catalog,
   );
   assert.equal((await shoppers.reviews("products-1")).length, 1);
-  await shoppers.review(
+  await review(
     "shopper-review",
     {
       productId: "products-1",
