@@ -12,6 +12,7 @@ export function compareControl(p, session, back) {
 }
 
 export function productReviews(p, items, session, back) {
+  if (!items) return '<section class="catalog-related product-reviews" id="reviews"><h2>Shopper reviews</h2><p>Reviews are temporarily unavailable. Please try again later.</p></section>';
   const mine = items.find((r) => r.author === session.reviewerId);
   const average = items.length
     ? (items.reduce((n, r) => n + r.rating, 0) / items.length).toFixed(1)

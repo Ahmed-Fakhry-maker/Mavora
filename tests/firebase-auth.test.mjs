@@ -200,12 +200,9 @@ test("Firebase registration/login rotate sessions, preserve shopping across brow
   });
   assert.doesNotMatch(JSON.stringify(session), /idToken|refreshToken|six123/);
   assert.match(await (await a.get("/account/")).text(), /Shopper &lt;safe&gt;/);
-  const storedSession = await shop.sessions.get(a.cookie().split("=")[1]);
-  const profile = await shop.sessions.get(storedSession.shopperKey);
-  assert.doesNotMatch(
-    JSON.stringify(profile),
-    /password|six123|idToken|refreshToken|salt|hash/,
-  );
+  const stored = await shop.dump();
+  assert.match(stored, /shopper@example\.com/);
+  assert.doesNotMatch(stored, /password|six123|idToken|refreshToken|test-only-(id|refresh)-token|"salt"|"hash"/);
   await b.post("cart-add", { productId: "products-1", size: "M" });
   await b.post("cart-add", { productId: "products-1", size: "M" });
   await b.post("wishlist-add", { productId: "products-2" });

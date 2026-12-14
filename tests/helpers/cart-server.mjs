@@ -5,16 +5,16 @@ import { resolve, sep, extname } from "node:path";
 import raw from "../../src/data/reactbd.json" with { type: "json" };
 import { normalizeCatalog } from "../../scripts/reactbd.mjs";
 import { createCommerceHandler } from "../../scripts/shop.mjs";
-import { createSessionStore } from "../../scripts/session.mjs";
+import { createTestStore } from "./stores.mjs";
 
 // Each test server has its own snapshot and memory store. No provider requests,
 // development server, build output or configured shopper data are touched.
 export async function startCartServer({ firebaseAuth = null } = {}) {
   const catalog = normalizeCatalog(structuredClone(raw));
-  const sessions = await createSessionStore();
+  const { store, dump, close: closeStore } = await createTestStore({ auth: firebaseAuth });
   const handler = await createCommerceHandler({
     firebaseAuth,
-    catalog: { read: () => catalog }, sessions,
+    catalog: { read: () => catalog }, store,
     config: { enabled: true, currency: "USD" },
   });
   const types = { ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
@@ -37,8 +37,8 @@ export async function startCartServer({ firebaseAuth = null } = {}) {
   await once(server, "listening");
   const origin = `http://127.0.0.1:${server.address().port}`;
   return {
-    origin, catalog, sessions,
-    close() { server.closeAllConnections(); server.close(); },
+    origin, catalog, store, dump,
+    async close() { server.closeAllConnections(); server.close(); await closeStore(); },
     async shopper() {
       const response = await fetch(origin + "/api/commerce/session");
       const cookie = response.headers.get("set-cookie").split(";")[0];

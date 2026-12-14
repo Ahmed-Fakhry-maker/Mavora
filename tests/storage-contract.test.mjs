@@ -75,7 +75,7 @@ test(`${backend}: rotation ends the old session and nothing can revive it`, opti
   await assert.rejects(store.change(guest.sid, () => {}), { code: "session_changed" });
   const out = await store.signOut(sid);
   assert.equal(out.session.shopper, undefined);
-  for (const work of [store.change(sid, () => {}), store.signOut(sid), member(store, "x@example.com", { sid })])
+  for (const work of [() => store.change(sid, () => {}), () => store.signOut(sid), () => member(store, "x@example.com", { sid })])
     await assert.rejects(work, { code: "session_changed" });
   assert.equal(await store.open(sid), null);
   assert.equal((await store.open(out.sid)).shopper, undefined);

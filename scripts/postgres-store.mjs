@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { CommerceError } from "./commerce-models.mjs";
-import { connectionOptions } from "./database.mjs";
+import { connectionOptions, storageUnavailable } from "./database.mjs";
 import {
   emptyShopping, mergeShopping, profileEnded, profileRequired, profilesFull, reviewInput, reviewMessages,
 } from "./shoppers.mjs";
@@ -14,9 +14,6 @@ export const schemaVersion = 1;
 const hash = (value) => createHash("sha256").update(value).digest();
 const sessionChanged = () => new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
 const uuid = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
-export const storageUnavailable = () => new CommerceError(
-  "Carts and accounts are temporarily unavailable. Nothing was changed. You can still browse products.",
-  503, "storage_unavailable");
 
 // Lost connections, full servers, rejected logins and missing tables or databases.
 const offline = (error) => error.code
@@ -68,8 +65,10 @@ export function createPostgresStore({
     ...connectionOptions(url), max: poolSize, idleTimeoutMillis: 5000, query_timeout: 8000, allowExitOnIdle: true,
   });
   onPool(pool);
-  // An idle connection may be closed by the server; the pool replaces it.
+  // A connection can be lost while idle or in use. Without listeners Node would exit;
+  // queries in progress still reject, and the pool replaces the connection.
   pool.on("error", () => {});
+  pool.on("connect", (client) => client.on("error", () => {}));
   const projectId = auth?.projectId ?? null;
   // A value derived from the secret cookie needs no storage, and forms survive a short outage.
   const csrf = (sid) => hash(`mavora-csrf:${sid}`).toString("hex");

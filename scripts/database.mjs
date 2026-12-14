@@ -1,3 +1,9 @@
+import { CommerceError } from "./commerce-models.mjs";
+
+export const storageUnavailable = () => new CommerceError(
+  "Carts and accounts are temporarily unavailable. Nothing was changed. You can still browse products.",
+  503, "storage_unavailable");
+
 // PostgreSQL connection settings shared by the shop and the maintenance commands.
 export function connectionOptions(url) {
   const parsed = URL.parse(url || "");
