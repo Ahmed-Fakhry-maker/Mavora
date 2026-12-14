@@ -20,7 +20,8 @@ export default defineConfig({
   webServer: external ? undefined : {
     // Start the server directly: no file watcher or npm process tree to clean up.
     command: "node scripts/serve.mjs",
-    env: { PORT: String(port), APP_ORIGIN: baseURL },
+    // Tests keep shopping in memory even if .env.local names a real database.
+    env: { PORT: String(port), APP_ORIGIN: baseURL, DATABASE_URL: "", COMMERCE_SESSION_FILE: "" },
     // Readiness must not depend on the external catalog API being available.
     url: `${baseURL}/about/`,
     reuseExistingServer: false,
