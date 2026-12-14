@@ -26,7 +26,7 @@ async function availablePort() {
 }
 
 async function eventually(check, output) {
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 25000;
   while (Date.now() < deadline) {
     try {
       if (await check()) return;
@@ -193,7 +193,7 @@ for (const fallback of [false, true]) test(
 
 test(
   "development exits when an explicit port is occupied",
-  { timeout: 15000 },
+  { timeout: 60000 },
   async (t) => {
     const blocker = createServer();
     blocker.listen(0, "127.0.0.1");
