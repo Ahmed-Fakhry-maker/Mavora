@@ -13,6 +13,23 @@ The first review's main conclusions stand. What changed:
 | **Corrected** | **N02** now has a tested fix, a second affected link, and a gap in the scans that hid both. **E02** is not needed at the current catalog size. **E01** has measured page weights and one quick win. **A03** had counted session rotation as sound; V06 is an exception to it. |
 | **Order of work** | V06 must be fixed before or together with V02. Removing the global queue first would give the V06 race more ways to happen. |
 
+## Implementation status
+
+| Phase | Status |
+| --- | --- |
+| 0. Baseline | Implemented on branch `stabilize-sessions`. The CI workflow has not run on GitHub yet. |
+| 1. Session safety and availability | Implemented on the same branch: V01, V02, V06, V07, V08, N10, N11. |
+| 2–6 | Not started. |
+
+The findings below describe the code at the baseline commit. Differences between the plan and what was built:
+
+- Saves refuse a deleted session, and every change re-reads its session under a lock. Numeric session versions were not added; they are needed only when several servers share storage, so they move to Phase 3.
+- Pages opened by new visitors still create a guest session, because their forms need one. Guests can now replace only other guests. Public API reads and `HEAD` requests create none.
+- Capacities are 2,000 guests, 2,000 signed-in sessions, 10,000 profiles and 2,000 review records. They are not yet configurable by environment variable.
+- The engine declaration is Node 24 or later rather than exactly 24, so newer local versions keep working. CI uses 24.
+
+Tests: `tests/session-safety.test.mjs` holds 12 tests. Ten failed before the fix; the other two guard against lost updates.
+
 ## Assessment
 
 Mavora is a capable retail **demo** with useful shopping features, progressive enhancement, defensive server validation and meaningful tests. It needs availability fixes and durable shared state before it can provide dependable public accounts and shopping. Real purchasing remains a separate, unfinished integration.
