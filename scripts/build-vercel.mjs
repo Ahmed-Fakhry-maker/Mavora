@@ -22,7 +22,7 @@ for (const asset of ["fonts", "images", "styles", "scripts", "favicon.svg"])
 
 // Explicitly copy runtime sources only; never package local env files or stores.
 for (const entry of await readdir("scripts")) {
-  if (entry.endsWith(".mjs") && !/^(build|dev|serve|start|capture|review-|check-|import-|expand-|validate-|migrate|backup)/.test(entry))
+  if (entry.endsWith(".mjs") && !/^(build|dev|serve|start|capture|review-|check-|import-|validate-|migrate|backup)/.test(entry))
     await cp(`scripts/${entry}`, `${functionRoot}/scripts/${entry}`);
 }
 // Copy the runtime dependencies, and theirs, at the versions in the lockfile.

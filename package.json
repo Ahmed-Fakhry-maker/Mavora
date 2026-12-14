@@ -20,7 +20,6 @@
     "db:backup": "node scripts/backup.mjs backup",
     "db:restore": "node scripts/backup.mjs restore",
     "test:vercel": "node --test tests/vercel-deployment.mjs",
-    "check:techspecs": "node scripts/check-techspecs.mjs",
     "test:browser": "playwright test",
     "test:browser:isolated": "playwright test --config tests/discovery.playwright.mjs && playwright test --config tests/cart-interactions.playwright.mjs",
     "capture": "node scripts/capture.mjs"
