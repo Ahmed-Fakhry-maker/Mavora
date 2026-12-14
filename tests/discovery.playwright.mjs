@@ -7,7 +7,7 @@ export default defineConfig({
     browserName: "chromium",
     channel: "msedge",
     headless: true,
-    colorScheme: "light",
+    colorScheme: "light", contextOptions: { reducedMotion: "reduce" },
   },
   reporter: "list",
   outputDir: "../test-results/discovery",

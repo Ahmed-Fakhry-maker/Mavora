@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { scan } from "./helpers/axe.mjs";
 import { startCartServer } from "./helpers/cart-server.mjs";
 
 let server;
@@ -49,8 +49,7 @@ test("updates totals, removes and restores individual sizes without navigation o
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
-  const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  expect(accessibility.violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([]);
+  expect(await scan(page)).toEqual([]);
   await page.getByRole("button", { name: "Empty cart" }).click();
   await expect(page.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
   await expect(page.locator("[data-cart-count]")).toHaveText("0");

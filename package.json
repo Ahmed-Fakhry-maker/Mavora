@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:vercel": "node scripts/build-vercel.mjs",
@@ -13,6 +16,7 @@
     "test:vercel": "node --test tests/vercel-deployment.mjs",
     "check:techspecs": "node scripts/check-techspecs.mjs",
     "test:browser": "playwright test",
+    "test:browser:isolated": "playwright test --config tests/discovery.playwright.mjs && playwright test --config tests/cart-interactions.playwright.mjs",
     "capture": "node scripts/capture.mjs"
   },
   "devDependencies": {

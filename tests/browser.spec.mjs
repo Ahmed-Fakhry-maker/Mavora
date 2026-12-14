@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { scan } from "./helpers/axe.mjs";
 
 test("retired device routes and data are unavailable in the running application", async ({ page, request }) => {
   const requests = [];
@@ -38,8 +38,7 @@ test("public support pages retain responsive navigation, theme and accessibility
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  expect(accessibility.violations).toEqual([]);
+  expect(await scan(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
 

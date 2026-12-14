@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { scan } from "./helpers/axe.mjs";
 import { startCartServer } from "./helpers/cart-server.mjs";
 import { mockFirebase } from "./helpers/firebase-auth.mjs";
 
@@ -67,7 +67,7 @@ test("Firebase auth pages are accessible, responsive and keep validation errors 
         await page.setViewportSize({ width, height: 900 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect(await scan(page)).toEqual([]);
       await page.screenshot({ path: testInfo.outputPath(`${view}-desktop.png`), fullPage: true });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: testInfo.outputPath(`${view}-mobile.png`), fullPage: true });
@@ -137,7 +137,7 @@ test("comparison, finder, history and zoom work at mobile widths", async ({
     page.locator(".finder-results .catalog-card").first(),
   ).toBeVisible();
   await page.goto(shop.origin + "/shop/products/products-1/");
-  await page.getByRole("link", { name: "Enlarge product photo" }).click();
+  await page.getByRole("link", { name: /Enlarge photo$/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -210,12 +210,6 @@ test("new shopping pages have no accessibility violations or narrow-screen overf
         path,
       ).toBeLessThanOrEqual(width);
     }
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(
-      results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-      path,
-    ).toEqual([]);
+    expect(await scan(page), path).toEqual([]);
   }
 });

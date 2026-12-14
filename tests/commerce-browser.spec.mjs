@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { scan } from "./helpers/axe.mjs";
 import { readFile } from "node:fs/promises";
 import { startCommerceServer, ids } from "./helpers/commerce-server.mjs";
 let shop;
@@ -201,8 +201,7 @@ test("wishlist, checkout and expanded orders fit both themes and pass accessibil
           if (label === "orders") await page.getByText("View order details", { exact: true }).click();
           expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${label}, ${theme}, ${width}px`).toBe(false);
           if (width !== 320) {
-            const result = await new AxeBuilder({ page }).analyze();
-            expect(result.violations).toEqual([]);
+            expect(await scan(page)).toEqual([]);
             await page.screenshot({ path: `test-results/commerce-${label}-${theme}-${width}.png`, fullPage: true });
           }
         }
@@ -448,8 +447,7 @@ test("reviews retain provider content, dates and pagination and support owner ed
           await visual.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
           await expect(visual.locator(".shop-reviews")).toBeVisible();
           expect(await visual.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-          const scan = await new AxeBuilder({ page: visual }).include(".shop-reviews").analyze();
-          expect(scan.violations).toEqual([]);
+          expect(await scan(visual, ".shop-reviews")).toEqual([]);
           await visual.locator(".shop-reviews").screenshot({ path: `test-results/reviews-${theme}-${width}.png` });
         }
       }
@@ -551,8 +549,7 @@ test("shop surfaces fit desktop and mobile, retain navigation, and pass accessib
         ),
       ).toBe(false);
       if (width === 1440 || width === 390) {
-        const results = await new AxeBuilder({ page }).analyze();
-        expect(results.violations).toEqual([]);
+        expect(await scan(page)).toEqual([]);
         await page.screenshot({
           path: `test-results/route-${route === "/" ? "home" : route === "/shop/" ? "catalog" : route.startsWith("/shop/products/") ? "product" : "sign-in"}-${width}.png`,
           fullPage: true,

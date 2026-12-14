@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { scan } from "./helpers/axe.mjs";
 
 test("ReactBD shopping across mobile and desktop", async ({ page }) => {
   test.setTimeout(120000);
@@ -42,10 +42,5 @@ test("ReactBD shopping across mobile and desktop", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
-  expect(
-    result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
-  ).toEqual([]);
+  expect(await scan(page)).toEqual([]);
 });
