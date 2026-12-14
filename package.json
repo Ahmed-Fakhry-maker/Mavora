@@ -13,6 +13,8 @@
     "start": "node scripts/start.mjs",
     "check:catalog": "node scripts/check-catalog.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:postgres": "node tests/run-postgres.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
     "test:vercel": "node --test tests/vercel-deployment.mjs",
     "check:techspecs": "node scripts/check-techspecs.mjs",
     "test:browser": "playwright test",
@@ -22,6 +24,11 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
+    "embedded-postgres": "17.12.0-beta.19",
     "prettier": "^3.10.2"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.0",
+    "pg": "^8.23.1"
   }
 }

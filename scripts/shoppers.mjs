@@ -23,13 +23,35 @@ const fail = (message) => {
   throw new CommerceError(message);
 };
 
-function mergeShopping(shopping, guest) {
+export function mergeShopping(shopping, guest) {
   for (const [key, max] of [["saved", 100], ["recent", 10], ["compared", 3]])
     shopping[key] = [...new Set(key === "recent" ? [...(guest[key] || []), ...(shopping[key] || [])] : [...(shopping[key] || []), ...(guest[key] || [])])].slice(0, max);
   for (const line of guest.lines)
     if (!shopping.lines.some(l => l.productId === line.productId && l.size === line.size))
       shopping.lines.push(structuredClone(line));
 }
+
+// Validate a review form before any storage is touched.
+export function reviewInput(action, body, catalog) {
+  catalog.get(body.productId);
+  if (action !== "shopper-review") return {};
+  const rating = integer(body.rating, "rating", 1, 5);
+  const text = String(body.review || "").trim();
+  if (text.length < 10 || text.length > 2000)
+    fail("Write a review of 10–2,000 characters.");
+  if (text.includes("\0")) fail("The review contains unsupported characters.");
+  return { rating, text };
+}
+export const reviewMessages = {
+  full: "This product has reached its demo review limit.",
+  vote: "Choose another shopper’s review to mark helpful.",
+};
+export const profileRequired = () =>
+  new CommerceError("Sign in to your profile to write a review or vote.", 401, "profile_required");
+export const profileEnded = () =>
+  new CommerceError("Your profile session has ended. Sign in again.", 401, "unauthorized");
+export const profilesFull = () =>
+  new CommerceError("New profiles can’t be saved right now. You can continue shopping as a guest.", 503, "capacity");
 
 // The same encrypted store can persist profiles and reviews, without exposing
 // credentials to the browser or sending anything to the catalog provider.
@@ -53,11 +75,13 @@ export function shopperService(store, auth = null) {
       if (profile) {
         session.reactbd = structuredClone(profile.shopping);
         session.shopper = shopperFor(profile);
+        session.reviewerId = profile.version;
       } else {
         if (session.shopperKey) session.reactbd = emptyShopping();
         delete session.shopperKey;
         delete session.shopper;
         delete session.shopperVersion;
+        delete session.reviewerId;
       }
       return session;
     },
@@ -65,11 +89,7 @@ export function shopperService(store, auth = null) {
       if (!session.shopperKey) return [];
       const profile = await profileFor(session);
       if (!profile)
-        throw new CommerceError(
-          "Your profile session has ended. Sign in again.",
-          401,
-          "unauthorized",
-        );
+        throw profileEnded();
       return [[session.shopperKey, { ...profile, shopping: structuredClone(session.reactbd), expires: lifetime() }]];
     },
     // Check credentials without touching shared state, so it can run outside locks.
@@ -77,11 +97,11 @@ export function shopperService(store, auth = null) {
     async verify(action, body) {
       const register = action === "shopper-register";
       if (register && !store.hasRoom("profiles"))
-        throw new CommerceError("New profiles can’t be saved right now. You can continue shopping as a guest.", 503, "capacity");
+        throw profilesFull();
       const attach = (key, profile) => ({
         entries: [[key, profile]],
         session: {
-          shopperKey: key, shopperVersion: profile.version,
+          shopperKey: key, shopperVersion: profile.version, reviewerId: profile.version,
           shopper: shopperFor(profile), reactbd: structuredClone(profile.shopping),
         },
       });
@@ -162,21 +182,13 @@ export function shopperService(store, auth = null) {
     // Call under the product's review lock and commit the returned entry.
     async review(action, body, session, catalog) {
       if (!session.shopperKey)
-        throw new CommerceError(
-          "Sign in to your profile to write a review or vote.",
-          401,
-          "profile_required",
-        );
-      catalog.get(body.productId);
+        throw profileRequired();
+      const { rating, text } = reviewInput(action, body, catalog);
       const key = `reviews:${body.productId}`;
       const record = structuredClone(await store.get(key)) || { items: [] };
       const author = session.shopperVersion;
       const own = record.items.find((r) => r.author === author);
       if (action === "shopper-review") {
-        const rating = integer(body.rating, "rating", 1, 5);
-        const text = String(body.review || "").trim();
-        if (text.length < 10 || text.length > 2000)
-          fail("Write a review of 10–2,000 characters.");
         if (own)
           Object.assign(own, {
             rating,
@@ -185,7 +197,7 @@ export function shopperService(store, auth = null) {
           });
         else {
           if (record.items.length >= 500)
-            fail("This product has reached its demo review limit.");
+            fail(reviewMessages.full);
           record.items.unshift({
             id: randomUUID(),
             author,
@@ -201,7 +213,7 @@ export function shopperService(store, auth = null) {
       } else {
         const review = record.items.find((r) => r.id === body.reviewId);
         if (!review || review.author === author)
-          fail("Choose another shopper’s review to mark helpful.");
+          fail(reviewMessages.vote);
         if (review.helpful.includes(author))
           review.helpful = review.helpful.filter((id) => id !== author);
         else if (review.helpful.length < 2000) review.helpful.push(author);
