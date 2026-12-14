@@ -30,7 +30,7 @@ Choose a database region next to the functions: AWS `us-east-1` for Vercel `iad1
 5. Merge to `main`. The build stops if the database is missing or not migrated, and the old site stays live.
 6. Send 100 parallel requests with one cookie and check that all keep their session.
 
-If Neon is connected through Vercel's Storage page, it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` itself, for Production as well as Preview, so steps 2 and 4 only need `CRON_SECRET`. Before testing a preview, check in Neon that it uses its own branch and not production's. A deployment built before the connection must be rebuilt to use it.
+If Neon is connected through Vercel's Storage page, it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` itself, for Production as well as Preview, so steps 2 and 4 only need `CRON_SECRET`. In that connection's settings, under "Create Database Branch For Deployment", tick Preview and leave Production unticked: otherwise previews write to the production database, and each production deployment is given a separate copy of it. Before testing a preview, check that production's row counts do not change when it is opened. A deployment built before the connection must be rebuilt to use it.
 
 To undo, roll back to the previous deployment in Vercel; the database is not affected. Later schema changes must be additive, so the previous release keeps working while the new one starts.
 
