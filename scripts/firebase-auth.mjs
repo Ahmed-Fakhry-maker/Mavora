@@ -10,11 +10,35 @@ export function createFirebaseAuth({
   apiKey = apiKey?.trim();
   projectId = projectId?.trim();
   const configured = !!(apiKey && projectId);
-  return {
+  const service = {
     provider: "firebase",
     projectId,
     configured,
     async authenticate(action, body) {
+      return (await service.signIn(action, body)).identity;
+    },
+    // Check the password again before an irreversible change. remove() deletes the
+    // Firebase user; its short-lived token stays inside this closure.
+    async confirm(body) {
+      const { identity, idToken } = await service.signIn("shopper-login", body);
+      return {
+        uid: identity.uid,
+        async remove() {
+          const response = await fetchImpl(
+            `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ idToken }),
+              redirect: "error",
+              signal: AbortSignal.timeout(10000),
+            },
+          );
+          if (!response.ok) throw new Error("Firebase did not delete the account.");
+        },
+      };
+    },
+    async signIn(action, body) {
       if (!configured)
         throw new CommerceError(
           "Sign-in is not configured yet. Please try again later.",
@@ -140,7 +164,7 @@ export function createFirebaseAuth({
           502,
           "invalid_response",
         );
-      return {
+      const identity = {
         uid: value.localId,
         projectId,
         email: value.email,
@@ -148,6 +172,8 @@ export function createFirebaseAuth({
           ? name
           : String(value.displayName || value.email.split("@")[0]).slice(0, 60),
       };
+      return { identity, idToken: value.idToken };
     },
   };
+  return service;
 }

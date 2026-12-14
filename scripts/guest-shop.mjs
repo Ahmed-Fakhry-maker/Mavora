@@ -292,7 +292,8 @@ export function guestShop({
     }
     if (["/account/", "/account/sign-in/", "/account/register/"].includes(path)) {
       if (session.shopper && path !== "/account/") return redirect(next || "/account/");
-      return html(200, profilePage(options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+      const deleted = !session.shopper && url.searchParams.get("deleted") === "1";
+      return html(200, profilePage(deleted ? { ...options, notice: "Your account and shopping data were deleted." } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
     }
     if (path === "/checkout/return/")
       return redirect("/account/orders/");

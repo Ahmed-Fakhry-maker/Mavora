@@ -57,6 +57,37 @@ function shoppingFrom(row) {
   };
 }
 
+// Write the differences between two shopping states to the cart of a guest or shopper.
+export async function saveShopping(query, { sid, identityId }, before, after) {
+  const owner = identityId ? "identity_id" : "session_hash";
+  const [{ id }] = await query(
+    `INSERT INTO carts (${owner}, undo) VALUES ($1, $2) ON CONFLICT (${owner}) DO UPDATE SET undo = excluded.undo RETURNING id`,
+    [identityId || hash(sid), after.undo ? JSON.stringify(after.undo) : null]);
+  const changed = (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]);
+  if (changed("lines")) {
+    await query("DELETE FROM cart_items WHERE cart_id = $1", [id]);
+    if (after.lines.length)
+      await query(`INSERT INTO cart_items (cart_id, product_id, size, quantity, position)
+        SELECT $1, line->>'productId', line->>'size', (line->>'count')::integer, position
+        FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS t (line, position)`, [id, JSON.stringify(after.lines)]);
+  }
+  for (const kind of ["saved", "compared", "recent"]) {
+    if (!changed(kind)) continue;
+    await query("DELETE FROM saved_items WHERE cart_id = $1 AND kind = $2", [id, kind]);
+    if (after[kind].length)
+      await query(`INSERT INTO saved_items (cart_id, kind, product_id, position)
+        SELECT $1, $2, product_id, position FROM unnest($3::text[]) WITH ORDINALITY AS t (product_id, position)`, [id, kind, after[kind]]);
+  }
+  if (changed("orders")) {
+    const known = new Set(before.orders.map((order) => order.id));
+    await query("DELETE FROM demo_orders WHERE cart_id = $1 AND id <> ALL($2::uuid[])", [id, after.orders.map((order) => order.id)]);
+    for (const order of after.orders)
+      if (!known.has(order.id))
+        await query("INSERT INTO demo_orders (id, cart_id, created_at, currency, total, items) VALUES ($1, $2, $3, $4, $5, $6)",
+          [order.id, id, order.createdAt, order.currency, order.total, JSON.stringify(order.items)]);
+  }
+}
+
 export function createPostgresStore({
   url, auth = null, ttl = 8 * 60 * 60 * 1000, limits = {}, poolSize = 5, onPool = () => {},
 }) {
@@ -152,42 +183,14 @@ export function createPostgresStore({
     if (!session) throw profileEnded();
     return session;
   }
-  async function save(query, sid, identityId, before, after) {
-    const owner = identityId ? "identity_id" : "session_hash";
-    const [{ id }] = await query(
-      `INSERT INTO carts (${owner}, undo) VALUES ($1, $2) ON CONFLICT (${owner}) DO UPDATE SET undo = excluded.undo RETURNING id`,
-      [identityId || hash(sid), after.undo ? JSON.stringify(after.undo) : null]);
-    const changed = (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]);
-    if (changed("lines")) {
-      await query("DELETE FROM cart_items WHERE cart_id = $1", [id]);
-      if (after.lines.length)
-        await query(`INSERT INTO cart_items (cart_id, product_id, size, quantity, position)
-          SELECT $1, line->>'productId', line->>'size', (line->>'count')::integer, position
-          FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS t (line, position)`, [id, JSON.stringify(after.lines)]);
-    }
-    for (const kind of ["saved", "compared", "recent"]) {
-      if (!changed(kind)) continue;
-      await query("DELETE FROM saved_items WHERE cart_id = $1 AND kind = $2", [id, kind]);
-      if (after[kind].length)
-        await query(`INSERT INTO saved_items (cart_id, kind, product_id, position)
-          SELECT $1, $2, product_id, position FROM unnest($3::text[]) WITH ORDINALITY AS t (product_id, position)`, [id, kind, after[kind]]);
-    }
-    if (changed("orders")) {
-      const known = new Set(before.orders.map((order) => order.id));
-      await query("DELETE FROM demo_orders WHERE cart_id = $1 AND id <> ALL($2::uuid[])", [id, after.orders.map((order) => order.id)]);
-      for (const order of after.orders)
-        if (!known.has(order.id))
-          await query("INSERT INTO demo_orders (id, cart_id, created_at, currency, total, items) VALUES ($1, $2, $3, $4, $5, $6)",
-            [order.id, id, order.createdAt, order.currency, order.total, JSON.stringify(order.items)]);
-    }
-    if (identityId) await query("UPDATE identities SET expires_at = now() + interval '1 year' WHERE id = $1", [identityId]);
-  }
   async function newSession(query, identity) {
     const sid = randomBytes(32).toString("hex");
     await query("INSERT INTO sessions (id_hash, identity_id, auth_version, expires_at) VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond')",
       [hash(sid), identity?.id ?? null, identity?.auth_version ?? null, ttl]);
     return { sid, session: opened(sid, (await query(loadSQL, [hash(sid), projectId]))[0]) };
   }
+  // Profiles are kept for a year after their last change.
+  const extend = (query, id) => query("UPDATE identities SET expires_at = now() + interval '1 year' WHERE id = $1", [id]);
   const end = (query, sid) => query("DELETE FROM sessions WHERE id_hash = $1", [hash(sid)]);
   // Counting stops at the limit, so it stays cheap however large the table grows.
   const full = async (query, from, limit) =>
@@ -221,7 +224,8 @@ export function createPostgresStore({
       const before = structuredClone(session.reactbd);
       const result = edit(session);
       if (typeof result?.then === "function") throw new TypeError("Edits must be synchronous.");
-      await save(query, sid, session.reviewerId, before, session.reactbd);
+      await saveShopping(query, { sid, identityId: session.reviewerId }, before, session.reactbd);
+      if (session.reviewerId) await extend(query, session.reviewerId);
       return { session, result };
     }),
     // Contacts Firebase, so it runs before signIn() and outside any transaction.
@@ -251,7 +255,7 @@ export function createPostgresStore({
       const [existing] = await query("SELECT 1 FROM carts WHERE identity_id = $1", [member.id]);
       next.session.reactbd = existing ? structuredClone(before) : guest.reactbd;
       if (existing) mergeShopping(next.session.reactbd, guest.reactbd);
-      await save(query, next.sid, member.id, before, next.session.reactbd);
+      await saveShopping(query, { identityId: member.id }, before, next.session.reactbd);
       return next;
     }),
     signOut: (sid) => transaction(async (query) => {
@@ -288,7 +292,7 @@ export function createPostgresStore({
           SET rating = excluded.rating, body = excluded.body, updated_at = now(), expires_at = excluded.expires_at`,
         [productId, author, session.shopper.name, rating, text]);
         // A review never outlives its author's profile.
-        await query("UPDATE identities SET expires_at = now() + interval '1 year' WHERE id = $1", [author]);
+        await extend(query, author);
       } else if (action === "shopper-review-delete") {
         await query("DELETE FROM reviews WHERE product_id = $1 AND identity_id = $2", [productId, author]);
       } else {

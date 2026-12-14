@@ -20,7 +20,7 @@ import {
 } from "./commerce-models.mjs";
 import { createCatalog } from "./reactbd.mjs";
 import { guestShop } from "./guest-shop.mjs";
-import { emptyShopping } from "./shoppers.mjs";
+import { profileEnded } from "./shoppers.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { openStore } from "./store.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
@@ -134,6 +134,7 @@ const actionFields = {
   "shopper-register": ["email", "username", "name", "password", "rePassword", "next"],
   "shopper-login": ["email", "username", "password", "next"],
   "shopper-logout": [],
+  "shopper-delete": ["password"],
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
   "shopper-review-helpful": ["productId", "reviewId"],
@@ -465,7 +466,7 @@ export async function createCommerceHandler({
         const body = await readBody(request, action);
         requireCSRF(request, session, body, origins);
         const signingIn = ["shopper-register", "shopper-login"].includes(action);
-        if (signingIn) shopperSubmission = body;
+        if (signingIn || action === "shopper-delete") shopperSubmission = body;
         if (locks.has(sid)) throw new CommerceError("Another change is in progress.", 409, "busy");
         locks.set(sid, true);
         const lockedSid = sid;
@@ -480,6 +481,19 @@ export async function createCommerceHandler({
           } else if (action === "shopper-logout") {
             ({ sid, session } = await store.signOut(sid));
             destination = "/account/";
+          } else if (action === "shopper-delete") {
+            if (!session.shopper) throw profileEnded();
+            if (!firebaseAuth?.confirm) throw new CommerceError("Account deletion is not available on this server.", 503);
+            const account = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
+            // Delete shopping first: if Firebase then fails, the shopper can sign in and
+            // repeat it, while the other order could leave data nobody can reach.
+            ({ sid, session } = await store.deleteShopper(sid, account.uid));
+            response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
+            try { await account.remove(); } catch (error) {
+              console.error("A Firebase account was not deleted.", error.name);
+              throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
+            }
+            destination = "/account/?deleted=1";
           } else if (action.startsWith("shopper-review")) {
             session = await store.review(sid, action, body, context.catalog);
             destination = `/shop/products/${body.productId}/`;

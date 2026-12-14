@@ -202,7 +202,7 @@ test("Firebase registration/login rotate sessions, preserve shopping across brow
   assert.match(await (await a.get("/account/")).text(), /Shopper &lt;safe&gt;/);
   const stored = await shop.dump();
   assert.match(stored, /shopper@example\.com/);
-  assert.doesNotMatch(stored, /password|six123|idToken|refreshToken|test-only-(id|refresh)-token|"salt"|"hash"/);
+  assert.doesNotMatch(stored, /password|six123|idToken|refreshToken|token-uid|test-only-refresh-token|"salt"|"hash"/);
   await b.post("cart-add", { productId: "products-1", size: "M" });
   await b.post("cart-add", { productId: "products-1", size: "M" });
   await b.post("wishlist-add", { productId: "products-2" });
@@ -291,4 +291,50 @@ test("separate auth pages preserve safe destinations and reject mismatched signu
   const signedIn = await a.post("shopper-login", { email: credentials.email, password: credentials.password, next: "https://example.com/" }, true);
   assert.equal(signedIn.status, 303);
   assert.equal(signedIn.headers.get("location"), "/account/");
+});
+
+test("account deletion confirms the password, then removes shopping data and the Firebase user", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const firebase = mockFirebase();
+  const shop = await startCartServer({ firebaseAuth: firebase.auth });
+  t.after(() => shop.close());
+  const a = await browser(shop), b = await browser(shop);
+  const credentials = { email: "leaving@example.com", password: "six123" };
+  assert.equal((await a.post("shopper-delete", { password: "six123" })).status, 401);
+  assert.equal(firebase.calls.length, 0);
+  await a.post("shopper-register", { ...credentials, name: "Leaving" });
+  await b.post("shopper-login", credentials);
+  await a.post("wishlist-add", { productId: "products-1" });
+  await a.post("shopper-review", { productId: "products-1", rating: 5, review: "A review to be deleted." });
+  assert.match(await (await a.get("/account/")).text(), /action="\/api\/commerce\/shopper-delete"/);
+
+  const wrong = await a.post("shopper-delete", { password: "wrong1" }, true);
+  assert.equal(wrong.status, 401);
+  const page = await wrong.text();
+  assert.match(page, /password is incorrect/);
+  assert.match(page, /Signed in as leaving@example\.com/);
+  assert.equal((await a.read("wishlist")).length, 1);
+
+  // If Firebase fails, local data is already gone and the shopper can finish later.
+  firebase.state.failDelete = true;
+  const before = a.cookie();
+  const partial = await a.post("shopper-delete", { password: "six123" });
+  assert.equal(partial.status, 503);
+  const { error } = await partial.json();
+  assert.equal(error.code, "unknown_outcome");
+  assert.match(error.message, /Sign in/);
+  assert.notEqual(a.cookie(), before);
+  assert.equal((await a.read("session")).user, null);
+  assert.equal((await b.read("session")).user, null);
+  assert.ok(firebase.users.has(credentials.email));
+  assert.doesNotMatch(await shop.dump(), /leaving@example\.com|A review to be deleted/);
+
+  firebase.state.failDelete = false;
+  await a.post("shopper-login", credentials);
+  assert.deepEqual(await a.read("wishlist"), []);
+  const done = await a.post("shopper-delete", { password: "six123" }, true);
+  assert.equal(done.status, 303);
+  assert.match(await (await a.get(done.headers.get("location"))).text(), /Your account and shopping data were deleted/);
+  assert.equal(firebase.users.size, 0);
+  assert.equal((await a.post("shopper-login", credentials)).status, 401);
 });
