@@ -16,7 +16,7 @@ The original five laptop records and the phone records retain their DummyJSON so
 
 Prices remain visibly labeled as demonstration values with unconfirmed currency. The seven additional laptop prices are illustrative values. Only matching DummyJSON source records can receive API price updates; external models cannot be overwritten by unrelated API IDs. These are earlier-generation products, not a current-stock or current-price feed. Exact purchasable configurations and publication permissions still require review before a retail launch.
 
-`scripts/expand-catalog.mjs` reproduces the expanded records and downloaded images. The original importer preserves the extra models and authored descriptions when refreshing the original laptop snapshot.
+The scripts that imported and expanded these records were removed on 14 December 2026, because the running shop does not use this catalog. They remain in Git history.
 
 ## Verification
 
