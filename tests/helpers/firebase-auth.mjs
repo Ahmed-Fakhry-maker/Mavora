@@ -4,12 +4,20 @@ import { createFirebaseAuth } from "../../scripts/firebase-auth.mjs";
 export function mockFirebase() {
   const users = new Map();
   const calls = [];
+  const state = { failDelete: false };
   const auth = createFirebaseAuth({
     apiKey: "test-only-key",
     projectId: "test-only-project",
     async fetchImpl(url, options) {
       const payload = JSON.parse(options.body);
       calls.push({ url, options, payload });
+      if (url.includes("accounts:delete")) {
+        if (state.failDelete) throw new Error("offline");
+        const [email] = [...users].find(([, user]) => `token-${user.localId}` === payload.idToken) || [];
+        if (!email) return Response.json({ error: { message: "INVALID_ID_TOKEN" } }, { status: 400 });
+        users.delete(email);
+        return Response.json({});
+      }
       const email = payload.email.toLowerCase();
       let user = users.get(email);
       const fail = (message) =>
@@ -29,11 +37,11 @@ export function mockFirebase() {
         localId: user.localId,
         email: user.email,
         displayName: user.displayName,
-        idToken: "test-only-id-token",
+        idToken: `token-${user.localId}`,
         refreshToken: "test-only-refresh-token",
         expiresIn: "3600",
       });
     },
   });
-  return { auth, users, calls };
+  return { auth, users, calls, state };
 }

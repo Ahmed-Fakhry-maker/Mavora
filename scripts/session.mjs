@@ -17,6 +17,15 @@ const signedIn = (session) => !!(session.token || session.shopperKey);
 const capacity = (what) =>
   new CommerceError(`${what} is at capacity. Try again later.`, 503, "capacity");
 
+// Read the records in an encrypted store file, as [id, value] pairs.
+export async function readSessionFile(file, secret) {
+  const key = createHash("sha256").update(secret).digest();
+  const envelope = JSON.parse(await readFile(file, "utf8"));
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(envelope.iv, "hex"));
+  decipher.setAuthTag(Buffer.from(envelope.tag, "hex"));
+  return JSON.parse(Buffer.concat([decipher.update(Buffer.from(envelope.data, "hex")), decipher.final()]));
+}
+
 // get() returns the stored object. Callers that may fail before saving must edit
 // a copy and pass it to set()/commit(), which publish only after a successful write.
 export async function createSessionStore({
@@ -37,18 +46,7 @@ export async function createSessionStore({
   let writing = Promise.resolve();
   if (file) {
     try {
-      const envelope = JSON.parse(await readFile(file, "utf8"));
-      const decipher = createDecipheriv(
-        "aes-256-gcm",
-        key,
-        Buffer.from(envelope.iv, "hex"),
-      );
-      decipher.setAuthTag(Buffer.from(envelope.tag, "hex"));
-      const data = Buffer.concat([
-        decipher.update(Buffer.from(envelope.data, "hex")),
-        decipher.final(),
-      ]);
-      for (const [id, value] of JSON.parse(data))
+      for (const [id, value] of await readSessionFile(file, secret))
         if (value.expires > now()) records[kindOf(id)].set(id, value);
     } catch (error) {
       if (error.code !== "ENOENT")
@@ -136,7 +134,9 @@ export async function createSessionStore({
         const peers = [...records.sessions].filter(([, session]) => signedIn(session) === member);
         if (peers.length >= limits[member ? "members" : "guests"]) {
           if (member) throw capacity("The session store");
-          change(peers[0][0]); // The oldest guest.
+          // Replace the oldest guest, preferring one with nothing in the cart or wishlist.
+          const empty = peers.find(([, { reactbd }]) => !reactbd?.lines?.length && !reactbd?.saved?.length);
+          change((empty || peers[0])[0]);
         }
         const sid = random(),
           session = {
@@ -152,6 +152,24 @@ export async function createSessionStore({
     commit: (entries) => transaction((change) => put(change, entries)),
     set: (id, value) => transaction((change) => put(change, [[id, value]])),
     delete: (id) => transaction((change) => change(id)),
+    dump: () => Object.values(records).flatMap((map) => [...map]),
+    // Delete a profile with its sessions, reviews and votes in one write.
+    forget: (shopperKey, author) => transaction((change) => {
+      change(shopperKey);
+      for (const [id, session] of records.sessions) if (session.shopperKey === shopperKey) change(id);
+      for (const [id, record] of records.reviews) {
+        const items = record.items.filter((r) => r.author !== author)
+          .map((r) => r.helpful.includes(author) ? { ...r, helpful: r.helpful.filter((voter) => voter !== author) } : r);
+        if (items.length !== record.items.length || items.some((r, i) => r !== record.items[i])) change(id, { ...record, items });
+      }
+    }),
+    cleanup: () => transaction((change) => {
+      const before = Object.fromEntries(Object.entries(records).map(([kind, map]) => [kind, map.size]));
+      for (const kind of Object.keys(records)) sweep(kind, change);
+      for (const [id, { shopperKey }] of records.sessions)
+        if (shopperKey && !records.profiles.has(shopperKey)) change(id);
+      return Object.fromEntries(Object.entries(records).map(([kind, map]) => [kind, before[kind] - map.size]));
+    }),
     claimCheckout(userId, cartId) {
       return transaction((change) => {
         const id = `checkout:${userId}:${cartId}`;

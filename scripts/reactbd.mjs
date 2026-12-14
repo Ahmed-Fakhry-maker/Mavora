@@ -363,7 +363,7 @@ export function normalizeCatalog(raw) {
     index,
   };
 }
-export async function loadCatalog(fetchImpl = fetch) {
+export async function loadFeeds(fetchImpl = fetch) {
   const signal = AbortSignal.timeout(10000);
   async function load(feed) {
     const rows = [];
@@ -397,21 +397,39 @@ export async function loadCatalog(fetchImpl = fetch) {
     }
     invalid();
   }
-  return normalizeCatalog(
-    Object.fromEntries(await Promise.all(["categories", ...feeds].map(load))),
-  );
+  return Object.fromEntries(await Promise.all(["categories", ...feeds].map(load)));
 }
+export const loadCatalog = async (fetchImpl) => normalizeCatalog(await loadFeeds(fetchImpl));
 
 // Serve the last complete catalog during refreshes, including on cold starts.
-export function createCatalog({ load = loadCatalog, now = Date.now } = {}) {
+// `cache` shares one refresh between servers, so they all show the same prices.
+// `background` keeps a serverless function alive until a refresh has finished.
+export function createCatalog({
+  load = loadCatalog, loadFeeds: feedsFrom = loadFeeds, cache, background = () => {}, now = Date.now,
+} = {}) {
   let current = normalizeCatalog(snapshot),
+    version = 0,
     next = 0,
     pending;
+  async function adopt() {
+    const found = await cache.newerThan(version);
+    if (!found) return;
+    current = normalizeCatalog(found.data);
+    version = found.refreshed;
+  }
+  async function refreshShared() {
+    await adopt();
+    // Another server has refreshed recently, or is contacting the supplier now.
+    if (!await cache.claim(300000, 60000)) return;
+    const raw = await feedsFrom();
+    const value = normalizeCatalog(raw); // Reject bad data before sharing it.
+    version = await cache.save(raw);
+    current = value;
+  }
   function refresh() {
-    return (pending ??= load()
-      .then((value) => {
-        current = value;
-        next = now() + 300000;
+    return (pending ??= (cache ? refreshShared() : load().then((value) => { current = value; }))
+      .then(() => {
+        next = now() + (cache ? 60000 : 300000);
       })
       .catch((error) => {
         console.warn("Using last complete ReactBD catalog.", error.message);
@@ -423,9 +441,16 @@ export function createCatalog({ load = loadCatalog, now = Date.now } = {}) {
   }
   return {
     read() {
-      if (now() >= next) void refresh();
+      if (now() >= next) background(refresh());
       return current;
     },
     refresh,
+    // Start from the shared catalog when there is one, without delaying startup for long.
+    async warm(limit = 1500) {
+      if (!cache) return;
+      let timer;
+      await Promise.race([adopt().catch(() => {}), new Promise((resolve) => { timer = setTimeout(resolve, limit); })]);
+      clearTimeout(timer);
+    },
   };
 }

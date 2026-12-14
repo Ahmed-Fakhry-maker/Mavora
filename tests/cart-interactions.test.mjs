@@ -45,8 +45,7 @@ test("undo restores only the matching removal and rejects expired, replayed or f
   assert.deepEqual(restored.cart.items.map(l => l.size), ["M"]);
   assert.equal((await shopper.post("cart-restore", { undoToken })).status, 400);
   const removed = await (await shopper.post("cart-remove", { ...selection, size: "M" })).json();
-  const session = await server.sessions.get(shopper.cookie.slice("mavora_session=".length));
-  session.reactbd.undo.expires = Date.now() - 1;
+  await server.store.change(shopper.cookie.slice("mavora_session=".length), session => { session.reactbd.undo.expires = Date.now() - 1; });
   assert.equal((await shopper.post("cart-restore", { undoToken: tokenFrom(removed.cartHTML) })).status, 400);
 });
 

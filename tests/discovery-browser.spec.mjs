@@ -50,6 +50,16 @@ for (const javaScriptEnabled of [true, false]) {
       await page.getByRole("link", { name: "Open wishlist" }).click();
       await expect(page.locator(".shop-card-title")).toContainText("Long Sleeve Jacket");
       expect(firebase.calls.filter(call => call.url.includes("accounts:signUp"))).toHaveLength(1);
+      await page.goto(firebaseShop.origin + "/account/");
+      if (javaScriptEnabled) {
+        await page.setViewportSize({ width: 320, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+        expect(await scan(page)).toEqual([]);
+      }
+      await page.getByLabel("Enter your password to confirm").fill("six123");
+      await page.getByRole("button", { name: "Delete account permanently" }).click();
+      await expect(page.getByText("Your account and shopping data were deleted.")).toBeVisible();
+      expect(firebase.users.size).toBe(0);
     } finally {
       await context.close();
       firebaseShop.close();

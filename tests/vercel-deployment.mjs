@@ -1,13 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile, access } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { once } from "node:events";
+import { startCluster, createDatabase } from "./helpers/postgres.mjs";
+import { migrate } from "../scripts/migrate.mjs";
 
 test("Vercel output serves dynamic pages, API and native cart forms", async t => {
-  execFileSync(process.execPath, ["scripts/build-vercel.mjs"], { stdio: "pipe" });
+  const cluster = await startCluster();
+  const database = await createDatabase(cluster.url);
+  t.after(async () => { await database.drop(); await cluster.stop(); });
+  const build = env => execFileSync(process.execPath, ["scripts/build-vercel.mjs"], { stdio: "pipe", env: { ...process.env, ...env } });
+  // Production stops before replacing the site if its database is missing or not migrated.
+  assert.throws(() => build({ VERCEL_ENV: "production" }), /DATABASE_URL is not set/);
+  assert.throws(() => build({ VERCEL_ENV: "production", DATABASE_URL: database.url }), /npm run db:migrate/);
+  await migrate(database.url);
+  build({ VERCEL_ENV: "production", DATABASE_URL: database.url });
+  process.env.DATABASE_URL = database.url;
+  process.env.CRON_SECRET = "a-long-enough-cron-secret";
   const output = new URL("../.vercel/output/", import.meta.url);
   const config = JSON.parse(await readFile(new URL("config.json", output)));
   assert.deepEqual(config.routes, [{ handle: "filesystem" }, { src: "/(.*)", dest: "/storefront" }]);
@@ -15,7 +30,12 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
   await assert.rejects(access(new URL("static/index.html", output)), { code: "ENOENT" });
   for (const file of ["styles/site.css", "scripts/app.js", "fonts", "images/catalog/products-1.jpg", "favicon.svg"])
     await access(new URL(`static/${file}`, output));
-  const functionRoot = new URL("functions/storefront.func/", output);
+  // Run an isolated copy: inside the project, Node would find packages the output lacks.
+  const isolated = await mkdtemp(join(tmpdir(), "mavora-function-"));
+  t.after(() => rm(isolated, { recursive: true, force: true }));
+  await cp(new URL("functions/storefront.func/", output), isolated, { recursive: true });
+  const functionRoot = pathToFileURL(isolated + "/");
+  assert.deepEqual(config.crons, [{ path: "/api/maintenance/cleanup", schedule: "17 3 * * *" }]);
   const descriptor = JSON.parse(await readFile(new URL(".vc-config.json", functionRoot)));
   assert.equal(descriptor.runtime, "nodejs24.x");
   assert.equal(descriptor.shouldAddHelpers, false);
@@ -85,6 +105,12 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
     });
     assert.equal(saved.status, status, host);
   }
+  // Both handlers were loaded separately but share one database.
+  const shared = await (await fetch(previewBase + "/api/commerce/session", { headers: { cookie } })).json();
+  assert.equal(shared.csrf, csrf);
+  const cleanup = authorization => fetch(base + "/api/maintenance/cleanup", { headers: { authorization } });
+  assert.equal((await cleanup("Bearer wrong")).status, 401);
+  assert.equal((await cleanup(`Bearer ${process.env.CRON_SECRET}`)).status, 200);
   const missing = await fetch(base + "/missing-page/");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /This page took a different path/);

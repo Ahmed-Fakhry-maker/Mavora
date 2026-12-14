@@ -186,3 +186,65 @@ test("guest storefront supports size-specific carts and isolated demo orders wit
   );
   assert.equal((await post("order-online", {})).status, 404);
 });
+
+// An in-memory stand-in for the catalog table shared by every server.
+function sharedCatalog() {
+  let row = { data: null, refreshed: 0 }, claimed = 0, clock = 1000;
+  return {
+    tick: (ms) => { clock += ms; }, now: () => clock, get row() { return row; },
+    newerThan: async (time) => row.data && row.refreshed > time ? structuredClone(row) : null,
+    claim: async (maxAge, hold) => {
+      if (claimed > clock || (row.data && row.refreshed > clock - maxAge)) return false;
+      claimed = clock + hold;
+      return true;
+    },
+    save: async (data) => { row = { data: structuredClone(data), refreshed: clock }; claimed = 0; return clock; },
+  };
+}
+const repriced = (price) => {
+  const feeds = structuredClone(raw);
+  Object.assign(feeds.products[0], { price, discountedPrice: undefined, oldPrice: undefined });
+  return feeds;
+};
+const priceOf = (catalog) => catalog.read().get("products-1").price;
+
+test("servers share one supplier refresh and cold starts use its result", async () => {
+  const cache = sharedCatalog();
+  let loads = 0;
+  const options = { cache, now: cache.now, loadFeeds: async () => { loads++; return repriced(77); } };
+  const [a, b] = [createCatalog(options), createCatalog(options)];
+  await Promise.all([a.refresh(), b.refresh()]);
+  assert.equal(loads, 1);
+  cache.tick(60000);
+  await b.refresh();
+  assert.equal(loads, 1);
+  assert.deepEqual([priceOf(a), priceOf(b)], [77, 77]);
+  const cold = createCatalog(options);
+  await cold.warm();
+  assert.equal(priceOf(cold), 77);
+  cache.tick(300001);
+  await a.refresh();
+  assert.equal(loads, 2);
+});
+
+test("a background refresh is registered with the host, and failures keep the last catalog", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const registered = [];
+  const cache = sharedCatalog();
+  const catalog = createCatalog({ cache, now: cache.now, background: (work) => registered.push(work), loadFeeds: async () => repriced(88) });
+  catalog.read();
+  assert.equal(registered.length, 1);
+  await registered[0];
+  assert.equal(priceOf(catalog), 88);
+  const broken = createCatalog({ cache, now: cache.now, loadFeeds: async () => ({ ...repriced(1), products: [{}] }) });
+  await broken.warm();
+  cache.tick(400000);
+  await broken.refresh();
+  assert.equal(priceOf(broken), 88);
+  assert.equal(cache.row.data.products[0].price, 88);
+  const offline = createCatalog({ now: cache.now, cache: { newerThan: () => new Promise(() => {}), claim: async () => { throw new Error("down"); } } });
+  const started = Date.now();
+  await offline.warm(50);
+  assert.ok(Date.now() - started < 1000);
+  assert.ok(offline.read().get("products-1"));
+});

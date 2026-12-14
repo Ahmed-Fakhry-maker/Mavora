@@ -168,7 +168,8 @@ export function guestShop({
   html,
   json,
   redirect,
-  shoppers,
+  reviews = async () => [],
+  notice,
   durable = false,
   authProvider,
   authConfigured,
@@ -187,6 +188,7 @@ export function guestShop({
     keywordSearchEnabled: true,
     serviceNotice: false,
     accountNavigation: false,
+    notice,
     durable,
     authProvider,
     authConfigured,
@@ -240,7 +242,7 @@ export function guestShop({
       const products = catalog.listing(new URLSearchParams("limit=6"));
       return html(
         200,
-        storefront({ ...options, categories, products }) + recentSection(resolve(state.recent).slice(0, 3), options),
+        (notice ? `<div class="wrap"><p class="shop-notice" role="status">${notice}</p></div>` : "") + storefront({ ...options, categories, products }) + recentSection(resolve(state.recent).slice(0, 3), options),
         "Fashion, electronics and home",
         products.items[0]?.images[0],
       );
@@ -280,7 +282,7 @@ export function guestShop({
         .slice(0, 3);
       const previous = resolve(state.recent).filter(p => p.id !== product.id).slice(0, 3);
       await recordView(product.id);
-      const reviewItems = await shoppers.reviews(product.id);
+      const reviewItems = await reviews(product.id);
       return html(
         200,
         shopProduct({ ...options, product, related, reviewItems }) + recentSection(previous, options),
@@ -290,7 +292,8 @@ export function guestShop({
     }
     if (["/account/", "/account/sign-in/", "/account/register/"].includes(path)) {
       if (session.shopper && path !== "/account/") return redirect(next || "/account/");
-      return html(200, profilePage(options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+      const deleted = !session.shopper && url.searchParams.get("deleted") === "1";
+      return html(200, profilePage(deleted ? { ...options, notice: "Your account and shopping data were deleted." } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
     }
     if (path === "/checkout/return/")
       return redirect("/account/orders/");

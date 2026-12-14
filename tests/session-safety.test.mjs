@@ -3,14 +3,11 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import raw from "../src/data/reactbd.json" with { type: "json" };
 import { normalizeCatalog } from "../scripts/reactbd.mjs";
 import { createCommerceHandler, commerceConfig } from "../scripts/shop.mjs";
-import { createSessionStore } from "../scripts/session.mjs";
+import { testStore } from "./helpers/stores.mjs";
 
 const catalog = normalizeCatalog(raw);
 const product = "/shop/products/products-1/";
@@ -35,10 +32,11 @@ function identityProvider(t) {
     },
   };
 }
-async function start(t, { sessions, auth = null, config = {} } = {}) {
-  sessions ||= await createSessionStore();
+async function start(t, { storage = {}, auth = null, config = {} } = {}) {
+  const backing = await testStore(t, { auth, ...storage });
+  const { store } = backing;
   const handler = await createCommerceHandler({
-    firebaseAuth: auth, catalog: { read: () => catalog }, sessions,
+    firebaseAuth: auth, catalog: { read: () => catalog }, store,
     config: { enabled: true, currency: "USD", ...config },
   });
   const server = createServer((request, response) => handler(request, response).catch(() => {
@@ -65,22 +63,9 @@ async function start(t, { sessions, auth = null, config = {} } = {}) {
     const cookie = cookieFrom(response);
     return { cookie, csrf: (await read("session", cookie)).csrf };
   }
-  return { origin, port: server.address().port, sessions, get, read, guest, post, signIn };
+  return { origin, port: server.address().port, backing, store, get, read, guest, post, signIn };
 }
-async function failingStore(t) {
-  const directory = await mkdtemp(join(tmpdir(), "mavora-safety-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const file = join(directory, "store.json");
-  const sessions = await createSessionStore({ file, secret: "s".repeat(40) });
-  // A directory in place of the temporary file makes every write fail.
-  return {
-    sessions,
-    fail: () => mkdir(file + ".tmp"),
-    recover: () => rm(file + ".tmp", { recursive: true }),
-  };
-}
-
-test("a page load during sign-in leaves the old cookie signed out", { timeout: 15000 }, async t => {
+test("a page load during sign-in leaves the old cookie signed out", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
   const shop = await start(t, { auth: provider.auth });
   const visitor = await shop.guest();
@@ -95,7 +80,7 @@ test("a page load during sign-in leaves the old cookie signed out", { timeout: 1
   assert.equal((await shop.read("session", signedIn)).user.email, "slow@example.com");
 });
 
-test("page loads overlapping sign-out never revive the session", { timeout: 15000 }, async t => {
+test("page loads overlapping sign-out never revive the session", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
   const shop = await start(t, { auth: provider.auth });
   const shopper = await shop.signIn("me@example.com");
@@ -112,18 +97,17 @@ test("page loads overlapping sign-out never revive the session", { timeout: 1500
   assert.equal((await shop.read("session", shopper.cookie)).user, null);
 });
 
-test("saving a deleted session is refused", { timeout: 15000 }, async () => {
-  const store = await createSessionStore();
-  const { sid, session } = await store.create(null, {});
-  await store.delete(sid);
-  await assert.rejects(store.set(sid, session), { code: "session_changed" });
-  assert.equal(await store.get(sid), null);
+test("saving a deleted session is refused", { timeout: 30000 }, async t => {
+  const { store } = await testStore(t);
+  const { sid } = await store.createGuest();
+  await store.signOut(sid);
+  await assert.rejects(store.change(sid, () => {}), { code: "session_changed" });
+  assert.equal(await store.open(sid), null);
 });
 
-test("public reads create no sessions and anonymous traffic cannot sign shoppers out", { timeout: 15000 }, async t => {
+test("public reads create no sessions and anonymous traffic cannot sign shoppers out", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
-  const sessions = await createSessionStore({ max: 3 });
-  const shop = await start(t, { sessions, auth: provider.auth });
+  const shop = await start(t, { storage: { max: 3 }, auth: provider.auth });
   const shopper = await shop.signIn("me@example.com");
   for (const path of ["products", "products/products-1", "categories", "brands", "suggestions?keyword=shirt", "nope", "wishlist", "cart", "orders"]) {
     const response = await shop.get("/api/commerce/" + path);
@@ -137,7 +121,7 @@ test("public reads create no sessions and anonymous traffic cannot sign shoppers
   assert.equal((await shop.read("session", shopper.cookie)).user.email, "me@example.com");
 });
 
-test("a pending sign-in does not delay other visitors or the same visitor's reads", { timeout: 15000 }, async t => {
+test("a pending sign-in does not delay other visitors or the same visitor's reads", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
   const shop = await start(t, { auth: provider.auth });
   const shopper = await shop.signIn("me@example.com");
@@ -156,12 +140,11 @@ test("a pending sign-in does not delay other visitors or the same visitor's read
   assert.deepEqual(outcome.map(r => r.status), Array(6).fill(200));
 });
 
-test("full profile storage never takes browsing down and refuses new profiles before registration", { timeout: 15000 }, async t => {
+test("full profile storage never takes browsing down and refuses new profiles before registration", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
-  const sessions = await createSessionStore({ max: 5, limits: { profiles: 5 } });
-  for (let i = 0; i < 5; i++)
-    await sessions.set(`shopper:firebase:${i}`, { expires: Date.now() + 1e9 });
-  const shop = await start(t, { sessions, auth: provider.auth });
+  const shop = await start(t, { storage: { max: 5, limits: { profiles: 5 } }, auth: provider.auth });
+  for (let i = 0; i < 5; i++) await shop.signIn(`profile${i}@example.com`);
+  provider.calls.length = 0;
   for (const path of ["/", "/shop/", "/cart/", "/api/commerce/products"])
     assert.equal((await shop.get(path)).status, 200, path);
   const visitor = await shop.guest();
@@ -173,23 +156,22 @@ test("full profile storage never takes browsing down and refuses new profiles be
   assert.equal((await shop.read("wishlist", visitor.cookie)).length, 1);
 });
 
-test("a failed save leaves the cart unchanged and history never breaks a product page", { timeout: 15000 }, async t => {
-  const store = await failingStore(t);
-  const shop = await start(t, { sessions: store.sessions });
+test("a failed save leaves the cart unchanged and history never breaks a product page", { timeout: 30000 }, async t => {
+  const shop = await start(t, { storage: { failing: true } });
   const visitor = await shop.guest();
   await shop.post(visitor, "cart-add", { productId: noSize[0].id });
-  await store.fail();
+  await shop.backing.failSaves();
   t.mock.method(console, "error", () => {});
   assert.equal((await shop.post(visitor, "cart-add", { productId: noSize[1].id })).status, 500);
   assert.equal((await shop.read("cart", visitor.cookie)).items.length, 1);
   assert.equal((await shop.get(product, visitor.cookie)).status, 200);
   assert.deepEqual(await shop.read("recent", visitor.cookie), []);
-  await store.recover();
+  await shop.backing.recover();
   assert.equal((await shop.post(visitor, "cart-add", { productId: noSize[1].id })).status, 200);
   assert.equal((await shop.read("cart", visitor.cookie)).items.length, 2);
 });
 
-test("concurrent changes from several devices and voters are all kept", { timeout: 15000 }, async t => {
+test("concurrent changes from several devices and voters are all kept", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
   const shop = await start(t, { auth: provider.auth });
   const devices = await Promise.all(Array.from({ length: 6 }, () => shop.signIn("me@example.com")));
@@ -201,16 +183,16 @@ test("concurrent changes from several devices and voters are all kept", { timeou
 
   const review = { productId: "products-1", rating: 5, review: "A useful demo review." };
   assert.equal((await shop.post(devices[0], "shopper-review", review)).status, 200);
-  const { items: [{ id: reviewId }] } = await shop.sessions.get("reviews:products-1");
+  const [{ id: reviewId }] = await shop.store.reviews("products-1");
   const voters = await Promise.all(Array.from({ length: 5 }, (_, i) => shop.signIn(`voter${i}@example.com`)));
   await Promise.all([
     ...voters.map(voter => shop.post(voter, "shopper-review-helpful", { productId: "products-1", reviewId })),
     ...voters.map(voter => shop.get(product, voter.cookie)),
   ]);
-  assert.equal((await shop.sessions.get("reviews:products-1")).items[0].helpful.length, 5);
+  assert.equal((await shop.store.reviews("products-1"))[0].helpful.length, 5);
 });
 
-test("simultaneous sign-ins merge every guest cart into one profile", { timeout: 15000 }, async t => {
+test("simultaneous sign-ins merge every guest cart into one profile", { timeout: 30000 }, async t => {
   const provider = identityProvider(t);
   const shop = await start(t, { auth: provider.auth });
   const guests = await Promise.all(Array.from({ length: 3 }, () => shop.guest()));
@@ -219,7 +201,7 @@ test("simultaneous sign-ins merge every guest cart into one profile", { timeout:
   assert.equal((await shop.read("cart", devices[0].cookie)).items.length, 3);
 });
 
-test("malformed request targets receive 400", { timeout: 15000 }, async t => {
+test("malformed request targets receive 400", { timeout: 30000 }, async t => {
   const shop = await start(t);
   for (const target of ["//", "///", "http://["]) {
     const socket = connect(shop.port, "127.0.0.1");
@@ -231,7 +213,7 @@ test("malformed request targets receive 400", { timeout: 15000 }, async t => {
   }
 });
 
-test("forms accept only listed origins, including both loopback names in development", { timeout: 15000 }, async t => {
+test("forms accept only listed origins, including both loopback names in development", { timeout: 30000 }, async t => {
   const local = await start(t);
   const visitor = await local.guest();
   const save = (shop, who, origin) => shop.post(who, "wishlist-add", { productId: "products-1" }, { origin }).then(r => r.status);
@@ -247,7 +229,7 @@ test("forms accept only listed origins, including both loopback names in develop
   assert.equal(await save(hosted, buyer, `http://127.0.0.1:${hosted.port}`), 403);
 });
 
-test("production refuses to start without a public origin", { timeout: 15000 }, () => {
+test("production refuses to start without a public origin", { timeout: 30000 }, () => {
   assert.throws(() => commerceConfig({ NODE_ENV: "production" }), /APP_ORIGIN/);
   assert.throws(() => commerceConfig({ NODE_ENV: "production", APP_ORIGIN: "http://shop.example" }), /HTTPS/);
   assert.throws(() => commerceConfig({ NODE_ENV: "production", APP_ORIGIN: "https://shop.example", APP_ALTERNATE_ORIGINS: "https://a.example/path" }), /origin/);

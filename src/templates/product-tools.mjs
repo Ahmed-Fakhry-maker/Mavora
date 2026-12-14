@@ -12,7 +12,8 @@ export function compareControl(p, session, back) {
 }
 
 export function productReviews(p, items, session, back) {
-  const mine = items.find((r) => r.author === session.shopperVersion);
+  if (!items) return '<section class="catalog-related product-reviews" id="reviews"><h2>Shopper reviews</h2><p>Reviews are temporarily unavailable. Please try again later.</p></section>';
+  const mine = items.find((r) => r.author === session.reviewerId);
   const average = items.length
     ? (items.reduce((n, r) => n + r.rating, 0) / items.length).toFixed(1)
     : null;
@@ -42,7 +43,7 @@ export function productReviews(p, items, session, back) {
     .slice(0, 20)
     .map(
       (r) =>
-        `<article class="shopper-review"><h3>${e(r.name)} · ${r.rating} / 5</h3><p class="review-date">${e(new Date(r.createdAt).toISOString().slice(0, 10))}${r.updatedAt ? " · Edited" : ""}</p><p class="review-text">${e(r.text)}</p>${session.shopper && r.author !== session.shopperVersion ? form("shopper-review-helpful", session.csrf, hidden("productId", p.id) + hidden("reviewId", r.id), `${r.helpful.includes(session.shopperVersion) ? "Undo helpful vote" : "Helpful"} (${r.helpful.length})`, { back }) : `<p>${r.helpful.length} helpful votes</p>`}</article>`,
+        `<article class="shopper-review"><h3>${e(r.name)} · ${r.rating} / 5</h3><p class="review-date">${e(new Date(r.createdAt).toISOString().slice(0, 10))}${r.updatedAt ? " · Edited" : ""}</p><p class="review-text">${e(r.text)}</p>${session.shopper && r.author !== session.reviewerId ? form("shopper-review-helpful", session.csrf, hidden("productId", p.id) + hidden("reviewId", r.id), `${r.helpful.includes(session.reviewerId) ? "Undo helpful vote" : "Helpful"} (${r.helpful.length})`, { back }) : `<p>${r.helpful.length} helpful votes</p>`}</article>`,
     )
     .join(
       "",
