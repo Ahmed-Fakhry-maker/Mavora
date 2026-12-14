@@ -58,11 +58,20 @@ function themeLabel() {
   );
   themeButton.setAttribute("aria-pressed", String(dark));
 }
+// Text colors change at once while some backgrounds fade, which briefly makes
+// text unreadable. Switch everything together instead.
+function setTheme(theme) {
+  const root = document.documentElement;
+  root.classList.add("theme-switching");
+  root.dataset.theme = theme;
+  void root.offsetWidth;
+  requestAnimationFrame(() => root.classList.remove("theme-switching"));
+}
 themeLabel();
 themeButton.addEventListener("click", () => {
   const next =
     document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
+  setTheme(next);
   try {
     localStorage.setItem("mavora-theme", next);
   } catch {
@@ -80,7 +89,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener(
       /* Use system preference. */
     }
     if (!saved) {
-      document.documentElement.dataset.theme = event.matches ? "dark" : "light";
+      setTheme(event.matches ? "dark" : "light");
       themeLabel();
     }
   },

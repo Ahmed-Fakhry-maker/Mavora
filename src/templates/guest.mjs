@@ -52,7 +52,7 @@ export function guestProduct(p, currency, options) {
   const body = `<nav class="shop-breadcrumbs" aria-label="Breadcrumb"><a href="/shop/">Shop</a><span>/</span><a href="${categoryPath(p.category)}">${e(p.category.name)}</a></nav>
   <div class="shop-detail catalog-detail"><h1 class="shop-product-title">${e(p.title)}</h1>
     <div class="shop-product-media">
-      <a class="product-zoom" href="${e(p.images[0])}" data-product-zoom aria-label="Enlarge product photo"><img class="shop-main-image" src="${e(p.images[0])}" alt="${e(p.representative ? p.category.name : p.title)}" width="720" height="620" fetchpriority="high" data-shop-image><span>Enlarge photo</span></a>
+      <a class="product-zoom" href="${e(p.images[0])}" data-product-zoom><img class="shop-main-image" src="${e(p.images[0])}" alt="${e(p.representative ? p.category.name : p.title)}" width="720" height="620" fetchpriority="high" data-shop-image><span>Enlarge photo</span></a>
       ${p.images.length > 1 ? `<div class="shop-gallery">${p.images.map((src, i) => `<a href="${e(src)}" data-gallery-view${i === 0 ? ' aria-current="true"' : ""} aria-label="View product image ${i + 1}"><img src="${e(src)}" alt="${e(p.title)} — view ${i + 1}" width="100" height="100" data-shop-image></a>`).join("")}</div>` : ""}
     </div>
     <div class="shop-product-copy">

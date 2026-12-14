@@ -533,3 +533,4 @@ input, select { accent-color: var(--blue); }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }

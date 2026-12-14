@@ -30,6 +30,9 @@ export const icon = (name) => {
   return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.arrow}</svg>`;
 };
 export const logo = `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 24" fill="none"><path pathLength="1" d="m2 21 6-18 6 12 6-12 6 18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="brand-word" aria-hidden="true">${[..."avora"].map((letter, index) => `<span class="brand-letter" style="--letter:${index}">${letter}</span>`).join("")}<span class="brand-period">.</span></span>`;
+// The drawn M and animated letters are decorative. Hidden text names the link, because
+// an aria-label would not contain the visible "avora." text (WCAG 2.5.3).
+const brandLink = `<a class="brand" href="/"><span class="sr-only">Mavora home</span>${logo}</a>`;
 export function layout({
   title,
   description,
@@ -59,11 +62,11 @@ export function layout({
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
     <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><link rel="stylesheet" href="/styles/catalog.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
   </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/" aria-label="Mavora home">${logo}</a>
+    <header class="site-header"><div class="wrap header-inner">${brandLink}
       <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
       <div class="header-actions"><nav class="commerce-access" aria-label="Shop access">${demo?`<a href="/wishlist/" aria-label="Wishlist"${active==="wishlist"?' aria-current="page"':""}>${icon("heart")}<span>Wishlist</span></a>`:""}<a href="/cart/" aria-label="Cart${demo ? ` ${cartCount} items` : ""}"${active === "cart" ? ' aria-current="page"' : ""}>${icon("bag")}<span>Cart</span> ${demo?`<b data-cart-count>${cartCount}</b>`:""}</a><a href="${accountHref}" aria-label="${escapeHTML(accountLabel)}" title="${escapeHTML(user ? accountName : accountLabel)}"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>${escapeHTML(accountLabel)}</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
     <main id="main" tabindex="-1"><div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div><a class="brand" href="/" aria-label="Mavora home">${logo}</a><p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a>${demo?"":'<a href="/account/">Your account</a>'}<a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">${demo?"Demo orders":"Your orders"}</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>${demo?"Demo catalog from ReactBD · Photography from Pexels and product suppliers":"Product data and images from Route"}</span><a href="/privacy/">Privacy</a></div></div></footer>
+    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div>${brandLink}<p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a>${demo?"":'<a href="/account/">Your account</a>'}<a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">${demo?"Demo orders":"Your orders"}</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>${demo?"Demo catalog from ReactBD · Photography from Pexels and product suppliers":"Product data and images from Route"}</span><a href="/privacy/">Privacy</a></div></div></footer>
   ${demo ? '<script type="module" src="/scripts/discovery.js"></script>' : ""}</body></html>`;
 }
