@@ -17,9 +17,17 @@ The first review's main conclusions stand. What changed:
 
 | Phase | Status |
 | --- | --- |
-| 0. Baseline | Implemented on branch `stabilize-sessions`. The CI workflow has not run on GitHub yet. |
-| 1. Session safety and availability | Implemented on the same branch: V01, V02, V06, V07, V08, N10, N11. |
-| 2–6 | Not started. |
+| 0. Baseline | Finished and live. |
+| 1. Session safety and availability | Finished and live: V01, V02, V06, V07, V08, N10, N11. |
+| 3. Shared durable storage | Implemented on branch `shared-storage`, not deployed: N01, N06, N12, and account deletion from E04. Waiting for a database, a preview test and the live test of 100 parallel requests. |
+| 2, 4–6 | Not started. |
+
+Phase 3 differences from the plan ([shared storage](shared-storage.md) describes the result):
+
+- Row locks made session revision numbers unnecessary.
+- V03 suggests "sign out everywhere" by changing the profile version. Reviews and votes used that version as the author ID, so this would have allowed a second review. The database has a permanent identity ID and a separate `auth_version`.
+- Shared limit counters exist and are tested, but the shop still counts changes per process. Connecting them needs a trusted client address, or everyone behind Vercel's proxy could share one limit; both belong to V04 in Phase 2.
+- Backups use a small Node command instead of `pg_dump`, so they need no PostgreSQL tools.
 
 The findings below describe the code at the baseline commit. Differences between the plan and what was built:
 
