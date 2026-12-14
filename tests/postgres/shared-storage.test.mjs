@@ -212,3 +212,15 @@ test("migrations run once, refuse edits, and a missing schema is reported clearl
   await client.end();
   await assert.rejects(migrate(database.url), /changed after it was applied/);
 });
+
+test("one server at a time refreshes the shared catalog", options, async (t) => {
+  const { store, open } = await testStore(t);
+  const claims = await Promise.all([store, open(), store, open()].map(({ catalog: shared }) => shared.claim(300000, 60000)));
+  assert.equal(claims.filter(Boolean).length, 1);
+  assert.equal(await store.catalog.newerThan(0), null);
+  const saved = await store.catalog.save({ products: ["é"] });
+  assert.deepEqual(await open().catalog.newerThan(0), { data: { products: ["é"] }, refreshed: saved });
+  assert.equal(await store.catalog.newerThan(saved), null);
+  assert.equal(await store.catalog.claim(300000, 60000), false);
+  assert.equal(await store.catalog.claim(0, 60000), true);
+});

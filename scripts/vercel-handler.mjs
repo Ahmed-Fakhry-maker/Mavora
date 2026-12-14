@@ -1,8 +1,12 @@
 import { readFile } from "node:fs/promises";
+import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import { createCommerceHandler, commerceConfig } from "./shop.mjs";
+import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { maintenance } from "./maintenance.mjs";
+import { openStore } from "./store.mjs";
 
 // A Vercel Function receives Node requests; it must not open a listening socket.
-// Keep one handler (and its demo session store) per warm function instance.
+// Instances share nothing but the database, so there is no memory fallback here.
 const { VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL, VERCEL_URL, VERCEL_BRANCH_URL } = process.env;
 // A preview is reachable at its deployment URL and its branch URL.
 const hostnames = VERCEL_ENV === "production"
@@ -17,11 +21,16 @@ const config = commerceConfig({
   // An explicit production origin stays the only accepted one.
   APP_ALTERNATE_ORIGINS: VERCEL_ENV === "production" ? "" : origins.slice(1).join(","),
 });
-const handleCommerce = await createCommerceHandler({ config });
+const firebaseAuth = createFirebaseAuth();
+// Close idle connections before an instance is suspended.
+const store = await openStore({ auth: firebaseAuth, shared: true, onPool: attachDatabasePool });
+const handleCommerce = await createCommerceHandler({ config, store, firebaseAuth, background: waitUntil });
+const handleMaintenance = maintenance({ store, secret: process.env.CRON_SECRET });
 const notFound = await readFile(new URL("../dist/404.html", import.meta.url));
 
 export default async function handler(request, response) {
   try {
+    if (await handleMaintenance(request, response)) return;
     if (await handleCommerce(request, response)) return;
   } catch (error) {
     console.error("Unhandled storefront error.", error);

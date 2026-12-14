@@ -201,7 +201,7 @@ async function readBody(request, action) {
 export async function createCommerceHandler({
   // Only explicitly injected clients use the legacy account integration.
   client,
-  catalog = client ? null : createCatalog(),
+  catalog,
   config = client ? commerceConfig() : commerceConfig({
     NODE_ENV:process.env.NODE_ENV, APP_ORIGIN:process.env.APP_ORIGIN,
     COMMERCE_ENABLED:process.env.COMMERCE_ENABLED,
@@ -212,11 +212,18 @@ export async function createCommerceHandler({
   sessions,
   firebaseAuth = createFirebaseAuth(),
   store,
+  // Registers work that continues after the response, such as a catalog refresh.
+  background,
 } = {}) {
-  if (catalog) store ||= sessions
-    ? createMemoryStore({ sessions, auth: firebaseAuth })
-    : await openStore({ auth: firebaseAuth });
-  else sessions ||= await createSessionStore({
+  if (catalog || !client) {
+    store ||= sessions
+      ? createMemoryStore({ sessions, auth: firebaseAuth })
+      : await openStore({ auth: firebaseAuth });
+    if (!catalog) {
+      catalog = createCatalog({ cache: store.catalog, background });
+      await catalog.warm();
+    }
+  } else sessions ||= await createSessionStore({
     file: process.env.COMMERCE_SESSION_FILE,
     secret: process.env.COMMERCE_SESSION_SECRET,
   });

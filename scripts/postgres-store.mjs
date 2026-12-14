@@ -332,7 +332,7 @@ export function createPostgresStore({
       // Give one server at a time the job of contacting the supplier.
       claim: async (maxAge, hold) => (await transaction((query) => query(`UPDATE catalog_cache SET claimed_until = now() + $2 * interval '1 millisecond'
         WHERE id = 1 AND coalesce(claimed_until <= now(), true) AND coalesce(refreshed_at <= now() - $1 * interval '1 millisecond', true) RETURNING 1`, [maxAge, hold]))).length > 0,
-      save: async (data) => (await transaction((query) => query("UPDATE catalog_cache SET data = $1, refreshed_at = now(), claimed_until = NULL WHERE id = 1 RETURNING refreshed_at", [JSON.stringify(data)])))[0].refreshed_at.getTime(),
+      save: async (data) => (await transaction((query) => query("UPDATE catalog_cache SET data = $1, refreshed_at = date_trunc('milliseconds', now()), claimed_until = NULL WHERE id = 1 RETURNING refreshed_at", [JSON.stringify(data)])))[0].refreshed_at.getTime(),
     },
     close: () => pool.end(),
   };
