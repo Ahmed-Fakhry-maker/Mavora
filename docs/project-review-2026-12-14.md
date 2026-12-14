@@ -19,7 +19,7 @@ The first review's main conclusions stand. What changed:
 | --- | --- |
 | 0. Baseline | Finished and live. |
 | 1. Session safety and availability | Finished and live: V01, V02, V06, V07, V08, N10, N11. |
-| 3. Shared durable storage | Implemented on branch `shared-storage`, not deployed: N01, N06, N12, and account deletion from E04. Waiting for a database, a preview test and the live test of 100 parallel requests. |
+| 3. Shared durable storage | Implemented on branch `shared-storage`, not deployed: N01, N06, N12, and account deletion from E04. The hosted database is connected and its production branch is migrated. Waiting for a preview test, `CRON_SECRET`, a first backup and the live test of 100 parallel requests. |
 | 2, 4–6 | Not started. |
 
 Phase 3 differences from the plan ([shared storage](shared-storage.md) describes the result):

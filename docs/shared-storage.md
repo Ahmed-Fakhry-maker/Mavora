@@ -30,6 +30,8 @@ Choose a database region next to the functions: AWS `us-east-1` for Vercel `iad1
 5. Merge to `main`. The build stops if the database is missing or not migrated, and the old site stays live.
 6. Send 100 parallel requests with one cookie and check that all keep their session.
 
+If Neon is connected through Vercel's Storage page, it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` itself, for Production as well as Preview, so steps 2 and 4 only need `CRON_SECRET`. Before testing a preview, check in Neon that it uses its own branch and not production's. A deployment built before the connection must be rebuilt to use it.
+
 To undo, roll back to the previous deployment in Vercel; the database is not affected. Later schema changes must be additive, so the previous release keeps working while the new one starts.
 
 ## Migrations
@@ -56,4 +58,4 @@ Run `npm run db:backup` weekly and before every migration. It writes an encrypte
 4. Compare the printed counts with those from the backup, sign in on a preview that uses the new database, then point `DATABASE_URL` at it and redeploy.
 5. Delete again any account that was deleted after the backup was made.
 
-`tests/postgres/data-tools.test.mjs` performs a full backup and restore on every CI run. Repeat the drill by hand with the hosted database after the first rollout.
+`tests/postgres/data-tools.test.mjs` performs a full backup and restore on every CI run, on PostgreSQL 17. The storage suite was also run once on 18.7, the major version of the hosted database. Repeat the drill by hand with the hosted database after the first rollout.
