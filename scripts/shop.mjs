@@ -24,6 +24,7 @@ import { profileEnded } from "./shoppers.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { openStore } from "./store.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
   createSessionStore,
@@ -232,7 +233,7 @@ export async function createCommerceHandler({
     carts = client && cartService(client),
     reviews = client && reviewService(client);
   const locks = new Map(),
-    limits = new Map(),
+    countHere = createLocalLimiter(),
     cache = new Map();
   async function cached(key, fn) {
     const entry = cache.get(key);
@@ -278,18 +279,8 @@ export async function createCommerceHandler({
       return items;
     });
   }
-  function rateLimit(request) {
-    const now = Date.now(),
-      key = request.socket.remoteAddress;
-    for (const [k, v] of limits) if (v.expires < now) limits.delete(k);
-    const entry = limits.get(key) || { count: 0, expires: now + 60000 };
-    if (++entry.count > 40 || limits.size > 10000)
-      throw new CommerceError(
-        "Too many requests. Wait a minute before trying again.",
-        429,
-      );
-    limits.set(key, entry);
-  }
+  // Only the legacy integration still counts its changes per server.
+  const rateLimit = (address) => assertAllowed(countHere(`change:${address}`, rules.legacyChange));
   return async function handleCommerce(request, response) {
     const url = URL.parse(request.url, "http://localhost");
     if (!url) {
@@ -301,6 +292,7 @@ export async function createCommerceHandler({
       return true;
     }
     const path = url.pathname;
+    const address = clientAddress(request, config.proxy);
     // Provider deployments may append their own success/cancel paths to the base URL.
     const normalizedPath = path.replace(/\/{2,}/g, "/").replace(/\/$/, "");
     const paymentReturn = ["/allorders", "/checkout/return/allorders"].includes(normalizedPath);
@@ -315,6 +307,12 @@ export async function createCommerceHandler({
     }
     const infoType = { "/about/": "about", "/contact/": "contact", "/privacy/": "privacy" }[path];
     if (infoType && config.enabled && (catalog || config.accountsEnabled) && ["GET", "HEAD"].includes(request.method)) {
+      const visit = countHere(`request:${address}`, rules.request);
+      if (!visit.allowed) {
+        response.writeHead(429, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": visit.retryAfter });
+        response.end("Too many requests. Wait a minute before trying again.");
+        return true;
+      }
       const sessionId = cookieId(request);
       // The cart count is optional here, so an outage must not break the page.
       const current = !sessionId ? null : catalog
@@ -408,6 +406,7 @@ export async function createCommerceHandler({
           503,
           "feature_disabled",
         );
+      assertAllowed(countHere(`request:${address}`, rules.request));
       if(catalog){
         const reading = ["GET", "HEAD"].includes(request.method);
         if (!reading && (!api || request.method !== "POST"))
@@ -460,7 +459,6 @@ export async function createCommerceHandler({
           await guestShop({ ...context, session }).render();
           return true;
         }
-        rateLimit(request);
         const action = endpoint;
         if (!Object.hasOwn(actionFields, action)) throw new CommerceError("Shop endpoint not found.", 404);
         const body = await readBody(request, action);
@@ -472,6 +470,11 @@ export async function createCommerceHandler({
         const lockedSid = sid;
         try {
           if (signingIn && session.shopper) throw new CommerceError("Sign out before switching profiles.");
+          // Deleting an account checks its password, so it counts as a sign-in attempt.
+          const account = signingIn ? body.email : action === "shopper-delete" && session.shopper?.email;
+          await spend(store, action === "shopper-register" ? [["registerAddress", address]]
+            : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase()]]
+            : [["change", sid]]);
           // The identity provider can be slow, so contact it before any lock or transaction.
           const verified = signingIn && await store.verify(action, body);
           let destination;
@@ -484,12 +487,12 @@ export async function createCommerceHandler({
           } else if (action === "shopper-delete") {
             if (!session.shopper) throw profileEnded();
             if (!firebaseAuth?.confirm) throw new CommerceError("Account deletion is not available on this server.", 503);
-            const account = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
+            const user = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
             // Delete shopping first: if Firebase then fails, the shopper can sign in and
             // repeat it, while the other order could leave data nobody can reach.
-            ({ sid, session } = await store.deleteShopper(sid, account.uid));
+            ({ sid, session } = await store.deleteShopper(sid, user.uid));
             response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
-            try { await account.remove(); } catch (error) {
+            try { await user.remove(); } catch (error) {
               console.error("A Firebase account was not deleted.", error.name);
               throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
             }
@@ -555,7 +558,7 @@ export async function createCommerceHandler({
             503,
             "feature_disabled",
           );
-        rateLimit(request);
+        rateLimit(address);
         const body = await readBody(request, action);
         requireCSRF(request, session, body, origins);
         if (action === "checkout") checkoutSubmission = body;
@@ -873,6 +876,7 @@ export async function createCommerceHandler({
       if (response.headersSent) return true;
       const known = error instanceof CommerceError;
       const status = known ? error.status : 500;
+      if (error.retryAfter) response.setHeader("Retry-After", error.retryAfter);
       const message = known
         ? error.message
         : "The shop could not complete this request. Please try again later.";

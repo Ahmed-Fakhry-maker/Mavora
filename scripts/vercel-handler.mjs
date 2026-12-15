@@ -13,14 +13,14 @@ const hostnames = VERCEL_ENV === "production"
   ? [VERCEL_PROJECT_PRODUCTION_URL]
   : [VERCEL_URL, VERCEL_BRANCH_URL];
 const origins = [process.env.APP_ORIGIN, ...hostnames.filter(Boolean).map(host => `https://${host}`)].filter(Boolean);
-const config = commerceConfig({
+const config = { ...commerceConfig({
   NODE_ENV: "production",
   COMMERCE_ENABLED: process.env.COMMERCE_ENABLED,
   CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD",
   APP_ORIGIN: origins[0],
   // An explicit production origin stays the only accepted one.
   APP_ALTERNATE_ORIGINS: VERCEL_ENV === "production" ? "" : origins.slice(1).join(","),
-});
+}), proxy: "vercel" };
 const firebaseAuth = createFirebaseAuth();
 // Close idle connections before an instance is suspended.
 const store = await openStore({ auth: firebaseAuth, shared: true, onPool: attachDatabasePool });

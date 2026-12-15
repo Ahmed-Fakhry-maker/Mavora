@@ -111,6 +111,11 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
   const cleanup = authorization => fetch(base + "/api/maintenance/cleanup", { headers: { authorization } });
   assert.equal((await cleanup("Bearer wrong")).status, 401);
   assert.equal((await cleanup(`Bearer ${process.env.CRON_SECRET}`)).status, 200);
+  // Vercel sets this header itself, so each visitor has a limit of their own.
+  const visit = address => fetch(base + "/api/commerce/categories", { headers: { "x-forwarded-for": address } }).then(r => r.status);
+  for (let i = 0; i < 300; i++) assert.equal(await visit("192.0.2.1"), 200);
+  assert.equal(await visit("192.0.2.1"), 429);
+  assert.equal(await visit("192.0.2.2"), 200);
   const missing = await fetch(base + "/missing-page/");
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /This page took a different path/);
