@@ -99,6 +99,14 @@ export function createFirebaseAuth({
     );
     return { response, value: await response.json() };
   }
+  // `continueUrl` is where Firebase's own page leads back to. Firebase refuses to
+  // send anything when that domain is not authorized, so then send without it.
+  async function sendCode(payload, continueUrl) {
+    const answer = await call("sendOobCode", { ...payload, continueUrl });
+    if (answer.response.ok || !continueUrl || !/_CONTINUE_URI$/.test(codeOf(answer.value))) return answer;
+    console.error("Emails have no link back to the shop. Add its domain to Firebase's Authorized domains.", codeOf(answer.value));
+    return call("sendOobCode", payload);
+  }
   function requireConfigured() {
     if (!configured)
       throw new CommerceError("Sign-in is not configured yet. Please try again later.", 503, "auth_not_configured");
@@ -146,9 +154,9 @@ export function createFirebaseAuth({
     },
     // Runs after the reply was sent, so its result and duration cannot reveal
     // whether an account exists. It never rejects.
-    async sendReset(email) {
+    async sendReset(email, continueUrl) {
       let response, value, failed;
-      try { ({ response, value } = await call("sendOobCode", { requestType: "PASSWORD_RESET", email })); } catch (error) { failed = error; }
+      try { ({ response, value } = await sendCode({ requestType: "PASSWORD_RESET", email }, continueUrl)); } catch (error) { failed = error; }
       if (!response?.ok && codeOf(value) !== "EMAIL_NOT_FOUND")
         console.error("A password reset message was not sent.", safeReason(value, failed, response));
     },
@@ -163,9 +171,9 @@ export function createFirebaseAuth({
       if (!response.ok) throw failure(value);
       return emailAddress(value?.email);
     },
-    async sendVerification(idToken) {
+    async sendVerification(idToken, continueUrl) {
       let response, value, failed;
-      try { ({ response, value } = await call("sendOobCode", { requestType: "VERIFY_EMAIL", idToken })); } catch (error) { failed = error; }
+      try { ({ response, value } = await sendCode({ requestType: "VERIFY_EMAIL", idToken }, continueUrl)); } catch (error) { failed = error; }
       if (response?.ok) return;
       console.error("A confirmation message was not sent.", safeReason(value, failed, response));
       throw new CommerceError("The message could not be sent right now. Try again in a few minutes.", 503, "email_unavailable");

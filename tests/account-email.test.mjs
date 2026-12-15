@@ -195,6 +195,31 @@ test("signing in needs an email address confirmed by a button", options, async (
   assert.match(again.html, /already confirmed/);
 });
 
+test("Firebase's own pages lead back to the shop, and an unknown domain never stops a message", options, async (t) => {
+  const { firebase, shop, browser, mails } = await start(t);
+  const logged = [];
+  t.mock.method(console, "error", (...args) => logged.push(args.map(String).join(" ")));
+  const visitor = browser();
+  const ask = async () => visitor.submit(await visitor.visit("/account/forgot-password/"), "password-forgot", { email: "sam@example.com" });
+  await visitor.register("sam@example.com");
+  await visitor.signIn("sam@example.com", "old-password");
+  await ask();
+  const [first, second] = await until(() => mails("VERIFY_EMAIL").length === 2 && mails("VERIFY_EMAIL"));
+  const reset = await until(() => mails("PASSWORD_RESET")[0]);
+  for (const mail of [first, second, reset]) assert.equal(new URL(mail.continueUrl).origin, shop.origin);
+  const back = async (mail) => (await browser().visit(mail.continueUrl.slice(shop.origin.length))).html;
+  assert.match(await back(first), /Your email address is confirmed\. Sign in to continue/);
+  assert.match(await back(reset), /Your password was changed\. Sign in with your new password/);
+  firebase.state.unknownDomain = true;
+  assert.match((await visitor.signIn("sam@example.com", "old-password")).html, /We sent a new link/);
+  await ask();
+  await until(() => mails("PASSWORD_RESET").length === 2);
+  assert.equal(mails("VERIFY_EMAIL").length, 3);
+  assert.equal(mails("VERIFY_EMAIL")[2].continueUrl, undefined);
+  assert.match(logged.join("\n"), /Authorized domains/);
+  assert.doesNotMatch(logged.join("\n"), /sam@|token/);
+});
+
 test("signing in unconfirmed sends another link, within limits", options, async (t) => {
   const { firebase, browser, mails } = await start(t);
   const visitor = browser();
