@@ -335,7 +335,7 @@ export async function createCommerceHandler({
       const current = !sessionId ? null : catalog
         ? await openSession(sessionId).catch(() => null)
         : await sessions.get(sessionId);
-      const user = catalog ? null : current?.user;
+      const user = catalog ? current?.shopper : current?.user;
       if (user || catalog) {
         response.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
@@ -487,7 +487,7 @@ export async function createCommerceHandler({
             : resetEmail ? [["emailAddress", address], ["resetAccount", resetEmail.toLowerCase()]]
             : ["password-reset", "email-verify"].includes(action) ? [["resetAddress", address]]
             : action === "email-send" && session.shopper ? [["verifyAccount", session.shopper.email.toLowerCase()]]
-            : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase()]]
+            : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase().slice(0, 254)]]
             : [["change", sid]]);
           // The identity provider can be slow, so contact it before any lock or transaction.
           const verified = signingIn && await store.verify(action, body);

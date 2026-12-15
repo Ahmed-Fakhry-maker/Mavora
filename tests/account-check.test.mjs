@@ -105,6 +105,17 @@ test("simultaneous requests share one check, and late ones wait for its answer",
   assert.equal(refreshes(), 2);
 });
 
+test("support pages show who is signed in", options, async (t) => {
+  const { shop, member } = await start(t);
+  const a = await member("a@example.com");
+  const label = async (get, path) => (await (await get(path)).text()).match(/aria-label="(Your profile|Sign in)"/)?.[1];
+  const visitor = await shop.shopper();
+  for (const path of ["/about/", "/contact/", "/privacy/"]) {
+    assert.equal(await label(a.get, path), "Your profile", path);
+    assert.equal(await label(visitor.get, path), "Sign in", path);
+  }
+});
+
 test("the account page signs out every browser without JavaScript", options, async (t) => {
   const { member } = await start(t);
   const [a, a2, b] = [await member("a@example.com"), await member("a@example.com"), await member("b@example.com")];
