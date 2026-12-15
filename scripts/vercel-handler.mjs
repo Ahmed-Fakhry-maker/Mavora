@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import { createCommerceHandler, commerceConfig } from "./shop.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { secure } from "./headers.mjs";
 import { maintenance } from "./maintenance.mjs";
 import { openStore } from "./store.mjs";
 
@@ -13,14 +14,14 @@ const hostnames = VERCEL_ENV === "production"
   ? [VERCEL_PROJECT_PRODUCTION_URL]
   : [VERCEL_URL, VERCEL_BRANCH_URL];
 const origins = [process.env.APP_ORIGIN, ...hostnames.filter(Boolean).map(host => `https://${host}`)].filter(Boolean);
-const config = commerceConfig({
+const config = { ...commerceConfig({
   NODE_ENV: "production",
   COMMERCE_ENABLED: process.env.COMMERCE_ENABLED,
   CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD",
   APP_ORIGIN: origins[0],
   // An explicit production origin stays the only accepted one.
   APP_ALTERNATE_ORIGINS: VERCEL_ENV === "production" ? "" : origins.slice(1).join(","),
-});
+}), proxy: "vercel" };
 const firebaseAuth = createFirebaseAuth();
 // Close idle connections before an instance is suspended.
 const store = await openStore({ auth: firebaseAuth, shared: true, onPool: attachDatabasePool });
@@ -29,6 +30,7 @@ const handleMaintenance = maintenance({ store, secret: process.env.CRON_SECRET }
 const notFound = await readFile(new URL("../dist/404.html", import.meta.url));
 
 export default async function handler(request, response) {
+  secure(response);
   try {
     if (await handleMaintenance(request, response)) return;
     if (await handleCommerce(request, response)) return;

@@ -20,10 +20,14 @@ import {
 } from "./commerce-models.mjs";
 import { createCatalog } from "./reactbd.mjs";
 import { guestShop } from "./guest-shop.mjs";
-import { profileEnded } from "./shoppers.mjs";
+import { emptyShopping, profileEnded } from "./shoppers.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { openStore } from "./store.mjs";
-import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { createFirebaseAuth, emailAddress } from "./firebase-auth.mjs";
+import { emailPage } from "../src/templates/auth.mjs";
+import { legacyHeaders, secure, securityHeaders } from "./headers.mjs";
+import { createSessionCheck } from "./session-check.mjs";
+import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
   createSessionStore,
@@ -134,7 +138,11 @@ const actionFields = {
   "shopper-register": ["email", "username", "name", "password", "rePassword", "next"],
   "shopper-login": ["email", "username", "password", "next"],
   "shopper-logout": [],
+  "shopper-logout-all": [],
   "shopper-delete": ["password"],
+  "email-verify": ["oobCode"],
+  "password-forgot": ["email"],
+  "password-reset": ["oobCode", "password", "rePassword"],
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
   "shopper-review-helpful": ["productId", "reviewId"],
@@ -145,6 +153,11 @@ const actionFields = {
   "review-add": ["productId", "review", "rating"],
   "review-update": ["productId", "reviewId", "review", "rating"],
   "review-delete": ["productId", "reviewId"],
+};
+// The form to show again, with its message, when one of these is refused.
+const accountForms = {
+  "shopper-register": "register", "shopper-login": "sign-in", "shopper-delete": "sign-in",
+  "email-verify": "confirm", "password-forgot": "forgot", "password-reset": "reset",
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
@@ -231,8 +244,19 @@ export async function createCommerceHandler({
   const accounts = client && accountService(client),
     carts = client && cartService(client),
     reviews = client && reviewService(client);
+  // Every use of a stored session goes through this, so a disabled account is noticed.
+  const openSession = catalog && createSessionCheck({ store, auth: firebaseAuth });
+  // The password was right, but nobody has shown that they own the address yet.
+  async function refuseUnconfirmed(email, idToken) {
+    const refuse = (message, status = 403) => new CommerceError(`Confirm your email address before signing in. ${message}`, status, "email_unverified");
+    const { allowed } = await store.consume(`verifyAccount:${email}`, rules.verifyAccount);
+    if (!allowed) throw refuse("Use the link we already sent you, or try again in an hour to get another.");
+    try { await firebaseAuth.sendVerification(idToken); }
+    catch { throw refuse("The message with the link could not be sent right now. Try again in a few minutes.", 503); }
+    throw refuse("We sent a new link to your inbox. Check your spam folder too.");
+  }
   const locks = new Map(),
-    limits = new Map(),
+    countHere = createLocalLimiter(),
     cache = new Map();
   async function cached(key, fn) {
     const entry = cache.get(key);
@@ -278,19 +302,10 @@ export async function createCommerceHandler({
       return items;
     });
   }
-  function rateLimit(request) {
-    const now = Date.now(),
-      key = request.socket.remoteAddress;
-    for (const [k, v] of limits) if (v.expires < now) limits.delete(k);
-    const entry = limits.get(key) || { count: 0, expires: now + 60000 };
-    if (++entry.count > 40 || limits.size > 10000)
-      throw new CommerceError(
-        "Too many requests. Wait a minute before trying again.",
-        429,
-      );
-    limits.set(key, entry);
-  }
+  // Only the legacy integration still counts its changes per server.
+  const rateLimit = (address) => assertAllowed(countHere(`change:${address}`, rules.legacyChange));
   return async function handleCommerce(request, response) {
+    secure(response, catalog ? securityHeaders : legacyHeaders);
     const url = URL.parse(request.url, "http://localhost");
     if (!url) {
       response.writeHead(400, {
@@ -301,6 +316,7 @@ export async function createCommerceHandler({
       return true;
     }
     const path = url.pathname;
+    const address = clientAddress(request, config.proxy);
     // Provider deployments may append their own success/cancel paths to the base URL.
     const normalizedPath = path.replace(/\/{2,}/g, "/").replace(/\/$/, "");
     const paymentReturn = ["/allorders", "/checkout/return/allorders"].includes(normalizedPath);
@@ -315,17 +331,22 @@ export async function createCommerceHandler({
     }
     const infoType = { "/about/": "about", "/contact/": "contact", "/privacy/": "privacy" }[path];
     if (infoType && config.enabled && (catalog || config.accountsEnabled) && ["GET", "HEAD"].includes(request.method)) {
+      const visit = countHere(`request:${address}`, rules.request);
+      if (!visit.allowed) {
+        response.writeHead(429, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": visit.retryAfter });
+        response.end("Too many requests. Wait a minute before trying again.");
+        return true;
+      }
       const sessionId = cookieId(request);
       // The cart count is optional here, so an outage must not break the page.
       const current = !sessionId ? null : catalog
-        ? await store.open(sessionId).catch(() => null)
+        ? await openSession(sessionId).catch(() => null)
         : await sessions.get(sessionId);
-      const user = catalog ? null : current?.user;
+      const user = catalog ? current?.shopper : current?.user;
       if (user || catalog) {
         response.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
         });
         response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user, demo: !!catalog, cartCount:current?.reactbd?.lines.reduce((sum,l)=>sum+l.count,0)??0 }));
         return true;
@@ -355,14 +376,6 @@ export async function createCommerceHandler({
     // A disabled integration serves the explicit static entry-page fallback.
     if (!config.enabled && ["/", "/shop/"].includes(path)) return false;
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("Referrer-Policy", "same-origin");
-    response.setHeader(
-      "Content-Security-Policy",
-      catalog
-        ? "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; img-src 'self' https://images.pexels.com https://i.ibb.co https://fakestoreapi.com"
-        : "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
-    );
     const json = (status, data) => {
       response.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",
@@ -408,6 +421,7 @@ export async function createCommerceHandler({
           503,
           "feature_disabled",
         );
+      assertAllowed(countHere(`request:${address}`, rules.request));
       if(catalog){
         const reading = ["GET", "HEAD"].includes(request.method);
         if (!reading && (!api || request.method !== "POST"))
@@ -417,7 +431,7 @@ export async function createCommerceHandler({
         const browsing = publicData || (!api && (["/", "/shop/", "/shop/finder/"].includes(path) || path.startsWith("/shop/products/")));
         let storageDown = false;
         try {
-          session = sid && !(reading && publicData) ? await store.open(sid) : null;
+          session = sid && !(reading && publicData) ? await openSession(sid) : null;
           // Only pages with forms and the session endpoint need a stored session.
           if (!session && request.method === "GET" && (!api || endpoint === "session")) {
             ({ sid, session } = await store.createGuest(sid));
@@ -425,7 +439,7 @@ export async function createCommerceHandler({
           }
         } catch (error) {
           // Products stay available without storage; personal pages and changes do not.
-          if (!reading || !browsing || !["storage_unavailable", "busy"].includes(error.code)) throw error;
+          if (!reading || !browsing || !["storage_unavailable", "busy", "auth_unavailable"].includes(error.code)) throw error;
           storageDown = true;
         }
         // Other anonymous reads use an empty session that is never saved.
@@ -460,36 +474,70 @@ export async function createCommerceHandler({
           await guestShop({ ...context, session }).render();
           return true;
         }
-        rateLimit(request);
         const action = endpoint;
         if (!Object.hasOwn(actionFields, action)) throw new CommerceError("Shop endpoint not found.", 404);
         const body = await readBody(request, action);
         requireCSRF(request, session, body, origins);
         const signingIn = ["shopper-register", "shopper-login"].includes(action);
-        if (signingIn || action === "shopper-delete") shopperSubmission = body;
+        if (Object.hasOwn(accountForms, action)) shopperSubmission = body;
+        if (/^(password|email)-/.test(action) && !firebaseAuth?.configured)
+          throw new CommerceError("Sign-in is not configured yet. Please try again later.", 503, "auth_not_configured");
+        const resetEmail = action === "password-forgot" && emailAddress(body.email);
         if (locks.has(sid)) throw new CommerceError("Another change is in progress.", 409, "busy");
         locks.set(sid, true);
         const lockedSid = sid;
         try {
           if (signingIn && session.shopper) throw new CommerceError("Sign out before switching profiles.");
+          // Deleting an account checks its password, so it counts as a sign-in attempt.
+          const account = signingIn ? body.email : action === "shopper-delete" && session.shopper?.email;
+          await spend(store, action === "shopper-register" ? [["registerAddress", address]]
+            : resetEmail ? [["emailAddress", address], ["resetAccount", resetEmail.toLowerCase()]]
+            : ["password-reset", "email-verify"].includes(action) ? [["resetAddress", address]]
+            : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase().slice(0, 254)]]
+            : [["change", sid]]);
           // The identity provider can be slow, so contact it before any lock or transaction.
           const verified = signingIn && await store.verify(action, body);
           let destination;
-          if (signingIn) {
+          if (signingIn && firebaseAuth?.sendVerification && !verified.emailVerified) {
+            if (action === "shopper-login") await refuseUnconfirmed(String(body.email).trim().toLowerCase(), verified.idToken);
+            // Registration succeeded, whatever happens to this message: signing in sends another.
+            const sending = firebaseAuth.sendVerification(verified.idToken).catch(() => {});
+            background?.(sending);
+            const next = safeReturn(body.next);
+            destination = `/account/sign-in/?emailed=1${next === "/account/" ? "" : `&next=${encodeURIComponent(next)}`}`;
+          } else if (signingIn) {
             ({ sid, session } = await store.signIn(sid, verified));
             destination = safeReturn(body.next);
+          } else if (action === "email-verify") {
+            await firebaseAuth.confirmEmail(body.oobCode);
+            destination = "/account/?verified=1";
+          } else if (resetEmail) {
+            // Reply first: waiting would reveal by its duration whether the account exists.
+            const sending = firebaseAuth.sendReset(resetEmail);
+            background?.(sending);
+            destination = "/account/forgot-password/?sent=1";
+          } else if (action === "password-reset") {
+            const email = await firebaseAuth.resetPassword(body);
+            // Without this, Firebase's answer would still end them at their next check.
+            await store.endAccount(email).catch((error) => console.error("Sessions were not ended after a password reset.", error.code || error.name));
+            session = await store.open(sid);
+            if (!session) ({ sid, session } = await store.createGuest(sid));
+            destination = "/account/?reset=1";
           } else if (action === "shopper-logout") {
             ({ sid, session } = await store.signOut(sid));
             destination = "/account/";
+          } else if (action === "shopper-logout-all") {
+            ({ sid, session } = await store.signOutEverywhere(sid));
+            destination = "/account/?signedout=1";
           } else if (action === "shopper-delete") {
             if (!session.shopper) throw profileEnded();
             if (!firebaseAuth?.confirm) throw new CommerceError("Account deletion is not available on this server.", 503);
-            const account = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
+            const user = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
             // Delete shopping first: if Firebase then fails, the shopper can sign in and
             // repeat it, while the other order could leave data nobody can reach.
-            ({ sid, session } = await store.deleteShopper(sid, account.uid));
+            ({ sid, session } = await store.deleteShopper(sid, user.uid));
             response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
-            try { await account.remove(); } catch (error) {
+            try { await user.remove(); } catch (error) {
               console.error("A Firebase account was not deleted.", error.name);
               throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
             }
@@ -503,6 +551,7 @@ export async function createCommerceHandler({
               guestShop({ ...context, session: latest }).change(action, body)));
           }
           if (sid !== lockedSid) response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
+          session.reactbd ??= emptyShopping();
           const shop = guestShop({ ...context, session: structuredClone(session) });
           destination ||= safeReturn(body._return, action.startsWith("wishlist-") ? "/wishlist/" : action.startsWith("compare-") ? "/shop/compare/" : action === "recent-clear" ? "/shop/recent/" : "/cart/");
           if (wantsJSON) json(200, { redirect: destination, cartCount: shop.count(), compared: session.reactbd.compared || [], ...(["cart-quantity", "cart-remove", "cart-restore", "cart-clear"].includes(action) ? { cart: shop.cart(), cartHTML: shop.cartHTML() } : {}) });
@@ -555,7 +604,7 @@ export async function createCommerceHandler({
             503,
             "feature_disabled",
           );
-        rateLimit(request);
+        rateLimit(address);
         const body = await readBody(request, action);
         requireCSRF(request, session, body, origins);
         if (action === "checkout") checkoutSubmission = body;
@@ -873,6 +922,7 @@ export async function createCommerceHandler({
       if (response.headersSent) return true;
       const known = error instanceof CommerceError;
       const status = known ? error.status : 500;
+      if (error.retryAfter) response.setHeader("Retry-After", error.retryAfter);
       const message = known
         ? error.message
         : "The shop could not complete this request. Please try again later.";
@@ -887,7 +937,12 @@ export async function createCommerceHandler({
         json(status, {
           error: { code: known ? error.code : "internal_error", message },
         });
-      else if (catalog && session && shopperSubmission)
+      else if (catalog && session && /\/(password-|email-verify)/.test(path) && shopperSubmission) {
+        const form = accountForms[path.slice("/api/commerce/".length)];
+        const authView = known && error.code === "link_expired" ? "link" : form;
+        const { title, content } = emailPage({ session, authView, confirming: form === "confirm", notice: authView === "link" ? "" : message, values: { email: shopperSubmission.email, oobCode: shopperSubmission.oobCode } });
+        html(status, content, title);
+      } else if (catalog && session && shopperSubmission)
         html(status, profilePage({
           session, durable: store.persistent, authProvider: firebaseAuth?.provider,
           authConfigured: firebaseAuth?.configured,

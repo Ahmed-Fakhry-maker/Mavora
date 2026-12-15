@@ -3,7 +3,7 @@ import { e, form, hidden, pager } from "./commerce-ui.mjs";
 const star = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>';
 
 function stars(rating) {
-  return `<span class="review-stars" role="img" aria-label="${e(rating)} out of 5 stars">${Array.from({ length: 5 }, (_, i) => `<span>${star}<span class="review-star-fill" style="width:${Math.max(0, Math.min(1, rating - i)) * 100}%">${star}</span></span>`).join("")}</span>`;
+  return `<span class="review-stars" role="img" aria-label="${e(rating)} out of 5 stars">${Array.from({ length: 5 }, (_, i) => `<span>${star}<span class="review-star-fill" data-tenths="${Math.round(Math.max(0, Math.min(1, rating - i)) * 10)}">${star}</span></span>`).join("")}</span>`;
 }
 
 function reviewFields(value = {}) {

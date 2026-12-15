@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { CommerceError } from "./commerce-models.mjs";
 import { connectionOptions, storageUnavailable } from "./database.mjs";
+import { openToken, sealToken } from "./session-check.mjs";
 import {
   emptyShopping, mergeShopping, profileEnded, profileRequired, profilesFull, reviewInput, reviewMessages,
 } from "./shoppers.mjs";
@@ -10,7 +11,7 @@ import {
 // number of servers. Every change is one transaction that locks rows in the order
 // session, identity, review, re-reads them, and commits everything or nothing.
 // Never call Firebase or any other service inside transaction().
-export const schemaVersion = 1;
+export const schemaVersion = 2;
 const hash = (value) => createHash("sha256").update(value).digest();
 const sessionChanged = () => new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
 const uuid = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
@@ -33,7 +34,8 @@ function translate(error) {
 }
 
 const loadSQL = `
-  SELECT s.expires_at, s.identity_id, i.id AS member_id, i.name, i.email, c.undo,
+  SELECT s.expires_at, s.identity_id, i.id AS member_id, i.name, i.email, i.email_verified, c.undo,
+    CASE WHEN s.refresh_token IS NOT NULL THEN extract(epoch FROM now() - s.checked_at)::float8 * 1000 END AS check_age,
     (SELECT json_agg(json_build_object('productId', product_id, 'size', size, 'count', quantity) ORDER BY position)
        FROM cart_items WHERE cart_id = c.id) AS lines,
     (SELECT json_agg(json_build_object('kind', kind, 'productId', product_id) ORDER BY position)
@@ -167,6 +169,8 @@ export function createPostgresStore({
     if (row.member_id) {
       session.shopper = { name: row.name, email: row.email };
       session.reviewerId = row.member_id;
+      session.emailVerified = row.email_verified;
+      if (row.check_age !== null) session.checkAge = row.check_age;
     }
     return session;
   }
@@ -183,10 +187,11 @@ export function createPostgresStore({
     if (!session) throw profileEnded();
     return session;
   }
-  async function newSession(query, identity) {
+  async function newSession(query, identity, refreshToken) {
     const sid = randomBytes(32).toString("hex");
-    await query("INSERT INTO sessions (id_hash, identity_id, auth_version, expires_at) VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond')",
-      [hash(sid), identity?.id ?? null, identity?.auth_version ?? null, ttl]);
+    await query(`INSERT INTO sessions (id_hash, identity_id, auth_version, expires_at, refresh_token, checked_at)
+      VALUES ($1, $2, $3, now() + $4 * interval '1 millisecond', $5, CASE WHEN $5::bytea IS NOT NULL THEN now() END)`,
+    [hash(sid), identity?.id ?? null, identity?.auth_version ?? null, ttl, refreshToken ? sealToken(sid, refreshToken) : null]);
     return { sid, session: opened(sid, (await query(loadSQL, [hash(sid), projectId]))[0]) };
   }
   // Profiles are kept for a year after their last change.
@@ -245,12 +250,13 @@ export function createPostgresStore({
       if (await full(query, "sessions WHERE identity_id IS NOT NULL AND expires_at > now()", limits.members))
         throw new CommerceError("The session store is at capacity. Try again later.", 503, "capacity");
       // The unique key settles simultaneous first sign-ins; this also locks the row.
-      const [member] = await query(`INSERT INTO identities (project_id, uid, name, email, expires_at)
-        VALUES ($1, $2, $3, $4, now() + interval '1 year')
-        ON CONFLICT (project_id, uid) DO UPDATE SET name = excluded.name, email = excluded.email, expires_at = excluded.expires_at
-        RETURNING id, auth_version`, [...key, identity.name, identity.email]);
+      const [member] = await query(`INSERT INTO identities (project_id, uid, name, email, email_verified, expires_at)
+        VALUES ($1, $2, $3, $4, $5, now() + interval '1 year')
+        ON CONFLICT (project_id, uid) DO UPDATE SET name = excluded.name, email = excluded.email,
+          email_verified = excluded.email_verified, expires_at = excluded.expires_at
+        RETURNING id, auth_version`, [...key, identity.name, identity.email, !!identity.emailVerified]);
       await end(query, sid);
-      const next = await newSession(query, member);
+      const next = await newSession(query, member, identity.refreshToken);
       const before = next.session.reactbd;
       const [existing] = await query("SELECT 1 FROM carts WHERE identity_id = $1", [member.id]);
       next.session.reactbd = existing ? structuredClone(before) : guest.reactbd;
@@ -262,6 +268,33 @@ export function createPostgresStore({
       const [row] = await query("DELETE FROM sessions WHERE id_hash = $1 AND expires_at > now() RETURNING 1", [hash(sid)]);
       if (!row) throw sessionChanged();
       return newGuest(query);
+    }),
+    // Sessions of an older auth_version no longer open and are cleaned up later. Not
+    // deleting them here avoids a deadlock with changes that hold their locks.
+    signOutEverywhere: (sid) => transaction(async (query) => {
+      const session = await lock(query, sid);
+      if (!session.shopper) throw profileEnded();
+      await query("UPDATE identities SET auth_version = auth_version + 1 WHERE id = $1", [session.reviewerId]);
+      await end(query, sid);
+      return newGuest(query);
+    }),
+    async endAccount(email) {
+      await transaction((query) => query("UPDATE identities SET auth_version = auth_version + 1 WHERE project_id = $1 AND lower(email) = lower($2)", [projectId, email]));
+    },
+    end: (sid) => transaction((query) => end(query, sid)),
+    // Give one request at a time the job of asking Firebase about an account.
+    async claimCheck(sid, { every, hold }) {
+      const [row] = await transaction((query) => query(`UPDATE sessions SET check_claimed_until = now() + $3 * interval '1 millisecond'
+        WHERE id_hash = $1 AND expires_at > now() AND refresh_token IS NOT NULL
+          AND checked_at <= now() - $2 * interval '1 millisecond' AND coalesce(check_claimed_until <= now(), true)
+        RETURNING refresh_token`, [hash(sid), every, hold]));
+      return row ? openToken(sid, row.refresh_token) : null;
+    },
+    finishCheck: (sid, { refreshToken, emailVerified }) => transaction(async (query) => {
+      const [row] = await query(`UPDATE sessions SET refresh_token = $2, checked_at = now(), check_claimed_until = NULL
+        WHERE id_hash = $1 AND expires_at > now() AND identity_id IS NOT NULL RETURNING identity_id`, [hash(sid), sealToken(sid, refreshToken)]);
+      if (row) await query("UPDATE identities SET email_verified = $2 WHERE id = $1 AND email_verified <> $2", [row.identity_id, emailVerified]);
+      return !!row;
     }),
     async reviews(productId) {
       const rows = await read(`SELECT id, identity_id, author_name, rating, body, created_at, updated_at,

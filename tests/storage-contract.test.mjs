@@ -199,6 +199,38 @@ test(`${backend}: deleting an account removes its data, sessions, reviews and vo
   assert.deepEqual((await member(store)).session.reactbd.lines, []);
 });
 
+test(`${backend}: signing out everywhere ends one account's sessions and keeps its data`, options, async (t) => {
+  const { store } = await testStore(t, { auth: fakeAuth() });
+  const [a, a2, other] = [await member(store), await member(store), await member(store, "other@example.com")];
+  await store.change(a.sid, addLine("products-1"));
+  await store.review(a.sid, "shopper-review", { productId: "products-1", rating: 5, review: "A review to keep" }, catalog);
+  // Changes already on their way are saved or refused, never half done.
+  const racing = Promise.allSettled(Array.from({ length: 4 }, () => store.change(a2.sid, addLine("products-2"))));
+  const guest = await store.signOutEverywhere(a.sid);
+  const saved = (await racing).filter(({ status, reason }) => {
+    if (status === "rejected") assert.ok(["session_changed", "unauthorized"].includes(reason.code), reason.message);
+    return status === "fulfilled";
+  }).length;
+  assert.equal(guest.session.shopper, undefined);
+  assert.deepEqual((await store.open(guest.sid)).reactbd?.lines ?? [], []);
+  for (const { sid } of [a, a2]) {
+    assert.equal(await store.open(sid), null);
+    await assert.rejects(store.change(sid, () => {}), ({ code }) => ["session_changed", "unauthorized"].includes(code));
+  }
+  assert.equal((await store.open(other.sid)).shopper.email, "other@example.com");
+  await assert.rejects(store.signOutEverywhere(guest.sid), { code: "unauthorized" });
+  const again = await member(store);
+  assert.equal(again.session.reactbd.lines.find((l) => l.productId === "products-1").count, 1);
+  assert.equal(again.session.reactbd.lines.find((l) => l.productId === "products-2")?.count ?? 0, saved);
+  await store.review(again.sid, "shopper-review", { productId: "products-1", rating: 4, review: "Still the same author" }, catalog);
+  assert.equal((await store.reviews("products-1")).length, 1);
+  // After a password reset only the email address is known. Capitals do not matter.
+  await store.endAccount("ME@example.com");
+  assert.equal(await store.open(again.sid), null);
+  assert.ok((await store.open(other.sid)).shopper);
+  await store.endAccount("nobody@example.com");
+});
+
 test(`${backend}: limits are counted exactly and reset`, options, async (t) => {
   const { store } = await testStore(t);
   const take = () => store.consume("sign-in:192.0.2.1", { limit: 5, seconds: 1 });

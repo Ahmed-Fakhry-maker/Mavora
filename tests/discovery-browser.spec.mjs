@@ -36,6 +36,14 @@ for (const javaScriptEnabled of [true, false]) {
         await register.getByRole("button", { name: "Hide passwords" }).click();
       }
       await register.getByRole("button", { name: "Create account", exact: true }).click();
+      await expect(page.getByText(/We sent you a link/)).toBeVisible();
+      await login.getByLabel("Email address").fill("browser@example.com");
+      await login.getByLabel("Password", { exact: true }).fill("six123");
+      await login.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page.getByText(/Confirm your email address before signing in/)).toBeVisible();
+      firebase.users.get("browser@example.com").emailVerified = true;
+      await login.getByLabel("Password", { exact: true }).fill("six123");
+      await login.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Firebase shopper" })).toBeVisible();
       await expect(page.locator(".profile-summary")).toContainText("browser@example.com");
       await page.getByRole("button", { name: "Sign out", exact: true }).click();

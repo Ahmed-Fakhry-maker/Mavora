@@ -6,7 +6,7 @@ import { createSessionStore } from "./session.mjs";
 // Every operation fails like a database outage: products load, changes do not.
 function unavailableStore() {
   const refuse = async () => { throw storageUnavailable(); };
-  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "reviews", "review", "deleteShopper", "consume", "cleanup"];
+  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "signOutEverywhere", "endAccount", "end", "claimCheck", "finishCheck", "reviews", "review", "deleteShopper", "consume", "cleanup"];
   return {
     persistent: true, csrf: () => randomBytes(32).toString("hex"), close: async () => {},
     ...Object.fromEntries(operations.map((name) => [name, refuse])),

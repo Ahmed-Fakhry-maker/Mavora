@@ -76,12 +76,15 @@ export function shopperService(store, auth = null) {
         session.reactbd = structuredClone(profile.shopping);
         session.shopper = shopperFor(profile);
         session.reviewerId = profile.version;
+        session.emailVerified = !!profile.emailVerified;
       } else {
         if (session.shopperKey) session.reactbd = emptyShopping();
         delete session.shopperKey;
         delete session.shopper;
         delete session.shopperVersion;
         delete session.reviewerId;
+        delete session.emailVerified;
+        delete session.check;
       }
       return session;
     },
@@ -116,6 +119,9 @@ export function shopperService(store, auth = null) {
         const key = `shopper:firebase:${createHash("sha256").update(JSON.stringify([identity.projectId, identity.uid])).digest("hex")}`;
         return {
           key,
+          refreshToken: identity.refreshToken,
+          idToken: identity.idToken,
+          emailVerified: identity.emailVerified,
           async resolve(guest) {
             const stored = await store.get(key);
             const profile = stored ? merged(stored, guest) : {
@@ -123,7 +129,7 @@ export function shopperService(store, auth = null) {
               uid: identity.uid, version: randomUUID(),
               shopping: structuredClone(guest),
             };
-            return attach(key, { ...profile, name: identity.name, email: identity.email, expires: lifetime() });
+            return attach(key, { ...profile, name: identity.name, email: identity.email, emailVerified: !!identity.emailVerified, expires: lifetime() });
           },
         };
       }

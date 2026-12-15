@@ -4,6 +4,7 @@ import { resolve, extname, sep } from "node:path";
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { createCommerceHandler } from "./shop.mjs";
+import { secure } from "./headers.mjs";
 
 if (existsSync(".env.local")) loadEnvFile(".env.local");
 // Production serves a prebuilt tree; development preserves build-on-start behavior.
@@ -35,6 +36,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const lastPort = explicitPort ? port : Math.min(port + 20, 65535);
 
 const server = createServer(async (request, response) => {
+  secure(response);
   if (process.env.NODE_ENV !== "production")
     response.setHeader("Cache-Control", "no-store");
   try {

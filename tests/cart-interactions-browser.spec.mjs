@@ -55,6 +55,24 @@ test("updates totals, removes and restores individual sizes without navigation o
   await expect(page.locator("[data-cart-count]")).toHaveText("0");
 });
 
+test("a form that gets no answer stops after 20 seconds and is never sent again", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(server.origin + "/shop/products/products-1/");
+  let sent = 0;
+  await page.route("**/api/commerce/cart-add", () => { sent++; }); // Never answered.
+  await page.getByRole("radio", { name: "S", exact: true }).check();
+  const button = page.getByRole("button", { name: "Add to cart" }).first();
+  await button.click();
+  const status = page.locator(".commerce-form", { has: button }).getByRole("status");
+  await page.clock.runFor(19000);
+  await expect(status).toHaveText("Submitting…");
+  await page.clock.runFor(2000);
+  await expect(status).toContainText("Reload this page");
+  await expect(button).toBeDisabled();
+  await page.clock.runFor(60000);
+  expect(sent).toBe(1);
+});
+
 test("adding an item confirms it and links to the cart", async ({ page }) => {
   await page.goto(server.origin + "/shop/products/products-1/");
   await page.getByRole("radio", { name: "S", exact: true }).check();

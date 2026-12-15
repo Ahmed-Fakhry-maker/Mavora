@@ -1,6 +1,6 @@
 # Shared storage
 
-PostgreSQL holds sessions, profiles, carts, saved items, demo orders, reviews, votes, limit counters and the last good catalog. Firebase holds credentials. `scripts/postgres-store.mjs` and `scripts/memory-store.mjs` offer the same operations; `tests/storage-contract.test.mjs` defines them.
+PostgreSQL holds sessions, profiles, carts, saved items, demo orders, reviews, votes, limit counters and the last good catalog. Firebase holds credentials; [identity and protection](identity-protection.md) describes sign-in, limits and recovery. `scripts/postgres-store.mjs` and `scripts/memory-store.mjs` offer the same operations; `tests/storage-contract.test.mjs` defines them.
 
 ## How changes stay safe
 

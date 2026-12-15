@@ -18,6 +18,10 @@ async function memory(options) {
   return {
     store,
     dump: async () => JSON.stringify(sessions.dump()),
+    // Pretend every account was last confirmed this much earlier.
+    async ageChecks(ms) {
+      for (const [, value] of sessions.dump()) if (value.check) Object.assign(value.check, { at: value.check.at - ms, claimedUntil: 0 });
+    },
     async expireProfile(sid) { (await sessions.get((await sessions.get(sid)).shopperKey)).expires = 1; },
   };
 }
@@ -54,6 +58,7 @@ async function postgres({ auth = null, ttl, max, limits = {} }) {
       for (const table of tables) rows[table] = (await pool.query(`SELECT row_to_json(t) AS row FROM ${table} t`)).rows.map(({ row }) => row);
       return JSON.stringify(rows);
     },
+    ageChecks: (ms) => pool.query("UPDATE sessions SET checked_at = checked_at - $1 * interval '1 millisecond', check_claimed_until = NULL", [ms]),
     expireProfile: (sid) => pool.query("UPDATE identities SET expires_at = now() - interval '1 second' WHERE id = (SELECT identity_id FROM sessions WHERE id_hash = sha256(convert_to($1, 'UTF8')))", [sid]),
     // A trigger makes the real database reject the last statement of a save.
     failSaves: () => pool.query(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'simulated failure'; END $$;

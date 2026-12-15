@@ -49,6 +49,9 @@ document.addEventListener("submit", async (event) => {
     const status = form.querySelector(".commerce-feedback");
     status.textContent = "Submitting…";
     let completed = false;
+    // Without an answer the outcome is unknown: say so, and never send it again.
+    const patience = new AbortController();
+    const timer = setTimeout(() => patience.abort(), 20000);
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -59,6 +62,7 @@ document.addEventListener("submit", async (event) => {
         body: JSON.stringify(data),
         credentials: "same-origin",
         redirect: "error",
+        signal: patience.signal,
       });
       const result = await response.json();
       if (!response.ok) {
@@ -126,6 +130,7 @@ document.addEventListener("submit", async (event) => {
         "The change was not confirmed. Reload this page to check the current state before trying again.";
       completed = true;
     } finally {
+      clearTimeout(timer);
       // Avoid duplicate submissions during navigation or after an uncertain result.
       if (!completed) {
         pending = false;

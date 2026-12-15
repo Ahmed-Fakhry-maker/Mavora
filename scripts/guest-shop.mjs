@@ -4,6 +4,7 @@ import { sellingPrice } from "./reactbd.mjs";
 import { storefront } from "../src/templates/storefront.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
 import { guestPage } from "../src/templates/guest.mjs";
+import { emailPage } from "../src/templates/auth.mjs";
 import { comparePage, finderPage, profilePage, recentSection } from "../src/templates/discovery.mjs";
 
 const conflict = () => {
@@ -292,8 +293,23 @@ export function guestShop({
     }
     if (["/account/", "/account/sign-in/", "/account/register/"].includes(path)) {
       if (session.shopper && path !== "/account/") return redirect(next || "/account/");
-      const deleted = !session.shopper && url.searchParams.get("deleted") === "1";
-      return html(200, profilePage(deleted ? { ...options, notice: "Your account and shopping data were deleted." } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+      const done = !session.shopper && (
+        url.searchParams.get("deleted") === "1" ? "Your account and shopping data were deleted."
+        : url.searchParams.get("reset") === "1" ? "Your password was changed. Sign in with your new password."
+        : url.searchParams.get("emailed") === "1" ? "We sent you a link to confirm your email address. Open it, then sign in. It can take a few minutes; check your spam folder too."
+        : url.searchParams.get("signedout") === "1" ? "You are signed out on every browser. Your cart and wishlist are kept for your next visit." : "");
+      const news = done || (url.searchParams.get("verified") === "1" ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}` : "");
+      return html(200, profilePage(news ? { ...options, notice: news } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+    }
+    if (authProvider === "firebase" && ["/account/forgot-password/", "/account/action/"].includes(path)) {
+      // Firebase sends every email link to one address, with these parameters.
+      const mode = url.searchParams.get("mode"), oobCode = url.searchParams.get("oobCode") || "";
+      const authView = path !== "/account/action/" ? "forgot"
+        : !/^[\w-]{1,1024}$/.test(oobCode) ? "link"
+        // Opening a link changes nothing, because mail scanners open them too.
+        : { resetPassword: "reset", verifyEmail: "confirm" }[mode] || "link";
+      const { title, content } = emailPage({ ...options, authView, sent: url.searchParams.get("sent") === "1", values: { oobCode } });
+      return html(authView === "link" ? 400 : 200, content, title);
     }
     if (path === "/checkout/return/")
       return redirect("/account/orders/");
