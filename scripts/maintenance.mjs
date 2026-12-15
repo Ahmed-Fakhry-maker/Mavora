@@ -9,7 +9,7 @@ export function maintenance({ store, secret }) {
   return async function handle(request, response) {
     if (URL.parse(request.url, "http://localhost")?.pathname !== "/api/maintenance/cleanup") return false;
     const reply = (status, data) => {
-      response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       response.end(JSON.stringify(data));
       return true;
     };

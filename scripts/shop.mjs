@@ -24,6 +24,7 @@ import { profileEnded } from "./shoppers.mjs";
 import { createMemoryStore } from "./memory-store.mjs";
 import { openStore } from "./store.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { legacyHeaders, secure, securityHeaders } from "./headers.mjs";
 import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
@@ -282,6 +283,7 @@ export async function createCommerceHandler({
   // Only the legacy integration still counts its changes per server.
   const rateLimit = (address) => assertAllowed(countHere(`change:${address}`, rules.legacyChange));
   return async function handleCommerce(request, response) {
+    secure(response, catalog ? securityHeaders : legacyHeaders);
     const url = URL.parse(request.url, "http://localhost");
     if (!url) {
       response.writeHead(400, {
@@ -323,7 +325,6 @@ export async function createCommerceHandler({
         response.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
-          "X-Content-Type-Options": "nosniff",
         });
         response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user, demo: !!catalog, cartCount:current?.reactbd?.lines.reduce((sum,l)=>sum+l.count,0)??0 }));
         return true;
@@ -353,14 +354,6 @@ export async function createCommerceHandler({
     // A disabled integration serves the explicit static entry-page fallback.
     if (!config.enabled && ["/", "/shop/"].includes(path)) return false;
     response.setHeader("Cache-Control", "no-store");
-    response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("Referrer-Policy", "same-origin");
-    response.setHeader(
-      "Content-Security-Policy",
-      catalog
-        ? "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self'; img-src 'self' https://images.pexels.com https://i.ibb.co https://fakestoreapi.com"
-        : "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com",
-    );
     const json = (status, data) => {
       response.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",

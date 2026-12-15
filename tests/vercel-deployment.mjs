@@ -10,6 +10,7 @@ import { connect } from "node:net";
 import { once } from "node:events";
 import { startCluster, createDatabase } from "./helpers/postgres.mjs";
 import { migrate } from "../scripts/migrate.mjs";
+import { assertSecured } from "./helpers/headers.mjs";
 
 test("Vercel output serves dynamic pages, API and native cart forms", async t => {
   const cluster = await startCluster();
@@ -25,7 +26,12 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
   process.env.CRON_SECRET = "a-long-enough-cron-secret";
   const output = new URL("../.vercel/output/", import.meta.url);
   const config = JSON.parse(await readFile(new URL("config.json", output)));
-  assert.deepEqual(config.routes, [{ handle: "filesystem" }, { src: "/(.*)", dest: "/storefront" }]);
+  const [assets, ...routes] = config.routes;
+  assert.deepEqual(routes, [{ handle: "filesystem" }, { src: "/(.*)", dest: "/storefront" }]);
+  assert.equal(assets.continue, true);
+  const isAsset = path => new RegExp(`^(?:${assets.src})$`).test(path);
+  for (const path of ["/styles/site.css", "/scripts/app.js", "/images/catalog/products-1.jpg", "/favicon.svg"]) assert.ok(isAsset(path), path);
+  for (const path of ["/", "/shop/", "/api/commerce/session", "/faviconXsvg"]) assert.ok(!isAsset(path), path);
   // Static entry pages would shadow the function and display the server warning.
   await assert.rejects(access(new URL("static/index.html", output)), { code: "ENOENT" });
   for (const file of ["styles/site.css", "scripts/app.js", "fonts", "images/catalog/products-1.jpg", "favicon.svg"])
@@ -57,9 +63,16 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
   await once(server, "listening");
   t.after(() => { server.closeAllConnections(); server.close(); });
   const base = `http://127.0.0.1:${server.address().port}`;
+  for (const [path, status] of [["/missing/", 404], ["/api/maintenance/cleanup", 401], ["/api/commerce/categories", 200]]) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, status, path);
+    assertSecured(response, path);
+  }
+  assertSecured({ headers: new Headers(assets.headers) }, "static files");
   for (const path of ["/", "/shop/", "/account/sign-in/", "/account/register/", "/about/"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
+    assertSecured(response, path);
     assert.doesNotMatch(await response.text(), /The collection needs a server/);
   }
   const products = await (await fetch(base + "/api/commerce/products?category=electronics")).json();

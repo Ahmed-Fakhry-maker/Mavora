@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { attachDatabasePool, waitUntil } from "@vercel/functions";
 import { createCommerceHandler, commerceConfig } from "./shop.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
+import { secure } from "./headers.mjs";
 import { maintenance } from "./maintenance.mjs";
 import { openStore } from "./store.mjs";
 
@@ -29,6 +30,7 @@ const handleMaintenance = maintenance({ store, secret: process.env.CRON_SECRET }
 const notFound = await readFile(new URL("../dist/404.html", import.meta.url));
 
 export default async function handler(request, response) {
+  secure(response);
   try {
     if (await handleMaintenance(request, response)) return;
     if (await handleCommerce(request, response)) return;

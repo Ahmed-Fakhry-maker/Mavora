@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { checkDeployment } from "./check-deployment.mjs";
+import { securityHeaders } from "./headers.mjs";
 
 try {
   await checkDeployment();
@@ -59,6 +60,8 @@ await writeFile(`${functionRoot}/.vc-config.json`, JSON.stringify({
 await writeFile(`${output}/config.json`, JSON.stringify({
   version: 3,
   routes: [
+    // Static files never reach the function, which sets these headers itself.
+    { src: "/(?:fonts|images|styles|scripts)/.*|/favicon\\.svg", headers: securityHeaders, continue: true },
     { handle: "filesystem" },
     { src: "/(.*)", dest: "/storefront" },
   ],

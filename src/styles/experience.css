@@ -37,6 +37,12 @@ h1, h2, h3 { letter-spacing: -.035em; }
 .brand-mark path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .brand-word { display: inline-flex; align-items: baseline; }
 .brand-letter, .brand-period { display: inline-block; }
+/* The security policy allows no inline styles, so each letter's turn is set here. */
+.brand-letter:nth-child(1) { --letter: 0; }
+.brand-letter:nth-child(2) { --letter: 1; }
+.brand-letter:nth-child(3) { --letter: 2; }
+.brand-letter:nth-child(4) { --letter: 3; }
+.brand-letter:nth-child(5) { --letter: 4; }
 .brand:focus-visible { border-radius: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .site-header .brand-letter {
@@ -245,6 +251,17 @@ input, select { accent-color: var(--blue); }
 .review-stars svg, .review-rating-options svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .review-stars svg { display: block; flex-shrink: 0; }
 .review-star-fill { display: flex; position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.review-star-fill[data-tenths="0"] { width: 0%; }
+.review-star-fill[data-tenths="1"] { width: 10%; }
+.review-star-fill[data-tenths="2"] { width: 20%; }
+.review-star-fill[data-tenths="3"] { width: 30%; }
+.review-star-fill[data-tenths="4"] { width: 40%; }
+.review-star-fill[data-tenths="5"] { width: 50%; }
+.review-star-fill[data-tenths="6"] { width: 60%; }
+.review-star-fill[data-tenths="7"] { width: 70%; }
+.review-star-fill[data-tenths="8"] { width: 80%; }
+.review-star-fill[data-tenths="9"] { width: 90%; }
+.review-star-fill[data-tenths="10"] { width: 100%; }
 .review-star-fill svg { fill: currentColor; max-width: none; }
 .reviews-count { font-size: 13px; color: var(--muted); padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .shop-review { padding-block: 28px; }
