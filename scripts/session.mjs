@@ -165,6 +165,11 @@ export async function createSessionStore({
         if (items.length !== record.items.length || items.some((r, i) => r !== record.items[i])) change(id, { ...record, items });
       }
     }),
+    // End every session of the profiles that match, keeping the profiles.
+    endSessions: (matches) => transaction((change) => {
+      for (const [id, { shopperKey }] of records.sessions)
+        if (shopperKey && matches(shopperKey, records.profiles.get(shopperKey))) change(id);
+    }),
     cleanup: () => transaction((change) => {
       const before = Object.fromEntries(Object.entries(records).map(([kind, map]) => [kind, map.size]));
       for (const kind of Object.keys(records)) sweep(kind, change);

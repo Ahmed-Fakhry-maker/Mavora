@@ -137,6 +137,7 @@ const actionFields = {
   "shopper-register": ["email", "username", "name", "password", "rePassword", "next"],
   "shopper-login": ["email", "username", "password", "next"],
   "shopper-logout": [],
+  "shopper-logout-all": [],
   "shopper-delete": ["password"],
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
@@ -480,6 +481,9 @@ export async function createCommerceHandler({
           } else if (action === "shopper-logout") {
             ({ sid, session } = await store.signOut(sid));
             destination = "/account/";
+          } else if (action === "shopper-logout-all") {
+            ({ sid, session } = await store.signOutEverywhere(sid));
+            destination = "/account/?signedout=1";
           } else if (action === "shopper-delete") {
             if (!session.shopper) throw profileEnded();
             if (!firebaseAuth?.confirm) throw new CommerceError("Account deletion is not available on this server.", 503);

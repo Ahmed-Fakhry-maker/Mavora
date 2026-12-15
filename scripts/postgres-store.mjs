@@ -269,6 +269,18 @@ export function createPostgresStore({
       if (!row) throw sessionChanged();
       return newGuest(query);
     }),
+    // Sessions of an older auth_version no longer open and are cleaned up later. Not
+    // deleting them here avoids a deadlock with changes that hold their locks.
+    signOutEverywhere: (sid) => transaction(async (query) => {
+      const session = await lock(query, sid);
+      if (!session.shopper) throw profileEnded();
+      await query("UPDATE identities SET auth_version = auth_version + 1 WHERE id = $1", [session.reviewerId]);
+      await end(query, sid);
+      return newGuest(query);
+    }),
+    async endAccount(email) {
+      await transaction((query) => query("UPDATE identities SET auth_version = auth_version + 1 WHERE project_id = $1 AND lower(email) = lower($2)", [projectId, email]));
+    },
     end: (sid) => transaction((query) => end(query, sid)),
     // Give one request at a time the job of asking Firebase about an account.
     async claimCheck(sid, { every, hold }) {

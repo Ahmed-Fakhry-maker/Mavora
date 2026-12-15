@@ -105,6 +105,22 @@ test("simultaneous requests share one check, and late ones wait for its answer",
   assert.equal(refreshes(), 2);
 });
 
+test("the account page signs out every browser without JavaScript", options, async (t) => {
+  const { member } = await start(t);
+  const [a, a2, b] = [await member("a@example.com"), await member("a@example.com"), await member("b@example.com")];
+  const page = await (await a.get("/account/")).text();
+  const form = page.match(/<form method="post" action="\/api\/commerce\/shopper-logout-all".*?<\/form>/s)?.[0];
+  assert.match(form, /Sign out everywhere/);
+  const response = await a.post("shopper-logout-all");
+  assert.equal(response.status, 200);
+  const cookie = response.headers.get("set-cookie").split(";")[0];
+  const { redirect } = await response.json();
+  const after = await (await fetch(new URL(redirect, response.url), { headers: { cookie } })).text();
+  assert.match(after, /signed out on every browser/);
+  assert.equal(await a2.user(), null);
+  assert.equal(await b.user(), "b@example.com");
+});
+
 test("refresh requests contain only the token, and only definite answers revoke", options, async () => {
   const { auth, calls, state, users } = mockFirebase();
   const { refreshToken } = await auth.authenticate("shopper-register", { ...account("a@example.com"), name: "A" });

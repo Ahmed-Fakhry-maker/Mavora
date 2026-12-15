@@ -50,6 +50,12 @@ export function createMemoryStore({ sessions, auth = null }) {
       }), entries));
     })),
     signOut: (sid) => exclusive(sid, async () => copy(await sessions.create(sid, { reactbd: emptyShopping() }))),
+    signOutEverywhere: (sid) => exclusive(sid, (latest) => withProfile(latest.shopperKey, async () => {
+      if (!(await shoppers.open(latest)).shopper) throw profileEnded();
+      await sessions.endSessions((key) => key === latest.shopperKey);
+      return copy(await sessions.create(null, { reactbd: emptyShopping() }));
+    })),
+    endAccount: (email) => sessions.endSessions((key, profile) => profile?.email?.toLowerCase() === email.toLowerCase()),
     end: (sid) => sessions.delete(sid),
     // Under the session's lock, so a check and a cart change cannot undo each other.
     claimCheck: (sid, { every, hold }) => locks.run(`session:${sid}`, async () => {
