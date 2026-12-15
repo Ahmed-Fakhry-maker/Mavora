@@ -19,15 +19,23 @@ The first review's main conclusions stand. What changed:
 | --- | --- |
 | 0. Baseline | Finished and live. |
 | 1. Session safety and availability | Finished and live: V01, V02, V06, V07, V08, N10, N11. |
+| 2. Identity and protection | Built and tested locally, not live yet: V03, V04, V05, N08, and password reset and email confirmation from E04. Still to check: forged address headers on a Vercel preview, and a disabled user, a reset and the exact error codes with a real Firebase project. Automated tests use a stand-in for Firebase. |
 | 3. Shared durable storage | Live since 14 December 2026: N01, N06, N12, and account deletion from E04. On the live site, 100 parallel requests with one cookie all kept their session. Registration, signing out and in with the cart kept, and account deletion were tested there by hand. The first backup was made and restored into a local database, but held no accounts yet. `CRON_SECRET` is set; the first scheduled cleanup has not been confirmed yet. |
 | 4. Operations and maintainability | N13 started: the device catalog importers, the TechSpecs client and the live Route check are removed. The device catalog data, images, tests and old screenshots remain. |
-| 2, 5, 6 | Not started. |
+| 5, 6 | Not started. |
+
+Phase 2 differences from the plan ([identity and protection](identity-protection.md) describes the result):
+
+- V03 proposed keeping the refresh token on the server. It is also encrypted with a key made from the session cookie, so the database alone cannot reveal it and no new secret is needed.
+- Limits on reading pages stay per server. Sharing them would add a database write to every page view.
+- Pages opened from email links keep the site-wide `same-origin` referrer policy. `no-referrer` makes browsers send no origin with a plain form, which would break password reset without JavaScript.
+- Registration still says when an email address is already used; hiding it would also hide why registration failed.
 
 Phase 3 differences from the plan ([shared storage](shared-storage.md) describes the result):
 
 - Row locks made session revision numbers unnecessary.
 - V03 suggests "sign out everywhere" by changing the profile version. Reviews and votes used that version as the author ID, so this would have allowed a second review. The database has a permanent identity ID and a separate `auth_version`.
-- Shared limit counters exist and are tested, but the shop still counts changes per process. Connecting them needs a trusted client address, or everyone behind Vercel's proxy could share one limit; both belong to V04 in Phase 2.
+- Shared limit counters were built in Phase 3, but the shop uses them only since Phase 2, which added a trusted client address.
 - Backups use a small Node command instead of `pg_dump`, so they need no PostgreSQL tools.
 
 The findings below describe the code at the baseline commit. Differences between the plan and what was built:
