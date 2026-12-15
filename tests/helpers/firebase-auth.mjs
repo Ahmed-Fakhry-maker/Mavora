@@ -59,11 +59,14 @@ export function mockFirebase() {
       }
       if (url.includes("accounts:sendOobCode")) {
         await state.beforeSend?.();
+        // Firebase sends nothing when it does not know the page to return to.
+        if (state.unknownDomain && payload.continueUrl) return Response.json({ error: { message: "UNAUTHORIZED_CONTINUE_URI : Domain not allowlisted by project" } }, { status: 400 });
         const user = payload.idToken
           ? [...users.values()].find((item) => `token-${item.localId}` === payload.idToken.split(".")[0])
           : users.get(payload.email.toLowerCase());
         if (!user) return Response.json({ error: { message: payload.idToken ? "INVALID_ID_TOKEN" : "EMAIL_NOT_FOUND" } }, { status: 400 });
         code(payload.requestType, user);
+        outbox.at(-1).continueUrl = payload.continueUrl;
         return Response.json({ email: user.email });
       }
       if (url.includes("accounts:resetPassword")) return useCode("PASSWORD_RESET", payload, (user) => {

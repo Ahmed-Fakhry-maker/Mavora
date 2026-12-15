@@ -36,7 +36,9 @@ The visitor's address comes from `X-Forwarded-For` only in the Vercel build, whe
 
 ## Email links
 
-Firebase sends the messages. All of its links go to one address, `/account/action/`, which handles password resets and email confirmation. Opening a link changes nothing until its button is pressed, because mail scanners open links too.
+Firebase sends the messages. Their links open Firebase's own page, whose **Continue** button leads back to the shop's sign-in page. After a reset there, other sessions end at their next check, within five minutes.
+
+The shop also has its own page for these links, `/account/action/`, which ends sessions at once and changes nothing until its button is pressed, because mail scanners open links too. It is not in use: since 15 December 2026 Firebase refuses the setting that points links there (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, in both projects). Others report the same and were referred to Firebase support.
 
 - The reply to a reset request is the same, and as quick, whether or not the account exists. Registration does say when an email address is already used.
 - Signing in needs a confirmed email address. Registration sends the link and does not sign in. Signing in with the right password before confirming is refused and sends a new link, so no separate button is needed. The shop stores nothing about an account until its first sign-in; the guest cart waits in the browser's own session.
@@ -50,8 +52,8 @@ Use a separate Firebase project for previews, so tests never touch real accounts
 
 1. Enable **Authentication > Sign-in method > Email/Password**.
 2. If the API key is restricted, allow both the **Identity Toolkit API** and the **Token Service API**. Without the second, every account check fails and accounts pause after 30 minutes.
-3. Add the shop's domain under **Authentication > Settings > Authorized domains**.
-4. After the release is live, open **Authentication > Templates**, edit a template, choose **Customize action URL** and enter `https://<shop domain>/account/action/`. Until then Firebase's own pages handle the links; they work, but a reset then ends sessions at their next check instead of at once.
+3. Add the shop's domain under **Authentication > Settings > Authorized domains**. Without it, messages are still sent, but without the way back to the shop.
+4. Optional, and refused by Firebase at present: open **Authentication > Templates**, edit a template, choose **Customize action URL** and enter `https://<shop domain>/account/action/`.
 
 ## Release order
 
@@ -59,6 +61,5 @@ Use a separate Firebase project for previews, so tests never touch real accounts
 2. Migrate production: `npm run db:migrate`. Migration 002 only adds columns. The release before it passed its storage tests on the new schema, so the live site keeps working.
 3. Push the branch and test its preview.
 4. Merge. Everyone who was signed in signs in once more, with the cart kept, because older sessions have no token to check.
-5. Change the action URL (step 4 above).
 
 To undo, roll back in Vercel. The added columns do not affect the previous release.

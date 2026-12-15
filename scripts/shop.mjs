@@ -247,11 +247,11 @@ export async function createCommerceHandler({
   // Every use of a stored session goes through this, so a disabled account is noticed.
   const openSession = catalog && createSessionCheck({ store, auth: firebaseAuth });
   // The password was right, but nobody has shown that they own the address yet.
-  async function refuseUnconfirmed(email, idToken) {
+  async function refuseUnconfirmed(email, idToken, continueUrl) {
     const refuse = (message, status = 403) => new CommerceError(`Confirm your email address before signing in. ${message}`, status, "email_unverified");
     const { allowed } = await store.consume(`verifyAccount:${email}`, rules.verifyAccount);
     if (!allowed) throw refuse("Use the link we already sent you, or try again in an hour to get another.");
-    try { await firebaseAuth.sendVerification(idToken); }
+    try { await firebaseAuth.sendVerification(idToken, continueUrl); }
     catch { throw refuse("The message with the link could not be sent right now. Try again in a few minutes.", 503); }
     throw refuse("We sent a new link to your inbox. Check your spam folder too.");
   }
@@ -499,9 +499,10 @@ export async function createCommerceHandler({
           const verified = signingIn && await store.verify(action, body);
           let destination;
           if (signingIn && firebaseAuth?.sendVerification && !verified.emailVerified) {
-            if (action === "shopper-login") await refuseUnconfirmed(String(body.email).trim().toLowerCase(), verified.idToken);
+            const confirmed = `${origin}/account/?verified=1`;
+            if (action === "shopper-login") await refuseUnconfirmed(String(body.email).trim().toLowerCase(), verified.idToken, confirmed);
             // Registration succeeded, whatever happens to this message: signing in sends another.
-            const sending = firebaseAuth.sendVerification(verified.idToken).catch(() => {});
+            const sending = firebaseAuth.sendVerification(verified.idToken, confirmed).catch(() => {});
             background?.(sending);
             const next = safeReturn(body.next);
             destination = `/account/sign-in/?emailed=1${next === "/account/" ? "" : `&next=${encodeURIComponent(next)}`}`;
@@ -513,7 +514,7 @@ export async function createCommerceHandler({
             destination = "/account/?verified=1";
           } else if (resetEmail) {
             // Reply first: waiting would reveal by its duration whether the account exists.
-            const sending = firebaseAuth.sendReset(resetEmail);
+            const sending = firebaseAuth.sendReset(resetEmail, `${origin}/account/?reset=1`);
             background?.(sending);
             destination = "/account/forgot-password/?sent=1";
           } else if (action === "password-reset") {
