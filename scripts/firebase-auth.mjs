@@ -1,7 +1,14 @@
 import { CommerceError } from "./commerce-models.mjs";
 
 // Use Firebase's HTTPS password API from the server so native forms keep working.
-// Neither passwords nor Firebase tokens are stored in the shopper record/browser.
+// Passwords are never stored. The refresh token is kept only encrypted with the
+// session (see session-check.mjs), and no Firebase token reaches the browser.
+
+// The claim comes straight from Google over HTTPS, so its signature needs no check.
+function emailVerified(idToken) {
+  try { return JSON.parse(Buffer.from(idToken.split(".")[1], "base64url")).email_verified === true; }
+  catch { return false; }
+}
 export function createFirebaseAuth({
   apiKey = process.env.FIREBASE_API_KEY,
   projectId = process.env.FIREBASE_PROJECT_ID,
@@ -37,6 +44,30 @@ export function createFirebaseAuth({
           if (!response.ok) throw new Error("Firebase did not delete the account.");
         },
       };
+    },
+    // Ask whether an account is still valid. Only a definite answer about this
+    // account is "session_revoked"; anything else is an outage, so a wrong key,
+    // a used-up quota or a Firebase fault cannot sign every shopper out.
+    async refresh(refreshToken) {
+      let response, value, reason;
+      try {
+        response = await fetchImpl(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+          body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }).toString(),
+          redirect: "error",
+          signal: AbortSignal.timeout(3000),
+        });
+        value = await response.json();
+      } catch (error) { reason = error.name; }
+      if (response?.ok && typeof value?.id_token === "string" && typeof value.refresh_token === "string" && value.refresh_token)
+        return { refreshToken: value.refresh_token, idToken: value.id_token, emailVerified: emailVerified(value.id_token) };
+      const code = String(value?.error?.message || "").split(/[ :]/)[0];
+      if (["TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN"].includes(code))
+        throw new CommerceError("Your session has ended. Sign in again.", 401, "session_revoked");
+      // Known codes are capitals only; other text could repeat the request.
+      console.error("An account could not be checked with Firebase.", /^[A-Z_]+$/.test(code) ? code : reason || response?.status);
+      throw new CommerceError("Accounts are temporarily unavailable. Try again shortly.", 503, "auth_unavailable");
     },
     async signIn(action, body) {
       if (!configured)
@@ -157,7 +188,9 @@ export function createFirebaseAuth({
         typeof value.email !== "string" ||
         !value.email ||
         typeof value.idToken !== "string" ||
-        !value.idToken
+        !value.idToken ||
+        typeof value.refreshToken !== "string" ||
+        !value.refreshToken
       )
         throw new CommerceError(
           "Sign-in was not confirmed. Please try signing in again.",
@@ -168,6 +201,8 @@ export function createFirebaseAuth({
         uid: value.localId,
         projectId,
         email: value.email,
+        emailVerified: emailVerified(value.idToken),
+        refreshToken: value.refreshToken,
         name: register
           ? name
           : String(value.displayName || value.email.split("@")[0]).slice(0, 60),

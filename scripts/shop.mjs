@@ -25,6 +25,7 @@ import { createMemoryStore } from "./memory-store.mjs";
 import { openStore } from "./store.mjs";
 import { createFirebaseAuth } from "./firebase-auth.mjs";
 import { legacyHeaders, secure, securityHeaders } from "./headers.mjs";
+import { createSessionCheck } from "./session-check.mjs";
 import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
@@ -233,6 +234,8 @@ export async function createCommerceHandler({
   const accounts = client && accountService(client),
     carts = client && cartService(client),
     reviews = client && reviewService(client);
+  // Every use of a stored session goes through this, so a disabled account is noticed.
+  const openSession = catalog && createSessionCheck({ store, auth: firebaseAuth });
   const locks = new Map(),
     countHere = createLocalLimiter(),
     cache = new Map();
@@ -318,7 +321,7 @@ export async function createCommerceHandler({
       const sessionId = cookieId(request);
       // The cart count is optional here, so an outage must not break the page.
       const current = !sessionId ? null : catalog
-        ? await store.open(sessionId).catch(() => null)
+        ? await openSession(sessionId).catch(() => null)
         : await sessions.get(sessionId);
       const user = catalog ? null : current?.user;
       if (user || catalog) {
@@ -409,7 +412,7 @@ export async function createCommerceHandler({
         const browsing = publicData || (!api && (["/", "/shop/", "/shop/finder/"].includes(path) || path.startsWith("/shop/products/")));
         let storageDown = false;
         try {
-          session = sid && !(reading && publicData) ? await store.open(sid) : null;
+          session = sid && !(reading && publicData) ? await openSession(sid) : null;
           // Only pages with forms and the session endpoint need a stored session.
           if (!session && request.method === "GET" && (!api || endpoint === "session")) {
             ({ sid, session } = await store.createGuest(sid));
@@ -417,7 +420,7 @@ export async function createCommerceHandler({
           }
         } catch (error) {
           // Products stay available without storage; personal pages and changes do not.
-          if (!reading || !browsing || !["storage_unavailable", "busy"].includes(error.code)) throw error;
+          if (!reading || !browsing || !["storage_unavailable", "busy", "auth_unavailable"].includes(error.code)) throw error;
           storageDown = true;
         }
         // Other anonymous reads use an empty session that is never saved.

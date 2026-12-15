@@ -15,8 +15,10 @@ test("Firebase uses the password REST endpoints and accepts existing short passw
   assert.deepEqual(identity, {
     uid: "uid-1",
     email: "shopper@example.com",
+    emailVerified: false,
     name: "Shopper",
     projectId: "test-only-project",
+    refreshToken: "test-only-refresh-token-1",
   });
   assert.equal(
     calls[0].url,

@@ -5,15 +5,39 @@ export function mockFirebase() {
   const users = new Map();
   const calls = [];
   const state = { failDelete: false };
+  // Like Firebase, disabling a user or changing the password ends old refresh tokens.
+  const tokens = new Map();
+  const claims = (user) => Buffer.from(JSON.stringify({ email: user.email, email_verified: !!user.emailVerified })).toString("base64url");
+  const issue = (user) => {
+    const refreshToken = `test-only-refresh-token-${tokens.size + 1}`;
+    tokens.set(refreshToken, { user, password: user.password });
+    return { idToken: `token-${user.localId}.${claims(user)}.signature`, refreshToken };
+  };
+  function refresh(body) {
+    const fail = (message, status = 400) => Response.json({ error: { code: status, message } }, { status });
+    if (state.refreshError) return fail(state.refreshError, state.refreshStatus);
+    const token = tokens.get(new URLSearchParams(body).get("refresh_token"));
+    if (!token) return fail("INVALID_REFRESH_TOKEN");
+    if (![...users.values()].includes(token.user)) return fail("USER_NOT_FOUND");
+    if (token.user.disabled) return fail("USER_DISABLED");
+    if (token.password !== token.user.password) return fail("TOKEN_EXPIRED");
+    const { idToken, refreshToken } = issue(token.user);
+    return Response.json({ id_token: idToken, refresh_token: refreshToken, user_id: token.user.localId, project_id: "123", expires_in: "3600", token_type: "Bearer" });
+  }
   const auth = createFirebaseAuth({
     apiKey: "test-only-key",
     projectId: "test-only-project",
     async fetchImpl(url, options) {
+      if (url.startsWith("https://securetoken.googleapis.com/")) {
+        calls.push({ url, options });
+        await state.beforeRefresh?.();
+        return refresh(options.body);
+      }
       const payload = JSON.parse(options.body);
       calls.push({ url, options, payload });
       if (url.includes("accounts:delete")) {
         if (state.failDelete) throw new Error("offline");
-        const [email] = [...users].find(([, user]) => `token-${user.localId}` === payload.idToken) || [];
+        const [email] = [...users].find(([, user]) => `token-${user.localId}` === payload.idToken.split(".")[0]) || [];
         if (!email) return Response.json({ error: { message: "INVALID_ID_TOKEN" } }, { status: 400 });
         users.delete(email);
         return Response.json({});
@@ -33,12 +57,12 @@ export function mockFirebase() {
         users.set(email, user);
       } else if (!user || user.password !== payload.password)
         return fail("INVALID_LOGIN_CREDENTIALS");
+      else if (user.disabled) return fail("USER_DISABLED");
       return Response.json({
         localId: user.localId,
         email: user.email,
         displayName: user.displayName,
-        idToken: `token-${user.localId}`,
-        refreshToken: "test-only-refresh-token",
+        ...issue(user),
         expiresIn: "3600",
       });
     },

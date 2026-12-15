@@ -125,11 +125,14 @@ export async function createSessionStore({
       return live(id);
     },
     // Replace oldSid with a new session, saving related records in the same write.
+    // `data` may be a function of the new session ID.
     create(oldSid, data = {}, entries = []) {
       return transaction((change) => {
         if (oldSid) change(oldSid);
         sweep("sessions", change);
         put(change, entries);
+        const sid = random();
+        if (typeof data === "function") data = data(sid);
         const member = signedIn(data);
         const peers = [...records.sessions].filter(([, session]) => signedIn(session) === member);
         if (peers.length >= limits[member ? "members" : "guests"]) {
@@ -138,12 +141,11 @@ export async function createSessionStore({
           const empty = peers.find(([, { reactbd }]) => !reactbd?.lines?.length && !reactbd?.saved?.length);
           change((empty || peers[0])[0]);
         }
-        const sid = random(),
-          session = {
-            ...data,
-            csrf: random(),
-            expires: Math.min(now() + ttl, data.tokenExpires || Infinity),
-          };
+        const session = {
+          ...data,
+          csrf: random(),
+          expires: Math.min(now() + ttl, data.tokenExpires || Infinity),
+        };
         change(sid, session);
         return { sid, session };
       });
