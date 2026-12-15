@@ -174,6 +174,7 @@ export function guestShop({
   durable = false,
   authProvider,
   authConfigured,
+  googleEnabled = false,
   next,
   recordView = async () => {},
 }) {
@@ -193,6 +194,7 @@ export function guestShop({
     durable,
     authProvider,
     authConfigured,
+    googleEnabled,
     next,
     authView: path === "/account/register/" ? "register" : "sign-in",
   };

@@ -27,6 +27,7 @@ import { createFirebaseAuth, emailAddress } from "./firebase-auth.mjs";
 import { emailPage } from "../src/templates/auth.mjs";
 import { legacyHeaders, secure, securityHeaders } from "./headers.mjs";
 import { createSessionCheck } from "./session-check.mjs";
+import { endGoogleCookie, googleAnswer, googleCookie, googlePath, readGoogleCookie } from "./google-sign-in.mjs";
 import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
@@ -137,9 +138,11 @@ const actionFields = {
   "recent-clear": [],
   "shopper-register": ["email", "username", "name", "password", "rePassword", "next"],
   "shopper-login": ["email", "username", "password", "next"],
+  "shopper-google": ["next"],
   "shopper-logout": [],
   "shopper-logout-all": [],
   "shopper-delete": ["password"],
+  "shopper-delete-google": [],
   "email-verify": ["oobCode"],
   "password-forgot": ["email"],
   "password-reset": ["oobCode", "password", "rePassword"],
@@ -157,6 +160,7 @@ const actionFields = {
 // The form to show again, with its message, when one of these is refused.
 const accountForms = {
   "shopper-register": "register", "shopper-login": "sign-in", "shopper-delete": "sign-in",
+  "shopper-google": "sign-in", "shopper-delete-google": "sign-in",
   "email-verify": "confirm", "password-forgot": "forgot", "password-reset": "reset",
 };
 export function safeReturn(value, fallback = "/account/") {
@@ -467,9 +471,51 @@ export async function createCommerceHandler({
             }
           },
           notice: storageDown ? "Carts and accounts are temporarily unavailable. You can still browse products." : undefined,
-          durable: store.persistent, authProvider: firebaseAuth?.provider, authConfigured: firebaseAuth?.configured,
+          durable: store.persistent, authProvider: firebaseAuth?.provider, authConfigured: firebaseAuth?.configured, googleEnabled: !!firebaseAuth?.google,
           next: safeReturn(url.searchParams.get("next")), recordView,
         };
+        const removeAccount = async (user) => {
+          // Delete shopping first: if Firebase then fails, the shopper can sign in and
+          // repeat it, while the other order could leave data nobody can reach.
+          ({ sid, session } = await store.deleteShopper(sid, user.uid));
+          response.appendHeader("Set-Cookie", sessionCookie(sid, config.production));
+          try { await user.remove(); } catch (error) {
+            console.error("A Firebase account was not deleted.", error.name);
+            throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
+          }
+          return "/account/?deleted=1";
+        };
+        // Google sends the shopper back here after "Continue with Google".
+        if (firebaseAuth?.google && path === googlePath && request.method === "GET") {
+          const started = readGoogleCookie(request), next = safeReturn(started?.next);
+          response.appendHeader("Set-Cookie", endGoogleCookie(config.production));
+          shopperSubmission = { next }; // Problems are shown on the sign-in page.
+          if (session.shopper && !started?.remove) {
+            redirect(next);
+            return true;
+          }
+          const host = origins.find((value) => new URL(value).host === request.headers.host) || origin;
+          const answer = googleAnswer(started, url, host);
+          await spend(store, [["googleAddress", address]]);
+          if (started.remove) {
+            if (!session.shopper) throw profileEnded();
+            const user = await firebaseAuth.confirm(answer, "shopper-google");
+            let destination;
+            try { destination = await removeAccount(user); } catch (error) {
+              // Choosing another Google account must not leave a new, empty one behind.
+              if (error.code === "credentials" && user.isNew) await user.remove().catch(() => {});
+              throw error;
+            }
+            redirect(destination);
+            return true;
+          }
+          const verified = await store.verify("shopper-google", answer);
+          if (!verified.emailVerified) throw new CommerceError("Google has not confirmed this email address. Confirm it with Google, then try again.", 403, "email_unverified");
+          ({ sid, session } = await store.signIn(sid, verified));
+          response.appendHeader("Set-Cookie", sessionCookie(sid, config.production));
+          redirect(next);
+          return true;
+        }
         if (reading) {
           await guestShop({ ...context, session }).render();
           return true;
@@ -480,6 +526,8 @@ export async function createCommerceHandler({
         requireCSRF(request, session, body, origins);
         const signingIn = ["shopper-register", "shopper-login"].includes(action);
         if (Object.hasOwn(accountForms, action)) shopperSubmission = body;
+        const google = ["shopper-google", "shopper-delete-google"].includes(action);
+        if (google && !firebaseAuth?.google) throw new CommerceError("Google sign-in is not available on this server.", 503, "feature_disabled");
         if (/^(password|email)-/.test(action) && !firebaseAuth?.configured)
           throw new CommerceError("Sign-in is not configured yet. Please try again later.", 503, "auth_not_configured");
         const resetEmail = action === "password-forgot" && emailAddress(body.email);
@@ -487,10 +535,11 @@ export async function createCommerceHandler({
         locks.set(sid, true);
         const lockedSid = sid;
         try {
-          if (signingIn && session.shopper) throw new CommerceError("Sign out before switching profiles.");
+          if ((signingIn || action === "shopper-google") && session.shopper) throw new CommerceError("Sign out before switching profiles.");
           // Deleting an account checks its password, so it counts as a sign-in attempt.
           const account = signingIn ? body.email : action === "shopper-delete" && session.shopper?.email;
           await spend(store, action === "shopper-register" ? [["registerAddress", address]]
+            : google ? [["googleAddress", address]]
             : resetEmail ? [["emailAddress", address], ["resetAccount", resetEmail.toLowerCase()]]
             : ["password-reset", "email-verify"].includes(action) ? [["resetAddress", address]]
             : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase().slice(0, 254)]]
@@ -509,6 +558,13 @@ export async function createCommerceHandler({
           } else if (signingIn) {
             ({ sid, session } = await store.signIn(sid, verified));
             destination = safeReturn(body.next);
+          } else if (google) {
+            const remove = action === "shopper-delete-google";
+            if (remove && !session.shopper) throw profileEnded();
+            // Return to the address this browser uses; its Origin was checked above.
+            const { location, ...started } = await firebaseAuth.startGoogle(request.headers.origin + googlePath, remove && session.shopper.email);
+            response.appendHeader("Set-Cookie", googleCookie({ ...started, remove, next: safeReturn(body.next) }, config.production));
+            destination = location;
           } else if (action === "email-verify") {
             await firebaseAuth.confirmEmail(body.oobCode);
             destination = "/account/?verified=1";
@@ -534,15 +590,7 @@ export async function createCommerceHandler({
             if (!session.shopper) throw profileEnded();
             if (!firebaseAuth?.confirm) throw new CommerceError("Account deletion is not available on this server.", 503);
             const user = await firebaseAuth.confirm({ email: session.shopper.email, password: body.password });
-            // Delete shopping first: if Firebase then fails, the shopper can sign in and
-            // repeat it, while the other order could leave data nobody can reach.
-            ({ sid, session } = await store.deleteShopper(sid, user.uid));
-            response.setHeader("Set-Cookie", sessionCookie(sid, config.production));
-            try { await user.remove(); } catch (error) {
-              console.error("A Firebase account was not deleted.", error.name);
-              throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
-            }
-            destination = "/account/?deleted=1";
+            destination = await removeAccount(user);
           } else if (action.startsWith("shopper-review")) {
             session = await store.review(sid, action, body, context.catalog);
             destination = `/shop/products/${body.productId}/`;
@@ -946,7 +994,7 @@ export async function createCommerceHandler({
       } else if (catalog && session && shopperSubmission)
         html(status, profilePage({
           session, durable: store.persistent, authProvider: firebaseAuth?.provider,
-          authConfigured: firebaseAuth?.configured,
+          authConfigured: firebaseAuth?.configured, googleEnabled: !!firebaseAuth?.google,
           authView: path.endsWith("/shopper-register") ? "register" : "sign-in",
           next: safeReturn(shopperSubmission.next),
           notice: message, values: { email: shopperSubmission.email, name: shopperSubmission.name },

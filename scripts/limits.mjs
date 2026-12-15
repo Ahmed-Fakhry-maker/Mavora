@@ -7,6 +7,8 @@ import { CommerceError } from "./commerce-models.mjs";
 export const rules = {
   signInAddress: { limit: 20, seconds: 900 },
   signInAccount: { limit: 30, seconds: 900 },
+  // Starting and finishing both count, so this allows 20 sign-ins.
+  googleAddress: { limit: 40, seconds: 900 },
   registerAddress: { limit: 10, seconds: 3600 },
   // Every message also spends the shop's daily email allowance.
   emailAddress: { limit: 10, seconds: 3600 },

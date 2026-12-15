@@ -9,7 +9,8 @@ const policy = (changes = {}) => Object.entries({
   "img-src": "'self' https://images.pexels.com https://i.ibb.co https://fakestoreapi.com",
   "object-src": "'none'",
   "base-uri": "'self'",
-  "form-action": "'self'",
+  // Browsers also apply this to where a form's reply leads, such as Google sign-in.
+  "form-action": "'self' https://accounts.google.com",
   "frame-ancestors": "'none'",
   ...changes,
 }).map((directive) => directive.join(" ")).join("; ");

@@ -80,6 +80,8 @@ export function emailAddress(value) {
 export function createFirebaseAuth({
   apiKey = process.env.FIREBASE_API_KEY,
   projectId = process.env.FIREBASE_PROJECT_ID,
+  // Off by default: it also needs the shop's address in the Google OAuth client.
+  google = process.env.FIREBASE_GOOGLE_SIGN_IN === "true",
   fetchImpl = fetch,
 } = {}) {
   apiKey = apiKey?.trim();
@@ -111,19 +113,81 @@ export function createFirebaseAuth({
     if (!configured)
       throw new CommerceError("Sign-in is not configured yet. Please try again later.", 503, "auth_not_configured");
   }
+  // Returns the account that Firebase confirmed, whichever way it signed in.
+  function confirmed(value, name) {
+    if (
+      typeof value?.localId !== "string" ||
+      !value.localId ||
+      value.localId.length > 128 ||
+      typeof value.email !== "string" ||
+      !value.email ||
+      typeof value.idToken !== "string" ||
+      !value.idToken ||
+      typeof value.refreshToken !== "string" ||
+      !value.refreshToken
+    )
+      throw new CommerceError(
+        "Sign-in was not confirmed. Please try signing in again.",
+        502,
+        "invalid_response",
+      );
+    const identity = {
+      uid: value.localId,
+      projectId,
+      email: value.email,
+      emailVerified: emailVerified(value.idToken),
+      refreshToken: value.refreshToken,
+      idToken: value.idToken,
+      name: name || String(value.displayName || value.email.split("@")[0]).slice(0, 60),
+    };
+    return { identity, idToken: value.idToken, isNew: value.isNewUser === true };
+  }
+  const googleUnavailable = () => new CommerceError("Google sign-in is currently unavailable. Try again later or use your email address and password.", 503, "auth_unavailable");
+  // Google's code is worth nothing without the client secret, which only Firebase has.
+  async function signInWithGoogle({ requestUri, sessionId }) {
+    let response, value, failed;
+    try { ({ response, value } = await call("signInWithIdp", { requestUri, sessionId, returnSecureToken: true })); } catch (error) { failed = error; }
+    if (response?.ok && value?.needConfirmation)
+      throw new CommerceError("An account already uses this email. Sign in with your password instead.", 409);
+    if (response?.ok) return confirmed(value);
+    if (codeOf(value) === "USER_DISABLED") throw failure(value);
+    console.error("A Google sign-in was not completed.", safeReason(value, failed, response));
+    if (/^INVALID_(CREDENTIAL|IDP)/.test(codeOf(value)))
+      throw new CommerceError("This Google sign-in has expired or was already used. Try again.", 400, "link_expired");
+    throw googleUnavailable();
+  }
   const service = {
     provider: "firebase",
     projectId,
     configured,
+    google: configured && google,
+    // Where to send the shopper, and what their browser must bring back.
+    async startGoogle(continueUri, email) {
+      let response, value, failed, address;
+      try {
+        ({ response, value } = await call("createAuthUri", {
+          providerId: "google.com", continueUri, authFlowType: "CODE_FLOW", oauthScope: "profile",
+          // Always show which account is used, also on a shared computer.
+          customParameter: { prompt: "select_account", ...(email ? { login_hint: email } : {}) },
+        }));
+        address = URL.parse(value?.authUri);
+      } catch (error) { failed = error; }
+      const state = address?.searchParams.get("state");
+      if (response?.ok && address?.origin === "https://accounts.google.com" && state && typeof value.sessionId === "string" && value.sessionId)
+        return { location: address.href, state, sessionId: value.sessionId };
+      console.error("Google sign-in could not start.", safeReason(value, failed, response));
+      throw googleUnavailable();
+    },
     async authenticate(action, body) {
       return (await service.signIn(action, body)).identity;
     },
-    // Check the password again before an irreversible change. remove() deletes the
+    // Check the password, or Google, again before an irreversible change. remove() deletes the
     // Firebase user; its short-lived token stays inside this closure.
-    async confirm(body) {
-      const { identity, idToken } = await service.signIn("shopper-login", body);
+    async confirm(body, action = "shopper-login") {
+      const { identity, idToken, isNew } = await service.signIn(action, body);
       return {
         uid: identity.uid,
+        isNew,
         async remove() {
           const { response } = await call("delete", { idToken });
           if (!response.ok) throw new Error("Firebase did not delete the account.");
@@ -188,6 +252,7 @@ export function createFirebaseAuth({
     },
     async signIn(action, body) {
       requireConfigured();
+      if (action === "shopper-google") return signInWithGoogle(body);
       const register = action === "shopper-register";
       const email = emailAddress(body.email);
       const password = body.password;
@@ -221,34 +286,7 @@ export function createFirebaseAuth({
         // Never echo upstream errors, which can contain submitted credentials.
         throw failure(value);
       }
-      if (
-        typeof value?.localId !== "string" ||
-        !value.localId ||
-        value.localId.length > 128 ||
-        typeof value.email !== "string" ||
-        !value.email ||
-        typeof value.idToken !== "string" ||
-        !value.idToken ||
-        typeof value.refreshToken !== "string" ||
-        !value.refreshToken
-      )
-        throw new CommerceError(
-          "Sign-in was not confirmed. Please try signing in again.",
-          502,
-          "invalid_response",
-        );
-      const identity = {
-        uid: value.localId,
-        projectId,
-        email: value.email,
-        emailVerified: emailVerified(value.idToken),
-        refreshToken: value.refreshToken,
-        idToken: value.idToken,
-        name: register
-          ? name
-          : String(value.displayName || value.email.split("@")[0]).slice(0, 60),
-      };
-      return { identity, idToken: value.idToken };
+      return confirmed(value, register && name);
     },
   };
   return service;

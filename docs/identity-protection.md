@@ -21,6 +21,7 @@ How the shop notices that an account is no longer valid, limits abuse, and recov
 | Registration, per address | 10 an hour | Yes |
 | Reset messages, per address | 10 an hour | Yes |
 | Reset messages, per account | 3 an hour | Yes |
+| Google sign-in, starting and finishing, per address | 40 in 15 minutes | Yes |
 | New passwords and confirmations, per address | 20 in 15 minutes | Yes |
 | Confirmation messages sent at sign-in, per account | 3 an hour | Yes |
 | Other changes, per session | 60 a minute | Yes |
@@ -45,6 +46,26 @@ The shop also has its own page for these links, `/account/action/`, which ends s
 - Only someone who enters the right password is told that the address is unconfirmed.
 - The free Firebase plan allows about 150 reset messages a day for the whole project.
 - Codes in links work once. The shop never logs them, but the hosting platform's request log includes page addresses.
+
+## Google sign-in
+
+"Continue with Google" appears on the sign-in and registration pages when `FIREBASE_GOOGLE_SIGN_IN=true`. It runs on the server, without Firebase's browser SDK, and works without JavaScript.
+
+- The button asks Firebase for Google's address and sends the shopper there. Google returns them to `/account/google/` with a one-time code, which Firebase exchanges for the account. The client secret stays in Firebase.
+- A ten-minute `mavora_google` cookie ties the reply to the browser that started it. A reply opened anywhere else is refused.
+- An existing account with the same email address is kept, with its cart and reviews. Firebase removes a password whose address was never confirmed, so nobody can prepare an account for someone else's address.
+- Account deletion can be confirmed with Google instead of a password, because Google-only accounts have none.
+
+To set it up:
+
+1. In Firebase, enable **Authentication > Sign-in method > Google**.
+2. In [Google Cloud > Credentials](https://console.cloud.google.com/apis/credentials), choose the same project and open the OAuth client **Web client (auto created by Google Service)**. Under **Authorized redirect URIs**, add one address for each place the shop runs:
+   - `https://<shop domain>/account/google/`
+   - `http://127.0.0.1:8765/account/google/` and `http://localhost:8765/account/google/` for development
+3. Add the shop's domain to Firebase's **Authorized domains**. For development on `127.0.0.1`, add that too if Firebase refuses it.
+4. Set `FIREBASE_GOOGLE_SIGN_IN=true` and redeploy or restart.
+
+Addresses must match exactly, so leave the setting off for previews, whose addresses change. Otherwise Google shows `redirect_uri_mismatch`.
 
 ## Firebase setup
 

@@ -38,10 +38,15 @@ export function authPage(options) {
     }) +
     (register ? field("rePassword", "Confirm password", { type: "password", autocomplete: "new-password", minLength: 6 }) : "") +
     `<button type="button" class="auth-password-toggle" data-toggle-password aria-pressed="false" hidden>Show ${register ? "passwords" : "password"}</button>`;
+  const google = options.googleEnabled
+    ? form("shopper-google", session.csrf, hidden("next", next), "Continue with Google", { className: "auth-form", google: true }) +
+      '<p class="auth-divider"><span>or use your email address</span></p>'
+    : "";
   const body = `<div class="shop-account-panel">
+    ${google}
     ${form(register ? "shopper-register" : "shopper-login", session.csrf, content, register ? "Create account" : "Sign in", { className: "auth-form" })}
     <div class="shop-account-links">${register ? "" : '<a href="/account/forgot-password/">Forgot your password?</a>'}<a href="/account/${register ? "sign-in" : "register"}/${e(destination)}">${register ? "Already have an account? Sign in" : "New to Mavora? Create an account"}</a><a href="/shop/">Continue shopping as a guest</a></div>
-    ${register ? '<p class="field-help">We’ll email you a link to confirm your address. You need it to sign in.</p>' : ""}
+    ${register ? '<p class="field-help">We’ll email you a link to confirm your address. You need it to sign in${google ? " with a password" : ""}.</p>' : ""}
     <p class="field-help">Your guest cart and wishlist are kept when you ${register ? "create an account" : "sign in"}.</p>
   </div>`;
   return shell(title, register ? "Save your finds and pick up where you left off." : "Sign in to your Mavora account to keep shopping.", body, {
