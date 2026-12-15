@@ -305,6 +305,9 @@ input, select { accent-color: var(--blue); }
 .auth-page .shop-account-panel { margin-bottom: 48px; }
 .auth-page .shop-account-links { margin-top: 20px; }
 .auth-form > .button { width: 100%; }
+.google-button { gap: 12px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin-block: 24px; color: var(--muted); font-size: 13px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 .auth-password-toggle { justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--blue); font: inherit; cursor: pointer; }
 .auth-password-toggle:hover { text-decoration: underline; }
 .auth-page .field-help { margin-top: 20px; }

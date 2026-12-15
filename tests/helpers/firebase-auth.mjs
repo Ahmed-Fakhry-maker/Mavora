@@ -1,7 +1,7 @@
 import { createFirebaseAuth } from "../../scripts/firebase-auth.mjs";
 
 // In-process Firebase API double: no real accounts or network writes.
-export function mockFirebase() {
+export function mockFirebase({ google = true } = {}) {
   const users = new Map();
   const calls = [];
   const state = { failDelete: false };
@@ -38,7 +38,21 @@ export function mockFirebase() {
     const { idToken, refreshToken } = issue(token.user);
     return Response.json({ id_token: idToken, refresh_token: refreshToken, user_id: token.user.localId, project_id: "123", expires_in: "3600", token_type: "Bearer" });
   }
+  // Sign-ins started with Google, and the Google account each code stands for.
+  const started = new Map(), codes = new Map();
+  const googleReply = (location, account) => {
+    const address = new URL(location), reply = new URL(address.searchParams.get("redirect_uri"));
+    reply.searchParams.set("state", address.searchParams.get("state"));
+    if (!account) reply.searchParams.set("error", "access_denied");
+    else {
+      const code = `test-only-google-code-${codes.size + 1}`;
+      codes.set(code, { emailVerified: true, ...account });
+      reply.searchParams.set("code", code);
+    }
+    return reply.pathname + reply.search;
+  };
   const auth = createFirebaseAuth({
+    google,
     apiKey: "test-only-key",
     projectId: "test-only-project",
     async fetchImpl(url, options) {
@@ -56,6 +70,26 @@ export function mockFirebase() {
         if (!email) return Response.json({ error: { message: "INVALID_ID_TOKEN" } }, { status: 400 });
         users.delete(email);
         return Response.json({});
+      }
+      if (url.includes("accounts:createAuthUri")) {
+        if (state.googleError) return Response.json({ error: { message: state.googleError } }, { status: 400 });
+        const sessionId = `test-only-session-${started.size + 1}`, googleState = `test-only-state-${started.size + 1}`;
+        started.set(googleState, sessionId);
+        const query = new URLSearchParams({ response_type: "code", redirect_uri: payload.continueUri, state: googleState, ...payload.customParameter });
+        return Response.json({ authUri: `https://accounts.google.com/o/oauth2/auth?${query}`, providerId: "google.com", sessionId });
+      }
+      if (url.includes("accounts:signInWithIdp")) {
+        const reply = new URL(payload.requestUri).searchParams, account = codes.get(reply.get("code"));
+        if (!account || started.get(reply.get("state")) !== payload.sessionId)
+          return Response.json({ error: { message: `INVALID_CREDENTIAL_OR_PROVIDER_ID : Invalid IdP response/credential: ${payload.requestUri}` } }, { status: 400 });
+        codes.delete(reply.get("code"));
+        let user = users.get(account.email);
+        const isNewUser = !user;
+        if (!user) users.set(account.email, user = { localId: `uid-google-${codes.size + users.size + 1}`, email: account.email, displayName: account.name });
+        if (user.disabled) return Response.json({ error: { message: "USER_DISABLED" } }, { status: 400 });
+        // Firebase drops a password whose address nobody confirmed.
+        if (account.emailVerified && !user.emailVerified) { delete user.password; user.emailVerified = true; }
+        return Response.json({ localId: user.localId, email: user.email, displayName: user.displayName, ...issue(user), isNewUser });
       }
       if (url.includes("accounts:sendOobCode")) {
         await state.beforeSend?.();
@@ -99,5 +133,5 @@ export function mockFirebase() {
       });
     },
   });
-  return { auth, users, calls, state, outbox };
+  return { auth, users, calls, state, outbox, googleReply };
 }
