@@ -176,7 +176,6 @@ export function guestShop({
   authConfigured,
   next,
   recordView = async () => {},
-  mustConfirm = false,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
   state.compared ??= [];
@@ -194,7 +193,6 @@ export function guestShop({
     durable,
     authProvider,
     authConfigured,
-    mustConfirm,
     next,
     authView: path === "/account/register/" ? "register" : "sign-in",
   };
@@ -298,10 +296,9 @@ export function guestShop({
       const done = !session.shopper && (
         url.searchParams.get("deleted") === "1" ? "Your account and shopping data were deleted."
         : url.searchParams.get("reset") === "1" ? "Your password was changed. Sign in with your new password."
+        : url.searchParams.get("emailed") === "1" ? "We sent you a link to confirm your email address. Open it, then sign in. It can take a few minutes; check your spam folder too."
         : url.searchParams.get("signedout") === "1" ? "You are signed out on every browser. Your cart and wishlist are kept for your next visit." : "");
-      const news = done || (
-        url.searchParams.get("verified") === "1" && !mustConfirm ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}`
-        : url.searchParams.get("emailed") === "1" && mustConfirm ? "We sent a new link. It can take a few minutes; check your spam folder too." : "");
+      const news = done || (url.searchParams.get("verified") === "1" ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}` : "");
       return html(200, profilePage(news ? { ...options, notice: news } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
     }
     if (authProvider === "firebase" && ["/account/forgot-password/", "/account/action/"].includes(path)) {

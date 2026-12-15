@@ -5,7 +5,7 @@ How the shop notices that an account is no longer valid, limits abuse, and recov
 ## Checking accounts
 
 - A signed-in session asks Firebase whether its account is still valid when the last answer is more than five minutes old. One request asks; others continue with the previous answer.
-- A disabled or deleted account, or a changed password, ends that session. The cart, wishlist and reviews stay with the account.
+- A disabled or deleted account, a changed password or an address that is no longer confirmed ends that session. The cart, wishlist and reviews stay with the account.
 - If Firebase cannot answer, the previous answer counts for 30 minutes. After that, account pages and changes pause with a clear message, products stay available, and nobody is signed out. A wrong key, a used-up quota or a Firebase fault are treated as outages, never as a rejected account.
 - The check needs Firebase's refresh token. It is stored encrypted with a key made from the session cookie. The database holds only a hash of that cookie, so a copy of the database cannot decrypt the token, and no extra secret is needed.
 - "Sign out everywhere" on the account page and a password reset raise `identities.auth_version`, which ends all of the account's sessions at once.
@@ -22,7 +22,7 @@ How the shop notices that an account is no longer valid, limits abuse, and recov
 | Reset messages, per address | 10 an hour | Yes |
 | Reset messages, per account | 3 an hour | Yes |
 | New passwords and confirmations, per address | 20 in 15 minutes | Yes |
-| Repeated confirmation messages, per account | 3 an hour | Yes |
+| Confirmation messages sent at sign-in, per account | 3 an hour | Yes |
 | Other changes, per session | 60 a minute | Yes |
 | All requests, per address | 300 a minute | No, per server |
 
@@ -39,7 +39,8 @@ The visitor's address comes from `X-Forwarded-For` only in the Vercel build, whe
 Firebase sends the messages. All of its links go to one address, `/account/action/`, which handles password resets and email confirmation. Opening a link changes nothing until its button is pressed, because mail scanners open links too.
 
 - The reply to a reset request is the same, and as quick, whether or not the account exists. Registration does say when an email address is already used.
-- A confirmed email address is needed only to write reviews.
+- Signing in needs a confirmed email address. Registration sends the link and does not sign in. Signing in with the right password before confirming is refused and sends a new link, so no separate button is needed. The shop stores nothing about an account until its first sign-in; the guest cart waits in the browser's own session.
+- Only someone who enters the right password is told that the address is unconfirmed.
 - The free Firebase plan allows about 150 reset messages a day for the whole project.
 - Codes in links work once. The shop never logs them, but the hosting platform's request log includes page addresses.
 

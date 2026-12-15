@@ -281,9 +281,6 @@ export function createPostgresStore({
     async endAccount(email) {
       await transaction((query) => query("UPDATE identities SET auth_version = auth_version + 1 WHERE project_id = $1 AND lower(email) = lower($2)", [projectId, email]));
     },
-    async confirmEmail(email) {
-      await transaction((query) => query("UPDATE identities SET email_verified = true WHERE project_id = $1 AND lower(email) = lower($2)", [projectId, email]));
-    },
     end: (sid) => transaction((query) => end(query, sid)),
     // Give one request at a time the job of asking Firebase about an account.
     async claimCheck(sid, { every, hold }) {

@@ -19,7 +19,7 @@ The first review's main conclusions stand. What changed:
 | --- | --- |
 | 0. Baseline | Finished and live. |
 | 1. Session safety and availability | Finished and live: V01, V02, V06, V07, V08, N10, N11. |
-| 2. Identity and protection | Built and tested locally, not live yet: V03, V04, V05, N08, and password reset and email confirmation from E04. Still to check: forged address headers on a Vercel preview, and a disabled user, a reset and the exact error codes with a real Firebase project. Automated tests use a stand-in for Firebase. |
+| 2. Identity and protection | Built and tested locally, not live yet: V03, V04, V05, N08, and password reset and email confirmation from E04. Signing in needs a confirmed address. The production database has migration 002. On a Vercel preview, forged address headers did not get around the sign-in limit, and registration with a real Firebase test project sent its message. Still to check: a disabled user, a reset and the exact error codes with a real Firebase project. Automated tests use a stand-in for Firebase. |
 | 3. Shared durable storage | Live since 14 December 2026: N01, N06, N12, and account deletion from E04. On the live site, 100 parallel requests with one cookie all kept their session. Registration, signing out and in with the cart kept, and account deletion were tested there by hand. The first backup was made and restored into a local database, but held no accounts yet. `CRON_SECRET` is set; the first scheduled cleanup has not been confirmed yet. |
 | 4. Operations and maintainability | N13 started: the device catalog importers, the TechSpecs client and the live Route check are removed. The device catalog data, images, tests and old screenshots remain. |
 | 5, 6 | Not started. |

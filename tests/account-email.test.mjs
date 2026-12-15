@@ -35,11 +35,17 @@ async function start(t) {
       for (const name of Object.keys(values)) assert.ok(fields.some(([field]) => field === name), `${name} field`);
       return visit(form[1], { method: "POST", headers: { origin: shop.origin, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) });
     }
+    const signIn = async (email, password) => submit(await visit("/account/sign-in/"), "shopper-login", { email, password });
+    const register = async (email) => submit(await visit("/account/register/"), "shopper-register", { name: "Sam", email, password: "old-password", rePassword: "old-password" });
     return {
-      visit, submit,
+      visit, submit, signIn, register,
       user: async () => JSON.parse((await visit("/api/commerce/session")).html).user?.email ?? null,
-      register: async (email) => submit(await visit("/account/register/"), "shopper-register", { name: "Sam", email, password: "old-password", rePassword: "old-password" }),
-      signIn: async (email, password) => submit(await visit("/account/sign-in/"), "shopper-login", { email, password }),
+      // Register, confirm the address and sign in.
+      async join(email) {
+        await register(email);
+        firebase.users.get(email).emailVerified = true;
+        return signIn(email, "old-password");
+      },
     };
   }
   const mails = (type) => firebase.outbox.filter((mail) => mail.type === type);
@@ -51,8 +57,8 @@ async function start(t) {
 test("a forgotten password is reset without JavaScript and ends every session", options, async (t) => {
   const { browser, mails, link } = await start(t);
   const [phone, laptop, other] = [browser(), browser(), browser()];
-  await phone.register("sam@example.com");
-  await other.register("other@example.com");
+  await phone.join("sam@example.com");
+  await other.join("other@example.com");
   assert.equal(await phone.user(), "sam@example.com");
   const signIn = await laptop.visit("/account/sign-in/");
   assert.match(signIn.html, /href="\/account\/forgot-password\/"/);
@@ -148,28 +154,30 @@ test("a lost connection during a reset is reported as unconfirmed, without priva
   assert.doesNotMatch(logged.join("\n"), /sam@|test-only|new-password/);
 });
 
-test("an email address is confirmed only by a button, and only reviews need it", options, async (t) => {
+test("signing in needs an email address confirmed by a button", options, async (t) => {
   const { shop, browser, mails, link } = await start(t);
   const [visitor, elsewhere] = [browser(), browser()];
-  const product = "/shop/products/products-1/";
-  const review = { rating: "5", review: "A useful review of this." };
-  const act = async (action, body) => {
-    const { csrf } = JSON.parse((await visitor.visit("/api/commerce/session")).html);
-    return visitor.visit(`/api/commerce/${action}`, { method: "POST", headers: { origin: shop.origin, accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ _csrf: csrf, productId: "products-1", ...body }) });
-  };
-  const write = () => act("shopper-review", review);
-  const account = await visitor.register("sam@example.com");
-  assert.match(account.html, /Confirm your email address/);
+  const { csrf } = JSON.parse((await visitor.visit("/api/commerce/session")).html);
+  const added = await visitor.visit("/api/commerce/cart-add", { method: "POST", headers: { origin: shop.origin, accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ _csrf: csrf, productId: "products-1", size: "M" }) });
+  assert.equal(added.status, 200);
+  const registered = await visitor.register("sam@example.com");
+  assert.equal(registered.status, 200);
+  assert.match(registered.path, /^\/account\/sign-in\//);
+  assert.match(registered.html, /We sent you a link/);
+  assert.equal(await visitor.user(), null, "registering does not sign in");
   const mail = await until(() => mails("VERIFY_EMAIL")[0]);
   assert.equal(mail.email, "sam@example.com");
-  // Shopping is open; writing a review is not, on the page or directly.
-  const productPage = await visitor.visit(product);
-  assert.equal((await act("cart-add", { size: "M" })).status, 200);
-  assert.doesNotMatch(productPage.html, /action="\/api\/commerce\/shopper-review"/);
-  assert.match(productPage.html, /Confirm your email address/);
-  const refused = await write();
+  const refused = await visitor.signIn("sam@example.com", "old-password");
   assert.equal(refused.status, 403);
-  assert.match(refused.html, /email_unverified/);
+  assert.match(refused.html, /Confirm your email address before signing in/);
+  assert.match(refused.html, /value="sam@example.com"/);
+  assert.doesNotMatch(refused.html, /value="old-password"/);
+  assert.equal(await visitor.user(), null);
+  assert.doesNotMatch(await shop.dump(), /sam@example\.com/, "nothing is stored before the address is confirmed");
+  // Only someone who knows the password learns that the address is unconfirmed.
+  const wrong = await elsewhere.signIn("sam@example.com", "wrong-password");
+  assert.equal(wrong.status, 401);
+  assert.doesNotMatch(wrong.html, /Confirm your email/);
   // Mail scanners open links, so opening one must change nothing.
   const page = await elsewhere.visit(link(mail));
   await elsewhere.visit(link(mail));
@@ -177,49 +185,52 @@ test("an email address is confirmed only by a button, and only reviews need it",
   assert.equal(mail.used, false);
   const done = await elsewhere.submit(page, "email-verify");
   assert.equal(done.status, 200);
-  assert.match(done.html, /Your email address is confirmed/);
-  // The browser that registered notices at once.
-  assert.doesNotMatch((await visitor.visit("/account/")).html, /Confirm your email address/);
-  assert.equal((await write()).status, 200);
+  assert.match(done.html, /Your email address is confirmed\. Sign in to continue/);
+  assert.equal(await elsewhere.user(), null, "the link alone does not sign in");
+  assert.equal((await visitor.signIn("sam@example.com", "old-password")).status, 200);
+  assert.equal(await visitor.user(), "sam@example.com");
+  assert.equal(JSON.parse((await visitor.visit("/api/commerce/cart")).html).items.length, 1, "the guest cart is kept");
   const again = await elsewhere.submit(await elsewhere.visit(link(mail)), "email-verify");
   assert.equal(again.status, 400);
   assert.match(again.html, /already confirmed/);
 });
 
-test("a confirmation message can be sent again, within limits", options, async (t) => {
+test("signing in unconfirmed sends another link, within limits", options, async (t) => {
   const { firebase, browser, mails } = await start(t);
   const visitor = browser();
   await visitor.register("sam@example.com");
   await until(() => mails("VERIFY_EMAIL").length === 1);
-  const ask = async () => visitor.submit(await visitor.visit("/account/"), "email-send");
+  await visitor.signIn("sam@example.com", "wrong-password");
+  assert.equal(mails("VERIFY_EMAIL").length, 1, "a wrong password sends nothing");
   for (let i = 2; i <= 4; i++) {
-    assert.match((await ask()).html, /We sent a new link/);
+    const reply = await visitor.signIn(i % 2 ? "sam@example.com" : "Sam@example.com", "old-password");
+    assert.equal(reply.status, 403);
+    assert.match(reply.html, /We sent a new link/);
     assert.equal(mails("VERIFY_EMAIL").length, i);
   }
-  const limited = await ask();
-  assert.equal(limited.status, 429);
-  assert.match(limited.html, /Too many attempts/);
-  assert.equal(await visitor.user(), "sam@example.com", "asking does not disturb the session");
-  // Confirmed on Firebase's own page: the next question finds out.
-  const other = browser();
-  await other.register("other@example.com");
-  firebase.users.get("other@example.com").emailVerified = true;
-  const found = await other.submit(await other.visit("/account/"), "email-send");
-  assert.match(found.html, /Your email address is confirmed/);
-  assert.equal(mails("VERIFY_EMAIL").filter((mail) => mail.email === "other@example.com").length, 1);
+  const limited = await visitor.signIn("sam@example.com", "old-password");
+  assert.equal(limited.status, 403);
+  assert.match(limited.html, /Confirm your email address before signing in/);
+  assert.doesNotMatch(limited.html, /We sent a new link/);
+  assert.equal(mails("VERIFY_EMAIL").length, 4);
+  // Confirmed on Firebase's own page: the next sign-in finds out.
+  firebase.users.get("sam@example.com").emailVerified = true;
+  await visitor.signIn("sam@example.com", "old-password");
+  assert.equal(await visitor.user(), "sam@example.com");
 });
 
-test("a failed confirmation message never spoils registration", options, async (t) => {
+test("a failed confirmation message never spoils registration, and is admitted at sign-in", options, async (t) => {
   const { firebase, browser } = await start(t);
   const logged = [];
   t.mock.method(console, "error", (...args) => logged.push(args.map(String).join(" ")));
   firebase.state.beforeSend = () => { throw new TypeError("offline sam@example.com"); };
   const visitor = browser();
   assert.equal((await visitor.register("sam@example.com")).status, 200);
-  assert.equal(await visitor.user(), "sam@example.com");
   await until(() => logged.length);
   assert.doesNotMatch(logged.join("\n"), /sam@|token/);
-  const failed = await visitor.submit(await visitor.visit("/account/"), "email-send");
+  const failed = await visitor.signIn("sam@example.com", "old-password");
   assert.equal(failed.status, 503);
+  assert.match(failed.html, /Confirm your email address before signing in/);
   assert.match(failed.html, /could not be sent/);
+  assert.equal(await visitor.user(), null);
 });

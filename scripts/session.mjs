@@ -165,10 +165,6 @@ export async function createSessionStore({
         if (items.length !== record.items.length || items.some((r, i) => r !== record.items[i])) change(id, { ...record, items });
       }
     }),
-    confirmEmail: (email) => transaction((change) => {
-      for (const [id, profile] of records.profiles)
-        if (profile.email?.toLowerCase() === email.toLowerCase()) change(id, { ...profile, emailVerified: true });
-    }),
     // End every session of the profiles that match, keeping the profiles.
     endSessions: (matches) => transaction((change) => {
       for (const [id, { shopperKey }] of records.sessions)

@@ -13,10 +13,10 @@ export function emailPage(options) {
         field("rePassword", "Confirm new password", { type: "password", autocomplete: "new-password", minLength: 6 }) +
         '<button type="button" class="auth-password-toggle" data-toggle-password aria-pressed="false" hidden>Show passwords</button>',
       "Change password", { className: "auth-form" })],
-    confirm: () => ["Confirm your email address", "This lets you write reviews at Mavora.",
+    confirm: () => ["Confirm your email address", "Then you can sign in to your Mavora account.",
       form("email-verify", session.csrf, hidden("oobCode", values.oobCode), "Confirm email address", { className: "auth-form" })],
     link: () => ["This link can’t be used", "It may have expired, been used already or been copied incompletely.", options.confirming
-      ? '<p>If you already confirmed your address, there is nothing left to do. Otherwise your account page can send a new link.</p><a class="button" href="/account/">Open your account</a>'
+      ? '<p>If you already confirmed your address, there is nothing left to do. Otherwise sign in, and we’ll send you a new link.</p><a class="button" href="/account/sign-in/">Sign in</a>'
       : '<a class="button" href="/account/forgot-password/">Request a new reset link</a>'],
   }[options.authView];
   const [title, intro, body] = view();
@@ -41,6 +41,7 @@ export function authPage(options) {
   const body = `<div class="shop-account-panel">
     ${form(register ? "shopper-register" : "shopper-login", session.csrf, content, register ? "Create account" : "Sign in", { className: "auth-form" })}
     <div class="shop-account-links">${register ? "" : '<a href="/account/forgot-password/">Forgot your password?</a>'}<a href="/account/${register ? "sign-in" : "register"}/${e(destination)}">${register ? "Already have an account? Sign in" : "New to Mavora? Create an account"}</a><a href="/shop/">Continue shopping as a guest</a></div>
+    ${register ? '<p class="field-help">We’ll email you a link to confirm your address. You need it to sign in.</p>' : ""}
     <p class="field-help">Your guest cart and wishlist are kept when you ${register ? "create an account" : "sign in"}.</p>
   </div>`;
   return shell(title, register ? "Save your finds and pick up where you left off." : "Sign in to your Mavora account to keep shopping.", body, {

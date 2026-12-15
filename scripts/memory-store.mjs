@@ -56,7 +56,6 @@ export function createMemoryStore({ sessions, auth = null }) {
       return copy(await sessions.create(null, { reactbd: emptyShopping() }));
     })),
     endAccount: (email) => sessions.endSessions((key, profile) => profile?.email?.toLowerCase() === email.toLowerCase()),
-    confirmEmail: (email) => sessions.confirmEmail(email),
     end: (sid) => sessions.delete(sid),
     // Under the session's lock, so a check and a cart change cannot undo each other.
     claimCheck: (sid, { every, hold }) => locks.run(`session:${sid}`, async () => {

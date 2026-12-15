@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mockFirebase } from "./helpers/firebase-auth.mjs";
 import { startCartServer } from "./helpers/cart-server.mjs";
 import { testStore } from "./helpers/stores.mjs";
+import { createSessionCheck } from "../scripts/session-check.mjs";
 
 const options = { timeout: 60000 };
 const minutes = (n) => n * 60000;
@@ -16,8 +17,11 @@ async function start(t) {
   // A signed-in shopper with one product in the cart.
   async function member(email) {
     const shopper = await shop.shopper();
-    const action = firebase.users.has(email) ? "shopper-login" : "shopper-register";
-    const response = await shopper.post(action, { ...account(email), ...(action === "shopper-register" ? { name: "Someone" } : {}) });
+    if (!firebase.users.has(email)) {
+      assert.equal((await shopper.post("shopper-register", { ...account(email), name: "Someone" })).status, 200);
+      firebase.users.get(email).emailVerified = true;
+    }
+    const response = await shopper.post("shopper-login", account(email));
     assert.equal(response.status, 200);
     const cookie = response.headers.get("set-cookie").split(";")[0];
     const get = (path) => fetch(shop.origin + path, { headers: { cookie } });
@@ -58,6 +62,7 @@ test("a disabled user loses access within five minutes while others stay signed 
 for (const [reason, change] of [
   ["a changed password", (users) => { users.get("a@example.com").password = "changed1"; }],
   ["a deleted Firebase user", (users) => { users.delete("a@example.com"); }],
+  ["an address that is no longer confirmed", (users) => { users.get("a@example.com").emailVerified = false; }],
 ]) test(`${reason} ends the session at the next check`, options, async (t) => {
   const { firebase, shop, member } = await start(t);
   const a = await member("a@example.com");
@@ -178,11 +183,19 @@ test("stored tokens are unreadable without the session cookie", options, async (
   await store.end(sid);
 });
 
+test("a stored session without a confirmed address ends at once", options, async (t) => {
+  const { auth } = mockFirebase();
+  const { store } = await testStore(t, { auth });
+  const guest = await store.createGuest();
+  const { sid } = await store.signIn(guest.sid, await store.verify("shopper-register", { ...account("a@example.com"), name: "A" }));
+  assert.equal(await createSessionCheck({ store, auth })(sid), null);
+  assert.equal(await store.open(sid), null);
+});
+
 test("sign-ins from before this release end once and keep the cart", options, async (t) => {
   const { auth } = mockFirebase();
   const old = { ...auth, refresh: undefined, authenticate: async (...args) => ({ ...await auth.authenticate(...args), refreshToken: undefined }) };
   const { store } = await testStore(t, { auth: old });
-  const { createSessionCheck } = await import("../scripts/session-check.mjs");
   const guest = await store.createGuest();
   const { sid } = await store.signIn(guest.sid, await store.verify("shopper-register", { ...account("a@example.com"), name: "A" }));
   const open = createSessionCheck({ store, auth });

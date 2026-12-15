@@ -138,7 +138,7 @@ export function createFirebaseAuth({
         value = await response.json();
       } catch (error) { failed = error; }
       if (response?.ok && typeof value?.id_token === "string" && typeof value.refresh_token === "string" && value.refresh_token)
-        return { refreshToken: value.refresh_token, idToken: value.id_token, emailVerified: emailVerified(value.id_token) };
+        return { refreshToken: value.refresh_token, emailVerified: emailVerified(value.id_token) };
       if (["TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN"].includes(codeOf(value)))
         throw new CommerceError("Your session has ended. Sign in again.", 401, "session_revoked");
       console.error("An account could not be checked with Firebase.", safeReason(value, failed, response));
@@ -170,7 +170,6 @@ export function createFirebaseAuth({
       console.error("A confirmation message was not sent.", safeReason(value, failed, response));
       throw new CommerceError("The message could not be sent right now. Try again in a few minutes.", 503, "email_unavailable");
     },
-    // Returns the confirmed email address.
     async confirmEmail(oobCode) {
       requireConfigured();
       let response, value;
@@ -178,7 +177,6 @@ export function createFirebaseAuth({
         throw new CommerceError("Your email address was not confirmed. Try again shortly.", 503, "auth_unavailable");
       }
       if (!response.ok) throw failure(value);
-      return emailAddress(value?.email);
     },
     async signIn(action, body) {
       requireConfigured();

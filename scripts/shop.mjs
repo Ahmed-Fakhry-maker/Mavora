@@ -26,7 +26,7 @@ import { openStore } from "./store.mjs";
 import { createFirebaseAuth, emailAddress } from "./firebase-auth.mjs";
 import { emailPage } from "../src/templates/auth.mjs";
 import { legacyHeaders, secure, securityHeaders } from "./headers.mjs";
-import { askFirebase, createSessionCheck } from "./session-check.mjs";
+import { createSessionCheck } from "./session-check.mjs";
 import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { profilePage } from "../src/templates/discovery.mjs";
 import {
@@ -140,7 +140,6 @@ const actionFields = {
   "shopper-logout": [],
   "shopper-logout-all": [],
   "shopper-delete": ["password"],
-  "email-send": [],
   "email-verify": ["oobCode"],
   "password-forgot": ["email"],
   "password-reset": ["oobCode", "password", "rePassword"],
@@ -158,7 +157,7 @@ const actionFields = {
 // The form to show again, with its message, when one of these is refused.
 const accountForms = {
   "shopper-register": "register", "shopper-login": "sign-in", "shopper-delete": "sign-in",
-  "email-send": "sign-in", "email-verify": "confirm", "password-forgot": "forgot", "password-reset": "reset",
+  "email-verify": "confirm", "password-forgot": "forgot", "password-reset": "reset",
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
@@ -247,7 +246,15 @@ export async function createCommerceHandler({
     reviews = client && reviewService(client);
   // Every use of a stored session goes through this, so a disabled account is noticed.
   const openSession = catalog && createSessionCheck({ store, auth: firebaseAuth });
-  const mustConfirm = (session) => !!(firebaseAuth?.sendVerification && session?.shopper && !session.emailVerified);
+  // The password was right, but nobody has shown that they own the address yet.
+  async function refuseUnconfirmed(email, idToken) {
+    const refuse = (message, status = 403) => new CommerceError(`Confirm your email address before signing in. ${message}`, status, "email_unverified");
+    const { allowed } = await store.consume(`verifyAccount:${email}`, rules.verifyAccount);
+    if (!allowed) throw refuse("Use the link we already sent you, or try again in an hour to get another.");
+    try { await firebaseAuth.sendVerification(idToken); }
+    catch { throw refuse("The message with the link could not be sent right now. Try again in a few minutes.", 503); }
+    throw refuse("We sent a new link to your inbox. Check your spam folder too.");
+  }
   const locks = new Map(),
     countHere = createLocalLimiter(),
     cache = new Map();
@@ -461,7 +468,7 @@ export async function createCommerceHandler({
           },
           notice: storageDown ? "Carts and accounts are temporarily unavailable. You can still browse products." : undefined,
           durable: store.persistent, authProvider: firebaseAuth?.provider, authConfigured: firebaseAuth?.configured,
-          next: safeReturn(url.searchParams.get("next")), recordView, mustConfirm: mustConfirm(session),
+          next: safeReturn(url.searchParams.get("next")), recordView,
         };
         if (reading) {
           await guestShop({ ...context, session }).render();
@@ -486,29 +493,23 @@ export async function createCommerceHandler({
           await spend(store, action === "shopper-register" ? [["registerAddress", address]]
             : resetEmail ? [["emailAddress", address], ["resetAccount", resetEmail.toLowerCase()]]
             : ["password-reset", "email-verify"].includes(action) ? [["resetAddress", address]]
-            : action === "email-send" && session.shopper ? [["verifyAccount", session.shopper.email.toLowerCase()]]
             : account ? [["signInAddress", address], ["signInAccount", String(account).trim().toLowerCase().slice(0, 254)]]
             : [["change", sid]]);
           // The identity provider can be slow, so contact it before any lock or transaction.
           const verified = signingIn && await store.verify(action, body);
           let destination;
-          if (signingIn) {
+          if (signingIn && firebaseAuth?.sendVerification && !verified.emailVerified) {
+            if (action === "shopper-login") await refuseUnconfirmed(String(body.email).trim().toLowerCase(), verified.idToken);
+            // Registration succeeded, whatever happens to this message: signing in sends another.
+            const sending = firebaseAuth.sendVerification(verified.idToken).catch(() => {});
+            background?.(sending);
+            const next = safeReturn(body.next);
+            destination = `/account/sign-in/?emailed=1${next === "/account/" ? "" : `&next=${encodeURIComponent(next)}`}`;
+          } else if (signingIn) {
             ({ sid, session } = await store.signIn(sid, verified));
             destination = safeReturn(body.next);
-            // Registration succeeded, whatever happens to this message.
-            if (action === "shopper-register" && verified.idToken) {
-              const sending = firebaseAuth.sendVerification(verified.idToken).catch(() => {});
-              background?.(sending);
-            }
-          } else if (action === "email-send") {
-            if (!session.shopper) throw profileEnded();
-            const answer = await askFirebase({ store, auth: firebaseAuth, sid });
-            if (!answer) throw new CommerceError("Another change is in progress. Try again shortly.", 409, "busy");
-            if (!answer.emailVerified) await firebaseAuth.sendVerification(answer.idToken);
-            destination = `/account/?${answer.emailVerified ? "verified" : "emailed"}=1`;
           } else if (action === "email-verify") {
-            await store.confirmEmail(await firebaseAuth.confirmEmail(body.oobCode));
-            session = await store.open(sid) ?? session;
+            await firebaseAuth.confirmEmail(body.oobCode);
             destination = "/account/?verified=1";
           } else if (resetEmail) {
             // Reply first: waiting would reveal by its duration whether the account exists.
@@ -542,8 +543,6 @@ export async function createCommerceHandler({
             }
             destination = "/account/?deleted=1";
           } else if (action.startsWith("shopper-review")) {
-            if (action === "shopper-review" && mustConfirm(session))
-              throw new CommerceError("Confirm your email address before writing a review. Your account page can send the link again.", 403, "email_unverified");
             session = await store.review(sid, action, body, context.catalog);
             destination = `/shop/products/${body.productId}/`;
           } else {
@@ -946,7 +945,7 @@ export async function createCommerceHandler({
       } else if (catalog && session && shopperSubmission)
         html(status, profilePage({
           session, durable: store.persistent, authProvider: firebaseAuth?.provider,
-          authConfigured: firebaseAuth?.configured, mustConfirm: mustConfirm(session),
+          authConfigured: firebaseAuth?.configured,
           authView: path.endsWith("/shopper-register") ? "register" : "sign-in",
           next: safeReturn(shopperSubmission.next),
           notice: message, values: { email: shopperSubmission.email, name: shopperSubmission.name },

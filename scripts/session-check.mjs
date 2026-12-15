@@ -16,8 +16,8 @@ export function openToken(sid, sealed) {
   return Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString("utf8");
 }
 
-// Ask Firebase about an account now. Returns null when another request is asking.
-export async function askFirebase({ store, auth, sid, every = 0, hold = 5000 }) {
+// Ask Firebase about an account. Returns null when another request is asking.
+async function askFirebase({ store, auth, sid, every, hold }) {
   const token = await store.claimCheck(sid, { every, hold });
   if (!token) return null;
   // No lock or transaction is held during this call.
@@ -28,12 +28,12 @@ export async function askFirebase({ store, auth, sid, every = 0, hold = 5000 }) 
 const minute = 60000;
 // Open sessions, first confirming with Firebase that a signed-in account is still
 // valid when the last answer is older than `every`. A disabled or deleted account,
-// or a changed password, ends the session. When Firebase cannot answer, the last
+// a changed password or an unconfirmed address ends the session. When Firebase cannot answer, the last
 // answer counts for `allowance`; after that accounts pause but nobody is signed out.
 export function createSessionCheck({ store, auth, every = 5 * minute, allowance = 30 * minute, hold = 30000, wait = 4000 }) {
   const ended = async (sid) => { await store.end(sid); return null; };
   const unavailable = () => new CommerceError("Accounts are temporarily unavailable. Try again shortly.", 503, "auth_unavailable");
-  return async function open(sid) {
+  async function check(sid) {
     const session = await store.open(sid);
     if (!auth?.refresh || !session?.shopper) return session;
     // Sign-ins from releases before this check have no token to ask with.
@@ -56,5 +56,9 @@ export function createSessionCheck({ store, auth, every = 5 * minute, allowance 
       if (!latest?.shopper || latest.checkAge < every) return latest;
     }
     throw unavailable();
+  }
+  return async function open(sid) {
+    const session = await check(sid);
+    return auth?.sendVerification && session?.shopper && !session.emailVerified ? ended(sid) : session;
   };
 }

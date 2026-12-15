@@ -184,11 +184,10 @@ test("Firebase registration/login rotate sessions, preserve shopping across brow
   assert.equal((await a.get("/account/register/")).status, 200);
   await a.post("cart-add", { productId: "products-1", size: "M" });
   await a.post("wishlist-add", { productId: "products-1" });
+  assert.equal((await a.post("shopper-register", { ...credentials, name: "Shopper <safe>" })).status, 200);
+  firebase.users.get(credentials.email).emailVerified = true;
   const guestCookie = a.cookie();
-  const response = await a.post("shopper-register", {
-    ...credentials,
-    name: "Shopper <safe>",
-  });
+  const response = await a.post("shopper-login", credentials);
   assert.equal(response.status, 200);
   assert.notEqual(a.cookie(), guestCookie);
   assert.match(response.headers.get("set-cookie"), /HttpOnly; SameSite=Lax/);
@@ -282,7 +281,11 @@ test("separate auth pages preserve safe destinations and reject mismatched signu
   assert.equal((await a.read("session")).user, null);
   const registered = await a.post("shopper-register", { ...credentials, rePassword: "six123" }, true);
   assert.equal(registered.status, 303);
-  assert.equal(registered.headers.get("location"), "/checkout/");
+  assert.equal(registered.headers.get("location"), "/account/sign-in/?emailed=1&next=%2Fcheckout%2F");
+  assert.match(await (await a.get(registered.headers.get("location"))).text(), /name="next" value="\/checkout\/"/);
+  firebase.users.get(credentials.email).emailVerified = true;
+  const first = await a.post("shopper-login", { email: credentials.email, password: credentials.password, next: "/checkout/" }, true);
+  assert.equal(first.headers.get("location"), "/checkout/");
   const alreadySignedIn = await fetch(shop.origin + "/account/sign-in/?next=%2Fwishlist%2F", { redirect: "manual", headers: { cookie: a.cookie() } });
   assert.equal(alreadySignedIn.status, 303);
   assert.equal(alreadySignedIn.headers.get("location"), "/wishlist/");
@@ -306,9 +309,10 @@ test("account deletion confirms the password, then removes shopping data and the
   assert.equal((await a.post("shopper-delete", { password: "six123" })).status, 401);
   assert.equal(firebase.calls.length, 0);
   await a.post("shopper-register", { ...credentials, name: "Leaving" });
+  firebase.users.get(credentials.email).emailVerified = true;
+  await a.post("shopper-login", credentials);
   await b.post("shopper-login", credentials);
   await a.post("wishlist-add", { productId: "products-1" });
-  await shop.store.confirmEmail(credentials.email);
   await a.post("shopper-review", { productId: "products-1", rating: 5, review: "A review to be deleted." });
   assert.match(await (await a.get("/account/")).text(), /action="\/api\/commerce\/shopper-delete"/);
 

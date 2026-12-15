@@ -28,12 +28,21 @@ for (const colorScheme of ["light", "dark"]) test(`account recovery works by key
   await page.getByLabel(/Choose a password/).fill("old-password");
   await page.getByLabel("Confirm password").fill("old-password");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Confirm your email address" })).toBeVisible();
+  await expect(page.getByText(/We sent you a link/)).toBeVisible();
+  await check();
+  const signIn = async (password) => {
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.keyboard.press("Enter");
+  };
+  await signIn("old-password");
+  await expect(page.getByText(/Confirm your email address before signing in/)).toBeVisible();
   await check();
   await page.goto(`${server.origin}/account/action/?mode=verifyEmail&oobCode=${mail("VERIFY_EMAIL").oobCode}`);
   await check();
   await page.getByRole("button", { name: "Confirm email address" }).press("Enter");
-  await expect(page.getByText("Your email address is confirmed.")).toBeVisible();
+  await expect(page.getByText(/Your email address is confirmed/)).toBeVisible();
+  await signIn("old-password");
   await page.getByRole("button", { name: "Sign out everywhere" }).press("Enter");
   await expect(page.getByText(/You are signed out on every browser/)).toBeVisible();
   await page.goto(server.origin + "/account/sign-in/");

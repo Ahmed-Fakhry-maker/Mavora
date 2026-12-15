@@ -121,6 +121,7 @@ export function shopperService(store, auth = null) {
           key,
           refreshToken: identity.refreshToken,
           idToken: identity.idToken,
+          emailVerified: identity.emailVerified,
           async resolve(guest) {
             const stored = await store.get(key);
             const profile = stored ? merged(stored, guest) : {
