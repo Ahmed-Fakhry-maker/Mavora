@@ -48,7 +48,7 @@ export function guestCard(p, currency, level, session, back) {
     </div></article>`;
 }
 export function guestProduct(p, currency, options) {
-  const { session, related, returnTo, reviewItems = [] } = options;
+  const { session, related, returnTo, reviewItems = [], mustConfirm } = options;
   const body = `<nav class="shop-breadcrumbs" aria-label="Breadcrumb"><a href="/shop/">Shop</a><span>/</span><a href="${categoryPath(p.category)}">${e(p.category.name)}</a></nav>
   <div class="shop-detail catalog-detail"><h1 class="shop-product-title">${e(p.title)}</h1>
     <div class="shop-product-media">
@@ -68,7 +68,7 @@ export function guestProduct(p, currency, options) {
     </div>
   </div>
   <dialog class="photo-dialog" aria-label="Enlarged product photo"><button class="button" type="button" data-close-zoom>Close photo</button><img src="${e(p.images[0])}" alt="${e(p.representative ? p.category.name : p.title)}" width="1000" height="1000" data-shop-image></dialog>
-  ${productReviews(p, reviewItems, session, returnTo)}
+  ${productReviews(p, reviewItems, session, returnTo, mustConfirm)}
   ${related.length ? `<section class="catalog-related"><h2>Related products</h2><div class="shop-grid">${related.map((item) => guestCard(item, currency, 3, session, returnTo)).join("")}</div></section>` : ""}`;
   return shell(p.title, "", body, {
     ...options,

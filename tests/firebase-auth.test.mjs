@@ -19,6 +19,7 @@ test("Firebase uses the password REST endpoints and accepts existing short passw
     name: "Shopper",
     projectId: "test-only-project",
     refreshToken: "test-only-refresh-token-1",
+    idToken: identity.idToken,
   });
   assert.equal(
     calls[0].url,
@@ -307,6 +308,7 @@ test("account deletion confirms the password, then removes shopping data and the
   await a.post("shopper-register", { ...credentials, name: "Leaving" });
   await b.post("shopper-login", credentials);
   await a.post("wishlist-add", { productId: "products-1" });
+  await shop.store.confirmEmail(credentials.email);
   await a.post("shopper-review", { productId: "products-1", rating: 5, review: "A review to be deleted." });
   assert.match(await (await a.get("/account/")).text(), /action="\/api\/commerce\/shopper-delete"/);
 

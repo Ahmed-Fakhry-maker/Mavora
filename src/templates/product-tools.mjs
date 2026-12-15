@@ -11,7 +11,7 @@ export function compareControl(p, session, back) {
   );
 }
 
-export function productReviews(p, items, session, back) {
+export function productReviews(p, items, session, back, mustConfirm = false) {
   if (!items) return '<section class="catalog-related product-reviews" id="reviews"><h2>Shopper reviews</h2><p>Reviews are temporarily unavailable. Please try again later.</p></section>';
   const mine = items.find((r) => r.author === session.reviewerId);
   const average = items.length
@@ -21,14 +21,14 @@ export function productReviews(p, items, session, back) {
     ? `<p>${average} / 5 from ${items.length} Mavora ${items.length === 1 ? "review" : "reviews"}</p><dl class="rating-breakdown">${[5, 4, 3, 2, 1].map((rating) => `<div><dt>${rating} stars</dt><dd>${items.filter((r) => r.rating === rating).length}</dd></div>`).join("")}</dl>`
     : "<p>No Mavora reviews yet. Share your thoughts about this demo catalog item.</p>";
   const editor = session.shopper
-    ? form(
+    ? (mustConfirm ? '<p><a href="/account/">Confirm your email address</a> to write a review.</p>' : form(
         "shopper-review",
         session.csrf,
         hidden("productId", p.id) +
           `<label class="shop-field">Your rating<select name="rating" required>${[5, 4, 3, 2, 1].map((rating) => `<option value="${rating}"${mine?.rating === rating ? " selected" : ""}>${rating} ${rating === 1 ? "star" : "stars"}</option>`).join("")}</select></label><label class="shop-field">Your review<textarea name="review" required minlength="10" maxlength="2000" rows="4">${e(mine?.text || "")}</textarea></label>`,
         mine ? "Update your review" : "Publish your review",
         { back },
-      ) +
+      )) +
       (mine
         ? form(
             "shopper-review-delete",

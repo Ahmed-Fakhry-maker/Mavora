@@ -11,6 +11,7 @@ export const rules = {
   // Every message also spends the shop's daily email allowance.
   emailAddress: { limit: 10, seconds: 3600 },
   resetAccount: { limit: 3, seconds: 3600 },
+  verifyAccount: { limit: 3, seconds: 3600 },
   resetAddress: { limit: 20, seconds: 900 },
   change: { limit: 60, seconds: 60 },
   request: { limit: 300, seconds: 60 },

@@ -120,6 +120,7 @@ export function shopperService(store, auth = null) {
         return {
           key,
           refreshToken: identity.refreshToken,
+          idToken: identity.idToken,
           async resolve(guest) {
             const stored = await store.get(key);
             const profile = stored ? merged(stored, guest) : {

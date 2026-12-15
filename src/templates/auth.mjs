@@ -13,8 +13,11 @@ export function emailPage(options) {
         field("rePassword", "Confirm new password", { type: "password", autocomplete: "new-password", minLength: 6 }) +
         '<button type="button" class="auth-password-toggle" data-toggle-password aria-pressed="false" hidden>Show passwords</button>',
       "Change password", { className: "auth-form" })],
-    link: () => ["This link can’t be used", "It may have expired, been used already or been copied incompletely.",
-      '<a class="button" href="/account/forgot-password/">Request a new reset link</a>'],
+    confirm: () => ["Confirm your email address", "This lets you write reviews at Mavora.",
+      form("email-verify", session.csrf, hidden("oobCode", values.oobCode), "Confirm email address", { className: "auth-form" })],
+    link: () => ["This link can’t be used", "It may have expired, been used already or been copied incompletely.", options.confirming
+      ? '<p>If you already confirmed your address, there is nothing left to do. Otherwise your account page can send a new link.</p><a class="button" href="/account/">Open your account</a>'
+      : '<a class="button" href="/account/forgot-password/">Request a new reset link</a>'],
   }[options.authView];
   const [title, intro, body] = view();
   return { title, content: shell(title, intro, `<div class="shop-account-panel">${body}<div class="shop-account-links"><a href="/account/sign-in/">Back to sign in</a><a href="/shop/">Continue shopping</a></div></div>`, {

@@ -16,6 +16,15 @@ export function openToken(sid, sealed) {
   return Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString("utf8");
 }
 
+// Ask Firebase about an account now. Returns null when another request is asking.
+export async function askFirebase({ store, auth, sid, every = 0, hold = 5000 }) {
+  const token = await store.claimCheck(sid, { every, hold });
+  if (!token) return null;
+  // No lock or transaction is held during this call.
+  const answer = await auth.refresh(token);
+  return { ...answer, saved: await store.finishCheck(sid, answer) };
+}
+
 const minute = 60000;
 // Open sessions, first confirming with Firebase that a signed-in account is still
 // valid when the last answer is older than `every`. A disabled or deleted account,
@@ -31,16 +40,14 @@ export function createSessionCheck({ store, auth, every = 5 * minute, allowance 
     if (session.checkAge === undefined) return ended(sid);
     if (session.checkAge < every) return session;
     // One request asks; `hold` also spaces out attempts while Firebase is down.
-    const token = await store.claimCheck(sid, { every, hold });
-    if (token) {
-      let answer;
-      // No lock or transaction is held during this call.
-      try { answer = await auth.refresh(token); } catch (error) {
-        if (error.code === "session_revoked") return ended(sid);
-        if (session.checkAge < allowance) return session;
-        throw unavailable();
-      }
-      return await store.finishCheck(sid, answer) ? store.open(sid) : null;
+    try {
+      const answer = await askFirebase({ store, auth, sid, every, hold });
+      if (answer) return answer.saved ? store.open(sid) : null;
+    } catch (error) {
+      if (error.code === "session_revoked") return ended(sid);
+      if (error.code !== "auth_unavailable") throw error;
+      if (session.checkAge < allowance) return session;
+      throw error;
     }
     if (session.checkAge < allowance) return session;
     // Another request is asking. After a long absence, wait for its answer.

@@ -163,6 +163,23 @@ export function createFirebaseAuth({
       if (!response.ok) throw failure(value);
       return emailAddress(value?.email);
     },
+    async sendVerification(idToken) {
+      let response, value, failed;
+      try { ({ response, value } = await call("sendOobCode", { requestType: "VERIFY_EMAIL", idToken })); } catch (error) { failed = error; }
+      if (response?.ok) return;
+      console.error("A confirmation message was not sent.", safeReason(value, failed, response));
+      throw new CommerceError("The message could not be sent right now. Try again in a few minutes.", 503, "email_unavailable");
+    },
+    // Returns the confirmed email address.
+    async confirmEmail(oobCode) {
+      requireConfigured();
+      let response, value;
+      try { ({ response, value } = await call("update", { oobCode })); } catch {
+        throw new CommerceError("Your email address was not confirmed. Try again shortly.", 503, "auth_unavailable");
+      }
+      if (!response.ok) throw failure(value);
+      return emailAddress(value?.email);
+    },
     async signIn(action, body) {
       requireConfigured();
       const register = action === "shopper-register";
@@ -220,6 +237,7 @@ export function createFirebaseAuth({
         email: value.email,
         emailVerified: emailVerified(value.idToken),
         refreshToken: value.refreshToken,
+        idToken: value.idToken,
         name: register
           ? name
           : String(value.displayName || value.email.split("@")[0]).slice(0, 60),

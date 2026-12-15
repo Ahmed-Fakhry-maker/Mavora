@@ -176,6 +176,7 @@ export function guestShop({
   authConfigured,
   next,
   recordView = async () => {},
+  mustConfirm = false,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
   state.compared ??= [];
@@ -193,6 +194,7 @@ export function guestShop({
     durable,
     authProvider,
     authConfigured,
+    mustConfirm,
     next,
     authView: path === "/account/register/" ? "register" : "sign-in",
   };
@@ -297,14 +299,18 @@ export function guestShop({
         url.searchParams.get("deleted") === "1" ? "Your account and shopping data were deleted."
         : url.searchParams.get("reset") === "1" ? "Your password was changed. Sign in with your new password."
         : url.searchParams.get("signedout") === "1" ? "You are signed out on every browser. Your cart and wishlist are kept for your next visit." : "");
-      return html(200, profilePage(done ? { ...options, notice: done } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+      const news = done || (
+        url.searchParams.get("verified") === "1" && !mustConfirm ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}`
+        : url.searchParams.get("emailed") === "1" && mustConfirm ? "We sent a new link. It can take a few minutes; check your spam folder too." : "");
+      return html(200, profilePage(news ? { ...options, notice: news } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
     }
     if (authProvider === "firebase" && ["/account/forgot-password/", "/account/action/"].includes(path)) {
       // Firebase sends every email link to one address, with these parameters.
       const mode = url.searchParams.get("mode"), oobCode = url.searchParams.get("oobCode") || "";
       const authView = path !== "/account/action/" ? "forgot"
         : !/^[\w-]{1,1024}$/.test(oobCode) ? "link"
-        : mode === "resetPassword" ? "reset" : "link";
+        // Opening a link changes nothing, because mail scanners open them too.
+        : { resetPassword: "reset", verifyEmail: "confirm" }[mode] || "link";
       const { title, content } = emailPage({ ...options, authView, sent: url.searchParams.get("sent") === "1", values: { oobCode } });
       return html(authView === "link" ? 400 : 200, content, title);
     }
