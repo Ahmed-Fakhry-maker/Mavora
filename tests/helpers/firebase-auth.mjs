@@ -7,6 +7,20 @@ export function mockFirebase() {
   const state = { failDelete: false };
   // Like Firebase, disabling a user or changing the password ends old refresh tokens.
   const tokens = new Map();
+  // Emails Firebase would have sent, with their one-time codes.
+  const outbox = [];
+  const code = (type, user) => {
+    const oobCode = `test-only-code-${outbox.length + 1}`;
+    outbox.push({ type, email: user.email, oobCode, user, used: false });
+  };
+  function useCode(type, payload, apply) {
+    const mail = outbox.find((item) => item.oobCode === payload.oobCode);
+    if (!mail || mail.used || mail.type !== type) return Response.json({ error: { message: "INVALID_OOB_CODE" } }, { status: 400 });
+    const refused = apply(mail.user);
+    if (refused) return Response.json({ error: { message: refused } }, { status: 400 });
+    mail.used = true;
+    return Response.json({ email: mail.email, requestType: type, emailVerified: !!mail.user.emailVerified });
+  }
   const claims = (user) => Buffer.from(JSON.stringify({ email: user.email, email_verified: !!user.emailVerified })).toString("base64url");
   const issue = (user) => {
     const refreshToken = `test-only-refresh-token-${tokens.size + 1}`;
@@ -28,6 +42,7 @@ export function mockFirebase() {
     apiKey: "test-only-key",
     projectId: "test-only-project",
     async fetchImpl(url, options) {
+      if (state.offline) throw new TypeError(`fetch failed: ${url} ${options.body}`);
       if (url.startsWith("https://securetoken.googleapis.com/")) {
         calls.push({ url, options });
         await state.beforeRefresh?.();
@@ -42,6 +57,20 @@ export function mockFirebase() {
         users.delete(email);
         return Response.json({});
       }
+      if (url.includes("accounts:sendOobCode")) {
+        await state.beforeSend?.();
+        const user = payload.idToken
+          ? [...users.values()].find((item) => `token-${item.localId}` === payload.idToken.split(".")[0])
+          : users.get(payload.email.toLowerCase());
+        if (!user) return Response.json({ error: { message: payload.idToken ? "INVALID_ID_TOKEN" : "EMAIL_NOT_FOUND" } }, { status: 400 });
+        code(payload.requestType, user);
+        return Response.json({ email: user.email });
+      }
+      if (url.includes("accounts:resetPassword")) return useCode("PASSWORD_RESET", payload, (user) => {
+        if (payload.newPassword.length < 8) return "PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements";
+        user.password = payload.newPassword;
+      });
+      if (url.includes("accounts:update")) return useCode("VERIFY_EMAIL", payload, (user) => { user.emailVerified = true; });
       const email = payload.email.toLowerCase();
       let user = users.get(email);
       const fail = (message) =>
@@ -67,5 +96,5 @@ export function mockFirebase() {
       });
     },
   });
-  return { auth, users, calls, state };
+  return { auth, users, calls, state, outbox };
 }

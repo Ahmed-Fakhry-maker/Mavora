@@ -69,7 +69,7 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
     assertSecured(response, path);
   }
   assertSecured({ headers: new Headers(assets.headers) }, "static files");
-  for (const path of ["/", "/shop/", "/account/sign-in/", "/account/register/", "/about/"]) {
+  for (const path of ["/", "/shop/", "/account/sign-in/", "/account/register/", "/account/forgot-password/", "/about/"]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assertSecured(response, path);

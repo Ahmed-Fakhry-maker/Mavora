@@ -9,6 +9,74 @@ function emailVerified(idToken) {
   try { return JSON.parse(Buffer.from(idToken.split(".")[1], "base64url")).email_verified === true; }
   catch { return false; }
 }
+const errors = {
+  EMAIL_EXISTS: [
+    "An account already uses this email. Sign in instead.",
+    409,
+  ],
+  INVALID_EMAIL: ["Enter a valid email address.", 400],
+  WEAK_PASSWORD: [
+    "Choose a stronger password that meets the account password requirements.",
+    400,
+  ],
+  PASSWORD_DOES_NOT_MEET_REQUIREMENTS: [
+    "Choose a stronger password that meets the account password requirements.",
+    400,
+  ],
+  INVALID_LOGIN_CREDENTIALS: [
+    "The email or password is incorrect.",
+    401,
+    "credentials",
+  ],
+  EMAIL_NOT_FOUND: [
+    "The email or password is incorrect.",
+    401,
+    "credentials",
+  ],
+  INVALID_PASSWORD: [
+    "The email or password is incorrect.",
+    401,
+    "credentials",
+  ],
+  USER_DISABLED: [
+    "This account has been disabled. Contact support for help.",
+    403,
+  ],
+  TOO_MANY_ATTEMPTS_TRY_LATER: [
+    "Too many attempts. Please wait before trying again.",
+    429,
+  ],
+  OPERATION_NOT_ALLOWED: [
+    "Email and password sign-in is currently unavailable. Contact support for help.",
+    503,
+  ],
+  CONFIGURATION_NOT_FOUND: [
+    "Sign-in is not configured yet. Please try again later.",
+    503,
+  ],
+  EXPIRED_OOB_CODE: ["This link has expired or was already used. Ask for a new one.", 400, "link_expired"],
+  INVALID_OOB_CODE: ["This link has expired or was already used. Ask for a new one.", 400, "link_expired"],
+};
+const codeOf = (value) => String(value?.error?.message || "").split(/[ :]/)[0];
+function failure(value) {
+  const [message, status, code] = errors[codeOf(value)] || ["Authentication could not be completed. Please try again later.", 503];
+  return new CommerceError(message, status, code || "auth_error");
+}
+// Known codes are capitals only; any other text could repeat the request.
+const safeReason = (value, error, response) =>
+  /^[A-Z_]+$/.test(codeOf(value)) ? codeOf(value) : error?.name || response?.status;
+function newPassword({ password, rePassword }) {
+  if (typeof password !== "string" || password.length < 6 || password.length > 128)
+    throw new CommerceError("Use a password of 6–128 characters.");
+  if (rePassword !== undefined && rePassword !== password) throw new CommerceError("The passwords must match.");
+  return password;
+}
+export function emailAddress(value) {
+  const email = typeof value === "string" ? value.trim() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CommerceError("Enter a valid email address.");
+  return email;
+}
+
 export function createFirebaseAuth({
   apiKey = process.env.FIREBASE_API_KEY,
   projectId = process.env.FIREBASE_PROJECT_ID,
@@ -17,6 +85,24 @@ export function createFirebaseAuth({
   apiKey = apiKey?.trim();
   projectId = projectId?.trim();
   const configured = !!(apiKey && projectId);
+  // Throws only when no answer arrived.
+  async function call(method, payload) {
+    const response = await fetchImpl(
+      `https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    return { response, value: await response.json() };
+  }
+  function requireConfigured() {
+    if (!configured)
+      throw new CommerceError("Sign-in is not configured yet. Please try again later.", 503, "auth_not_configured");
+  }
   const service = {
     provider: "firebase",
     projectId,
@@ -31,16 +117,7 @@ export function createFirebaseAuth({
       return {
         uid: identity.uid,
         async remove() {
-          const response = await fetchImpl(
-            `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json" },
-              body: JSON.stringify({ idToken }),
-              redirect: "error",
-              signal: AbortSignal.timeout(10000),
-            },
-          );
+          const { response } = await call("delete", { idToken });
           if (!response.ok) throw new Error("Firebase did not delete the account.");
         },
       };
@@ -49,7 +126,7 @@ export function createFirebaseAuth({
     // account is "session_revoked"; anything else is an outage, so a wrong key,
     // a used-up quota or a Firebase fault cannot sign every shopper out.
     async refresh(refreshToken) {
-      let response, value, reason;
+      let response, value, failed;
       try {
         response = await fetchImpl(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
           method: "POST",
@@ -59,27 +136,37 @@ export function createFirebaseAuth({
           signal: AbortSignal.timeout(3000),
         });
         value = await response.json();
-      } catch (error) { reason = error.name; }
+      } catch (error) { failed = error; }
       if (response?.ok && typeof value?.id_token === "string" && typeof value.refresh_token === "string" && value.refresh_token)
         return { refreshToken: value.refresh_token, idToken: value.id_token, emailVerified: emailVerified(value.id_token) };
-      const code = String(value?.error?.message || "").split(/[ :]/)[0];
-      if (["TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN"].includes(code))
+      if (["TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN"].includes(codeOf(value)))
         throw new CommerceError("Your session has ended. Sign in again.", 401, "session_revoked");
-      // Known codes are capitals only; other text could repeat the request.
-      console.error("An account could not be checked with Firebase.", /^[A-Z_]+$/.test(code) ? code : reason || response?.status);
+      console.error("An account could not be checked with Firebase.", safeReason(value, failed, response));
       throw new CommerceError("Accounts are temporarily unavailable. Try again shortly.", 503, "auth_unavailable");
     },
+    // Runs after the reply was sent, so its result and duration cannot reveal
+    // whether an account exists. It never rejects.
+    async sendReset(email) {
+      let response, value, failed;
+      try { ({ response, value } = await call("sendOobCode", { requestType: "PASSWORD_RESET", email })); } catch (error) { failed = error; }
+      if (!response?.ok && codeOf(value) !== "EMAIL_NOT_FOUND")
+        console.error("A password reset message was not sent.", safeReason(value, failed, response));
+    },
+    // Returns the account's email address. Firebase ends its other sessions too.
+    async resetPassword(body) {
+      requireConfigured();
+      const password = newPassword(body);
+      let response, value;
+      try { ({ response, value } = await call("resetPassword", { oobCode: body.oobCode, newPassword: password })); } catch {
+        throw new CommerceError("The password change was not confirmed. Try signing in with the new password before asking for another link.", 503, "unknown_outcome");
+      }
+      if (!response.ok) throw failure(value);
+      return emailAddress(value?.email);
+    },
     async signIn(action, body) {
-      if (!configured)
-        throw new CommerceError(
-          "Sign-in is not configured yet. Please try again later.",
-          503,
-          "auth_not_configured",
-        );
+      requireConfigured();
       const register = action === "shopper-register";
-      const email = typeof body.email === "string" ? body.email.trim() : "";
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw new CommerceError("Enter a valid email address.");
+      const email = emailAddress(body.email);
       const password = body.password;
       // Existing accounts may have passwords shorter than the current signup policy.
       if (
@@ -88,35 +175,16 @@ export function createFirebaseAuth({
         password.length > 128
       )
         throw new CommerceError("Enter a password of up to 128 characters.");
-      if (register && password.length < 6)
-        throw new CommerceError("Use a password of at least 6 characters.");
-      if (register && body.rePassword !== undefined && body.rePassword !== password)
-        throw new CommerceError("The passwords must match.");
+      if (register) newPassword(body);
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (register && (!name || name.length > 60))
         throw new CommerceError("Enter a display name of 1–60 characters.");
 
       let response, value;
       try {
-        response = await fetchImpl(
-          `https://identitytoolkit.googleapis.com/v1/accounts:${register ? "signUp" : "signInWithPassword"}?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify({
-              email,
-              password,
-              returnSecureToken: true,
-              ...(register ? { displayName: name } : {}),
-            }),
-            redirect: "error",
-            signal: AbortSignal.timeout(10000),
-          },
-        );
-        value = await response.json();
+        ({ response, value } = await call(register ? "signUp" : "signInWithPassword", {
+          email, password, returnSecureToken: true, ...(register ? { displayName: name } : {}),
+        }));
       } catch {
         throw new CommerceError(
           register
@@ -128,58 +196,7 @@ export function createFirebaseAuth({
       }
       if (!response.ok) {
         // Never echo upstream errors, which can contain submitted credentials.
-        const code = String(value?.error?.message || "").split(/[ :]/)[0];
-        const errors = {
-          EMAIL_EXISTS: [
-            "An account already uses this email. Sign in instead.",
-            409,
-          ],
-          INVALID_EMAIL: ["Enter a valid email address.", 400],
-          WEAK_PASSWORD: [
-            "Choose a stronger password that meets the account password requirements.",
-            400,
-          ],
-          PASSWORD_DOES_NOT_MEET_REQUIREMENTS: [
-            "Choose a stronger password that meets the account password requirements.",
-            400,
-          ],
-          INVALID_LOGIN_CREDENTIALS: [
-            "The email or password is incorrect.",
-            401,
-            "credentials",
-          ],
-          EMAIL_NOT_FOUND: [
-            "The email or password is incorrect.",
-            401,
-            "credentials",
-          ],
-          INVALID_PASSWORD: [
-            "The email or password is incorrect.",
-            401,
-            "credentials",
-          ],
-          USER_DISABLED: [
-            "This account has been disabled. Contact support for help.",
-            403,
-          ],
-          TOO_MANY_ATTEMPTS_TRY_LATER: [
-            "Too many attempts. Please wait before trying again.",
-            429,
-          ],
-          OPERATION_NOT_ALLOWED: [
-            "Email and password sign-in is currently unavailable. Contact support for help.",
-            503,
-          ],
-          CONFIGURATION_NOT_FOUND: [
-            "Sign-in is not configured yet. Please try again later.",
-            503,
-          ],
-        };
-        const [message, status, errorCode] = errors[code] || [
-          "Authentication could not be completed. Please try again later.",
-          503,
-        ];
-        throw new CommerceError(message, status, errorCode || "auth_error");
+        throw failure(value);
       }
       if (
         typeof value?.localId !== "string" ||
