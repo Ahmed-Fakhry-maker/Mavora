@@ -41,6 +41,8 @@ import { cartService } from "./cart.mjs";
 import { orderService } from "./orders.mjs";
 import { reviewService } from "./reviews.mjs";
 import { resolve, sep } from "node:path";
+import { currentRequestId, errorFields, log, noteError, traced } from "./log.mjs";
+import { health } from "./health.mjs";
 
 export function commerceConfig(env = process.env) {
   const production = env.NODE_ENV === "production";
@@ -308,7 +310,7 @@ export async function createCommerceHandler({
   }
   // Only the legacy integration still counts its changes per server.
   const rateLimit = (address) => assertAllowed(countHere(`change:${address}`, rules.legacyChange));
-  return async function handleCommerce(request, response) {
+  async function handleRequest(request, response) {
     secure(response, catalog ? securityHeaders : legacyHeaders);
     const url = URL.parse(request.url, "http://localhost");
     if (!url) {
@@ -321,6 +323,8 @@ export async function createCommerceHandler({
     }
     const path = url.pathname;
     const address = clientAddress(request, config.proxy);
+    if (catalog && path === "/api/health")
+      return health({ request, response, store, catalog, visit: countHere(`request:${address}`, rules.request) });
     // Provider deployments may append their own success/cancel paths to the base URL.
     const normalizedPath = path.replace(/\/{2,}/g, "/").replace(/\/$/, "");
     const paymentReturn = ["/allorders", "/checkout/return/allorders"].includes(normalizedPath);
@@ -457,7 +461,7 @@ export async function createCommerceHandler({
             });
           } catch (error) {
             if (!(error instanceof CommerceError))
-              console.error("Browsing history was not saved.", error.code || error.name);
+              log("error", "Browsing history was not saved.", { error: errorFields(error) });
           }
         };
         const context = {
@@ -480,7 +484,7 @@ export async function createCommerceHandler({
           ({ sid, session } = await store.deleteShopper(sid, user.uid));
           response.appendHeader("Set-Cookie", sessionCookie(sid, config.production));
           try { await user.remove(); } catch (error) {
-            console.error("A Firebase account was not deleted.", error.name);
+            log("error", "A Firebase account was not deleted.", { error: errorFields(error) });
             throw new CommerceError("Your shopping data, reviews and votes were deleted, but deleting the sign-in account was not confirmed. Sign in and delete it again to finish.", 503, "unknown_outcome");
           }
           return "/account/?deleted=1";
@@ -575,7 +579,7 @@ export async function createCommerceHandler({
           } else if (action === "password-reset") {
             const email = await firebaseAuth.resetPassword(body);
             // Without this, Firebase's answer would still end them at their next check.
-            await store.endAccount(email).catch((error) => console.error("Sessions were not ended after a password reset.", error.code || error.name));
+            await store.endAccount(email).catch((error) => log("error", "Sessions were not ended after a password reset.", { error: errorFields(error) }));
             session = await store.open(sid);
             if (!session) ({ sid, session } = await store.createGuest(sid));
             destination = "/account/?reset=1";
@@ -971,9 +975,13 @@ export async function createCommerceHandler({
       const known = error instanceof CommerceError;
       const status = known ? error.status : 500;
       if (error.retryAfter) response.setHeader("Retry-After", error.retryAfter);
-      const message = known
+      const text = known
         ? error.message
         : "The shop could not complete this request. Please try again later.";
+      // A reference the shopper can quote; it finds this request in the logs.
+      const reference = status >= 500 ? currentRequestId() : null;
+      if (reference) noteError(error);
+      const message = reference && !wantsJSON ? `${text} Reference: ${reference}` : text;
       if (status === 401 && sid && !catalog) {
         await sessions.delete(sid);
         response.setHeader(
@@ -983,7 +991,7 @@ export async function createCommerceHandler({
       }
       if (wantsJSON)
         json(status, {
-          error: { code: known ? error.code : "internal_error", message },
+          error: { code: known ? error.code : "internal_error", message, ...(reference ? { requestId: reference } : {}) },
         });
       else if (catalog && session && /\/(password-|email-verify)/.test(path) && shopperSubmission) {
         const form = accountForms[path.slice("/api/commerce/".length)];
@@ -1028,5 +1036,9 @@ export async function createCommerceHandler({
         );
     }
     return true;
+  }
+  // Every request gets an ID, sent back as X-Request-Id and kept in its log lines.
+  return function handleCommerce(request, response) {
+    return traced(request, response, config.proxy, () => handleRequest(request, response));
   };
 }

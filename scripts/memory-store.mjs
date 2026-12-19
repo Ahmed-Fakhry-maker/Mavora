@@ -23,6 +23,8 @@ export function createMemoryStore({ sessions, auth = null }) {
   const copy = ({ sid, session }) => ({ sid, session: structuredClone(session) });
   return {
     persistent: !!sessions.persistent,
+    // For the health check: names the storage that answered.
+    async ping() { return sessions.persistent ? "file" : "memory"; },
     csrf: () => randomBytes(32).toString("hex"),
     async open(sid) {
       const stored = await sessions.get(sid);

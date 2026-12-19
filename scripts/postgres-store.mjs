@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { CommerceError } from "./commerce-models.mjs";
 import { connectionOptions, storageUnavailable } from "./database.mjs";
+import { log } from "./log.mjs";
 import { openToken, sealToken } from "./session-check.mjs";
 import {
   emptyShopping, mergeShopping, profileEnded, profileRequired, profilesFull, reviewInput, reviewMessages,
@@ -27,7 +28,7 @@ function translate(error) {
   if (error.code === "22021" || error.code === "22P05") return new CommerceError("The form contains unsupported characters.");
   if (offline(error)) {
     // Codes only: messages can include the host, user or submitted values.
-    console.error("Storage is unavailable.", error.code || "connection");
+    log("error", "Storage is unavailable.", { code: error.code || "connection" });
     return storageUnavailable();
   }
   return error;
@@ -110,11 +111,11 @@ export function createPostgresStore({
   function ready() {
     return (checked ??= pool.query("SELECT max(version) AS version FROM schema_migrations").then(({ rows: [{ version }] }) => {
       if (version >= schemaVersion) return;
-      console.error("The database schema is out of date. Run npm run db:migrate.");
+      log("error", "The database schema is out of date. Run npm run db:migrate.");
       throw storageUnavailable();
     }).catch((error) => {
       checked = undefined; // Try again on the next request.
-      if (error.code === "42P01") console.error("The database has no tables. Run npm run db:migrate.");
+      if (error.code === "42P01") log("error", "The database has no tables. Run npm run db:migrate.");
       throw error;
     }));
   }
@@ -153,7 +154,7 @@ export function createPostgresStore({
       } catch (error) {
         if (committing && offline(error)) {
           client.release(error);
-          console.error("A save was not confirmed.", error.code || "connection");
+          log("error", "A save was not confirmed.", { code: error.code || "connection" });
           throw new CommerceError("The change was not confirmed.", 503, "unknown_outcome");
         }
         const lost = await client.query("ROLLBACK").then(() => undefined, (failure) => failure);
@@ -216,6 +217,8 @@ export function createPostgresStore({
 
   return {
     persistent: true,
+    // For the health check: the database answers and its schema is current.
+    async ping() { await read("SELECT 1"); return "postgres"; },
     csrf,
     async open(sid) {
       return opened(sid, (await read(loadSQL, [hash(sid), projectId]))[0]);

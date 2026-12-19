@@ -1,11 +1,12 @@
 import snapshot from "../src/data/reactbd.json" with { type: "json" };
 import { existsSync } from "node:fs";
 import { CommerceError, shopQuery } from "./commerce-models.mjs";
+import { errorFields, log } from "./log.mjs";
 
 const base = "https://fakestoreapi.noksha.dev/api";
 const feeds = ["products", "amazonproducts", "walmartproducts"];
 const invalid = () => {
-  throw new Error("Incomplete ReactBD catalog");
+  throw Object.assign(new Error("Incomplete ReactBD catalog"), { code: "catalog_incomplete" });
 };
 const clean = (value) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "");
 const fold = (value) =>
@@ -409,6 +410,7 @@ export function createCatalog({
 } = {}) {
   let current = normalizeCatalog(snapshot),
     version = 0,
+    loaded = 0,
     next = 0,
     pending;
   async function adopt() {
@@ -427,12 +429,12 @@ export function createCatalog({
     current = value;
   }
   function refresh() {
-    return (pending ??= (cache ? refreshShared() : load().then((value) => { current = value; }))
+    return (pending ??= (cache ? refreshShared() : load().then((value) => { current = value; loaded = now(); }))
       .then(() => {
         next = now() + (cache ? 60000 : 300000);
       })
       .catch((error) => {
-        console.warn("Using last complete ReactBD catalog.", error.message);
+        log("warn", "Using last complete ReactBD catalog.", { error: errorFields(error) });
         next = now() + 60000;
       })
       .finally(() => {
@@ -445,6 +447,11 @@ export function createCatalog({
       return current;
     },
     refresh,
+    // For the health check. Zero means the bundled snapshot is still in use.
+    status() {
+      const updatedAt = (cache ? version : loaded) || null;
+      return { updatedAt, age: updatedAt && now() - updatedAt, products: current.index.size };
+    },
     // Start from the shared catalog when there is one, without delaying startup for long.
     async warm(limit = 1500) {
       if (!cache) return;

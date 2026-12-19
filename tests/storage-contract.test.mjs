@@ -258,3 +258,8 @@ test(`${backend}: text the database cannot hold is refused politely`, options, a
   const { sid } = await member(store);
   await assert.rejects(store.review(sid, "shopper-review", { productId: "products-1", rating: 5, review: "A nul byte \0 in a review." }, catalog), { status: 400 });
 });
+
+test(`${backend}: the health check can tell that storage answers`, options, async (t) => {
+  const { store } = await testStore(t);
+  assert.equal(await store.ping(), backend);
+});

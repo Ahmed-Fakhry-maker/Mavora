@@ -54,6 +54,10 @@ Open `/account/sign-in/` to sign in or `/account/register/` to create an account
 
 Restart `npm run dev` (the development watcher also reloads `.env.local`). The server calls the [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth) over HTTPS, so sign-in and sign-up work with or without JavaScript. No service-account credentials or Firebase browser SDK are needed. The API key must permit the Identity Toolkit API, the Token Service API and requests from this server; browser HTTP-referrer restrictions are incompatible with server requests. Firebase enforces your configured password policy on registration. Existing accounts can still sign in with their current password. Missing Firebase configuration returns a service-unavailable response and never creates a local account. Old username profiles remain separate from Firebase identities. To use the shop's own pages for links in Firebase's emails, set the action URL as described in [identity and protection](docs/identity-protection.md#firebase-setup).
 
+## Operations
+
+Every response carries an `X-Request-Id`, and failed pages show it as a reference. Server logs are JSON lines with that ID and no personal data. `GET /api/health` reports whether the database answers and how old the catalog is, for an uptime monitor. [Operations](docs/operations.md) describes the log fields and the health check.
+
 ## Verification
 
 The first real-checkout backend milestone is available as isolated repository and service modules. See [checkout foundation](docs/checkout-foundation.md) for contracts, deployment requirements and remaining integration work. The running storefront still uses demo checkout.

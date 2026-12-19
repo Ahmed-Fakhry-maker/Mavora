@@ -1,4 +1,5 @@
 import { CommerceError } from "./commerce-models.mjs";
+import { log } from "./log.mjs";
 
 // Use Firebase's HTTPS password API from the server so native forms keep working.
 // Passwords are never stored. The refresh token is kept only encrypted with the
@@ -106,7 +107,7 @@ export function createFirebaseAuth({
   async function sendCode(payload, continueUrl) {
     const answer = await call("sendOobCode", { ...payload, continueUrl });
     if (answer.response.ok || !continueUrl || !/_CONTINUE_URI$/.test(codeOf(answer.value))) return answer;
-    console.error("Emails have no link back to the shop. Add its domain to Firebase's Authorized domains.", codeOf(answer.value));
+    log("error", "Emails have no link back to the shop. Add its domain to Firebase's Authorized domains.", { reason: codeOf(answer.value) });
     return call("sendOobCode", payload);
   }
   function requireConfigured() {
@@ -151,7 +152,7 @@ export function createFirebaseAuth({
       throw new CommerceError("An account already uses this email. Sign in with your password instead.", 409);
     if (response?.ok) return confirmed(value);
     if (codeOf(value) === "USER_DISABLED") throw failure(value);
-    console.error("A Google sign-in was not completed.", safeReason(value, failed, response));
+    log("error", "A Google sign-in was not completed.", { reason: safeReason(value, failed, response) });
     if (/^INVALID_(CREDENTIAL|IDP)/.test(codeOf(value)))
       throw new CommerceError("This Google sign-in has expired or was already used. Try again.", 400, "link_expired");
     throw googleUnavailable();
@@ -175,7 +176,7 @@ export function createFirebaseAuth({
       const state = address?.searchParams.get("state");
       if (response?.ok && address?.origin === "https://accounts.google.com" && state && typeof value.sessionId === "string" && value.sessionId)
         return { location: address.href, state, sessionId: value.sessionId };
-      console.error("Google sign-in could not start.", safeReason(value, failed, response));
+      log("error", "Google sign-in could not start.", { reason: safeReason(value, failed, response) });
       throw googleUnavailable();
     },
     async authenticate(action, body) {
@@ -213,7 +214,7 @@ export function createFirebaseAuth({
         return { refreshToken: value.refresh_token, emailVerified: emailVerified(value.id_token) };
       if (["TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN"].includes(codeOf(value)))
         throw new CommerceError("Your session has ended. Sign in again.", 401, "session_revoked");
-      console.error("An account could not be checked with Firebase.", safeReason(value, failed, response));
+      log("error", "An account could not be checked with Firebase.", { reason: safeReason(value, failed, response) });
       throw new CommerceError("Accounts are temporarily unavailable. Try again shortly.", 503, "auth_unavailable");
     },
     // Runs after the reply was sent, so its result and duration cannot reveal
@@ -222,7 +223,7 @@ export function createFirebaseAuth({
       let response, value, failed;
       try { ({ response, value } = await sendCode({ requestType: "PASSWORD_RESET", email }, continueUrl)); } catch (error) { failed = error; }
       if (!response?.ok && codeOf(value) !== "EMAIL_NOT_FOUND")
-        console.error("A password reset message was not sent.", safeReason(value, failed, response));
+        log("error", "A password reset message was not sent.", { reason: safeReason(value, failed, response) });
     },
     // Returns the account's email address. Firebase ends its other sessions too.
     async resetPassword(body) {
@@ -239,7 +240,7 @@ export function createFirebaseAuth({
       let response, value, failed;
       try { ({ response, value } = await sendCode({ requestType: "VERIFY_EMAIL", idToken }, continueUrl)); } catch (error) { failed = error; }
       if (response?.ok) return;
-      console.error("A confirmation message was not sent.", safeReason(value, failed, response));
+      log("error", "A confirmation message was not sent.", { reason: safeReason(value, failed, response) });
       throw new CommerceError("The message could not be sent right now. Try again in a few minutes.", 503, "email_unavailable");
     },
     async confirmEmail(oobCode) {
