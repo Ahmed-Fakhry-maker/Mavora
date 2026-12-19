@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { CommerceError, integer } from "./commerce-models.mjs";
+import { CommerceError, cartFull, cartLineLimit, integer } from "./commerce-models.mjs";
 import { sellingPrice } from "./reactbd.mjs";
 import { storefront } from "../src/templates/storefront.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
@@ -86,6 +86,7 @@ function change(action, body, state, catalog, currency) {
           ),
       );
       if (line) line.count = count;
+      else if (state.lines.length >= cartLineLimit) throw cartFull();
       else state.lines.push({ productId, size, count });
       break;
     }
@@ -102,6 +103,7 @@ function change(action, body, state, catalog, currency) {
       const p = catalog.get(restored.productId);
       if (p.sizes.length ? !p.sizes.includes(restored.size) : restored.size !== "") conflict();
       if (state.lines.some(l => l.productId === restored.productId && l.size === restored.size)) conflict();
+      if (state.lines.length >= cartLineLimit) throw cartFull();
       checkStock(p, restored.count + state.lines.reduce((n, l) => n + (l.productId === p.id ? l.count : 0), 0));
       state.lines.push(restored);
       delete state.undo;

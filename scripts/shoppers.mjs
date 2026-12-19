@@ -6,7 +6,7 @@ import {
   randomUUID,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { CommerceError, integer } from "./commerce-models.mjs";
+import { CommerceError, cartLineLimit, integer } from "./commerce-models.mjs";
 
 const scrypt = promisify(scryptCallback);
 const lifetime = () => Date.now() + 365 * 86400000;
@@ -26,8 +26,9 @@ const fail = (message) => {
 export function mergeShopping(shopping, guest) {
   for (const [key, max] of [["saved", 100], ["recent", 10], ["compared", 3]])
     shopping[key] = [...new Set(key === "recent" ? [...(guest[key] || []), ...(shopping[key] || [])] : [...(shopping[key] || []), ...(guest[key] || [])])].slice(0, max);
+  // The profile's own lines come first; guest lines beyond the cart limit are left behind.
   for (const line of guest.lines)
-    if (!shopping.lines.some(l => l.productId === line.productId && l.size === line.size))
+    if (shopping.lines.length < cartLineLimit && !shopping.lines.some(l => l.productId === line.productId && l.size === line.size))
       shopping.lines.push(structuredClone(line));
 }
 

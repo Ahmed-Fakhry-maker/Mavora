@@ -21,6 +21,10 @@ export function text(value, name, max = 200, min = 1) {
     throw new CommerceError(`Check ${name}.`);
   return value;
 }
+// Different products and sizes one cart may hold, so its storage stays bounded.
+export const cartLineLimit = 50;
+export const cartFull = () =>
+  new CommerceError(`Your cart can hold up to ${cartLineLimit} different items. Remove one to add another.`);
 export function integer(value, name, min, max) {
   const n = Number(value);
   if (!Number.isInteger(n) || n < min || n > max)

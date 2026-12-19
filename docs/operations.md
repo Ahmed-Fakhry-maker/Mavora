@@ -21,6 +21,8 @@ The server writes one JSON line per event to the host's log (`console`), for exa
 - `error` holds the error's name, its code and the place in the code where it was raised. Never its message.
 - Lines never contain request bodies, cookies, query strings, email addresses, tokens, passwords or error messages, because messages can repeat what a shopper typed. `path` is the address without its query string, because links in emails carry codes there.
 
+When the supplier's catalog arrives with products beyond the limits in the README's Catalog section, `Supplier products were left out.` gives their number and up to 20 product IDs. A refused update logs `Using last complete ReactBD catalog.` with the reason as `error.code`: `catalog_too_large` for a page over 1 MB, `catalog_limits` when more than 5% of products are beyond the limits, and `catalog_incomplete` for missing or inconsistent data.
+
 Other events keep their earlier text as `event`, for example `Storage is unavailable.`, `A confirmation message was not sent.` and `Using last complete ReactBD catalog.`, so existing searches still work.
 
 ## Health check
