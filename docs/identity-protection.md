@@ -42,7 +42,7 @@ Firebase sends the messages. Their links open Firebase's own page, whose **Conti
 The shop also has its own page for these links, `/account/action/`, which ends sessions at once and changes nothing until its button is pressed, because mail scanners open links too. It is not in use: since 15 December 2026 Firebase refuses the setting that points links there (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, in both projects). Others report the same and were referred to Firebase support.
 
 - The reply to a reset request is the same, and as quick, whether or not the account exists. Registration does say when an email address is already used.
-- Signing in needs a confirmed email address. Registration sends the link and does not sign in. Signing in with the right password before confirming is refused and sends a new link, so no separate button is needed. The shop stores nothing about an account until its first sign-in; the guest cart waits in the browser's own session.
+- Signing in needs a confirmed email address. Registration sends the link, says so if Firebase did not accept the message, and does not sign in. Signing in with the right password before confirming is refused and sends a new link, so no separate button is needed. The shop stores nothing about an account until its first sign-in; the guest cart waits in the browser's own session.
 - Only someone who enters the right password is told that the address is unconfirmed.
 - The free Firebase plan allows about 150 reset messages a day for the whole project.
 - Codes in links work once. The shop never logs them, but the hosting platform's request log includes page addresses.

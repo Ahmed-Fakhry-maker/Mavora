@@ -299,6 +299,7 @@ export function guestShop({
         url.searchParams.get("deleted") === "1" ? "Your account and shopping data were deleted."
         : url.searchParams.get("reset") === "1" ? "Your password was changed. Sign in with your new password."
         : url.searchParams.get("emailed") === "1" ? "We sent you a link to confirm your email address. Open it, then sign in. It can take a few minutes; check your spam folder too."
+        : url.searchParams.get("emailed") === "0" ? "Your account was created, but the message to confirm your email address could not be sent. Sign in in a few minutes to get a new link."
         : url.searchParams.get("signedout") === "1" ? "You are signed out on every browser. Your cart and wishlist are kept for your next visit." : "");
       const news = done || (url.searchParams.get("verified") === "1" ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}` : "");
       return html(200, profilePage(news ? { ...options, notice: news } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
