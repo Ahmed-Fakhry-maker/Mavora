@@ -114,7 +114,7 @@ Acceptance: a customer can reopen an order from email on a different device, whi
 
 | Area | Planned work |
 |---|---|
-| `scripts/shop.mjs` | Wire active checkout/order handlers, method allowlists, safe-return routes and webhook dispatch. Keep provider-specific payloads out of customer handlers. |
+| `scripts/shop.mjs`, `scripts/shop-shopping.mjs` | Wire active checkout/order handlers, method allowlists, safe-return routes and webhook dispatch. Keep provider-specific payloads out of customer handlers. |
 | `scripts/guest-shop.mjs` | Retain cart/wishlist behavior; replace session-only demo order creation in live mode with the new checkout service. |
 | New repository, checkout and fulfillment modules under `scripts/` | Durable transactions, stock reservations, quote validation, state transitions and authorization. |
 | New provider adapters and worker entry point | Payment/shipping integration, reconciliation, event deduplication and email outbox delivery. |
