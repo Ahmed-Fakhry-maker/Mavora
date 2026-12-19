@@ -551,10 +551,9 @@ export async function createCommerceHandler({
             const confirmed = `${origin}/account/?verified=1`;
             if (action === "shopper-login") await refuseUnconfirmed(String(body.email).trim().toLowerCase(), verified.idToken, confirmed);
             // Registration succeeded, whatever happens to this message: signing in sends another.
-            const sending = firebaseAuth.sendVerification(verified.idToken, confirmed).catch(() => {});
-            background?.(sending);
+            const sent = await firebaseAuth.sendVerification(verified.idToken, confirmed).then(() => true, () => false);
             const next = safeReturn(body.next);
-            destination = `/account/sign-in/?emailed=1${next === "/account/" ? "" : `&next=${encodeURIComponent(next)}`}`;
+            destination = `/account/sign-in/?emailed=${sent ? 1 : 0}${next === "/account/" ? "" : `&next=${encodeURIComponent(next)}`}`;
           } else if (signingIn) {
             ({ sid, session } = await store.signIn(sid, verified));
             destination = safeReturn(body.next);

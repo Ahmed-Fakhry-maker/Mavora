@@ -250,8 +250,11 @@ test("a failed confirmation message never spoils registration, and is admitted a
   t.mock.method(console, "error", (...args) => logged.push(args.map(String).join(" ")));
   firebase.state.beforeSend = () => { throw new TypeError("offline sam@example.com"); };
   const visitor = browser();
-  assert.equal((await visitor.register("sam@example.com")).status, 200);
-  await until(() => logged.length);
+  const registered = await visitor.register("sam@example.com");
+  assert.equal(registered.status, 200);
+  assert.match(registered.html, /Your account was created, but the message to confirm your email address could not be sent/);
+  assert.doesNotMatch(registered.html, /We sent you a link/);
+  assert.equal(logged.length, 1);
   assert.doesNotMatch(logged.join("\n"), /sam@|token/);
   const failed = await visitor.signIn("sam@example.com", "old-password");
   assert.equal(failed.status, 503);
