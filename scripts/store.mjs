@@ -7,7 +7,7 @@ import { log } from "./log.mjs";
 // Every operation fails like a database outage: products load, changes do not.
 function unavailableStore() {
   const refuse = async () => { throw storageUnavailable(); };
-  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "signOutEverywhere", "endAccount", "end", "claimCheck", "finishCheck", "reviews", "review", "deleteShopper", "consume", "cleanup", "ping"];
+  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "signOutEverywhere", "endAccount", "end", "claimCheck", "finishCheck", "reviews", "review", "moderate", "reviewQueue", "deleteShopper", "consume", "cleanup", "ping"];
   return {
     persistent: true, csrf: () => randomBytes(32).toString("hex"), close: async () => {},
     ...Object.fromEntries(operations.map((name) => [name, refuse])),

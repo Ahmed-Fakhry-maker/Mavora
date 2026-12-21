@@ -155,14 +155,20 @@ export async function createSessionStore({
     set: (id, value) => transaction((change) => put(change, [[id, value]])),
     delete: (id) => transaction((change) => change(id)),
     dump: () => Object.values(records).flatMap((map) => [...map]),
-    // Delete a profile with its sessions, reviews and votes in one write.
+    entries: (kind) => [...records[kind]].filter(([, value]) => value.expires > now()),
+    // Delete a profile with its sessions, reviews, votes and reports in one write.
+    // Decisions this person made as a moderator are kept without their name.
     forget: (shopperKey, author) => transaction((change) => {
       change(shopperKey);
       for (const [id, session] of records.sessions) if (session.shopperKey === shopperKey) change(id);
       for (const [id, record] of records.reviews) {
         const items = record.items.filter((r) => r.author !== author)
-          .map((r) => r.helpful.includes(author) ? { ...r, helpful: r.helpful.filter((voter) => voter !== author) } : r);
-        if (items.length !== record.items.length || items.some((r, i) => r !== record.items[i])) change(id, { ...record, items });
+          .map((r) => r.helpful.includes(author) ? { ...r, helpful: r.helpful.filter((voter) => voter !== author) } : r)
+          .map((r) => r.reports?.some(({ by }) => by === author) ? { ...r, reports: r.reports.filter(({ by }) => by !== author) } : r);
+        const known = record.decisions || [];
+        const decisions = known.map((d) => d.by === author ? { ...d, by: null, moderator: null } : d);
+        if (items.length !== record.items.length || items.some((r, i) => r !== record.items[i]) || decisions.some((d, i) => d !== known[i]))
+          change(id, { ...record, items, decisions });
       }
     }),
     // End every session of the profiles that match, keeping the profiles.

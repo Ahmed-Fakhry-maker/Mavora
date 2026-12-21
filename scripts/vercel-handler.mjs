@@ -20,6 +20,7 @@ const config = { ...commerceConfig({
   COMMERCE_ENABLED: process.env.COMMERCE_ENABLED,
   CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD",
   APP_ORIGIN: origins[0],
+  REVIEW_MODERATORS: process.env.REVIEW_MODERATORS,
   // An explicit production origin stays the only accepted one.
   APP_ALTERNATE_ORIGINS: VERCEL_ENV === "production" ? "" : origins.slice(1).join(","),
 }), proxy: "vercel" };

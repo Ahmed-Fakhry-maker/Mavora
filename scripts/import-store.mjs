@@ -7,7 +7,7 @@ import { saveShopping } from "./postgres-store.mjs";
 import { readSessionFile } from "./session.mjs";
 import { emptyShopping } from "./shoppers.mjs";
 
-// Copy Firebase profiles, shopping, reviews and votes from an encrypted store file
+// Copy Firebase profiles, shopping, reviews, votes, reports and decisions from an encrypted store file
 // into a migrated database. Sessions last eight hours and are not copied, so
 // shoppers sign in once more. Without `apply` this is a trial run that saves nothing.
 export async function importFile({ file, secret, url, apply = false }) {
@@ -37,17 +37,26 @@ export async function importFile({ file, secret, url, apply = false }) {
     }
     for (const [key, record] of records) {
       if (!key.startsWith("reviews:")) continue;
+      // Decisions come along, so a hidden review stays hidden here too.
+      for (const d of record.decisions || [])
+        if (people.has(d.author))
+          await query(`INSERT INTO moderation_decisions (id, review_id, product_id, author_id, moderator_id, action, reason, created_at, expires_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8::timestamptz + interval '1 year') ON CONFLICT DO NOTHING`,
+          [d.id, d.reviewId, key.slice("reviews:".length), people.get(d.author), people.get(d.by) || null, d.action, d.reason, d.at]);
       // Oldest first, so equal times keep their order.
       for (const review of record.items.toReversed()) {
         const author = people.get(review.author);
         if (!author) { counts.unmatchedReviews++; continue; }
-        const [saved] = await query(`INSERT INTO reviews (id, product_id, identity_id, author_name, rating, body, created_at, updated_at, expires_at)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING RETURNING id`,
-        [review.id, key.slice("reviews:".length), author, review.name, review.rating, review.text, review.createdAt, review.updatedAt || null, new Date(record.expires)]);
+        const [saved] = await query(`INSERT INTO reviews (id, product_id, identity_id, author_name, rating, body, created_at, updated_at, expires_at, hidden_at, hidden_reason)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING RETURNING id`,
+        [review.id, key.slice("reviews:".length), author, review.name, review.rating, review.text, review.createdAt, review.updatedAt || null, new Date(record.expires), review.hidden?.at || null, review.hidden?.reason || null]);
         if (!saved) continue;
         counts.reviews++;
         for (const voter of review.helpful.map((id) => people.get(id)).filter(Boolean))
           counts.votes += (await query("INSERT INTO review_votes (review_id, identity_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1", [saved.id, voter])).length;
+        for (const { by, reason, at, resolved } of review.reports || [])
+          if (people.has(by))
+            await query("INSERT INTO review_reports (review_id, identity_id, reason, created_at, resolved_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING", [saved.id, people.get(by), reason, at, resolved || null]);
       }
     }
     await query(apply ? "COMMIT" : "ROLLBACK");

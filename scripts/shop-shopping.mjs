@@ -7,7 +7,7 @@ import { safeReturn } from "./shop-forms.mjs";
 // Browsing and shopping on the running shop: its pages, the cart, wishlist,
 // comparison, browsing history and reviews. guest-shop.mjs renders and changes
 // them; this connects it to the request's state `req` and to storage.
-export function shopping({ store, catalog, config, firebaseAuth }) {
+export function shopping({ store, catalog, config, firebaseAuth, moderation }) {
   // What guest-shop needs for one request. Without storage, products are still shown.
   function context(req, storageDown) {
     const { request, url, path, html, json, redirect } = req;
@@ -27,12 +27,13 @@ export function shopping({ store, catalog, config, firebaseAuth }) {
       catalog: catalog.read(), currency: config.currency || "USD", path, url, html, json, redirect,
       reviews: async (productId) => {
         if (storageDown) return null;
-        try { return await store.reviews(productId); }
+        try { return await store.reviews(productId, req.session.reviewerId); }
         catch (error) {
           if (error.code === "storage_unavailable") return null;
           throw error;
         }
       },
+      waitingReviews: () => moderation.waiting(req.session),
       notice: storageDown ? "Carts and accounts are temporarily unavailable. You can still browse products." : undefined,
       durable: store.persistent, authProvider: firebaseAuth?.provider, authConfigured: firebaseAuth?.configured, googleEnabled: !!firebaseAuth?.google,
       next: safeReturn(url.searchParams.get("next")), recordView,
@@ -43,6 +44,8 @@ export function shopping({ store, catalog, config, firebaseAuth }) {
   async function change(req, shared, action, body) {
     if (action.startsWith("shopper-review")) {
       req.session = await store.review(req.sid, action, body, shared.catalog);
+      if (action === "shopper-review-report")
+        log("info", "A review was reported.", { productId: body.productId, reviewId: body.reviewId, reason: body.reason });
       return `/shop/products/${body.productId}/`;
     }
     // This edit may run twice after a database deadlock, always on fresh state.

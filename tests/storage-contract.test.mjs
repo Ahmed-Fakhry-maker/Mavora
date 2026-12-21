@@ -141,6 +141,49 @@ test(`${backend}: one review per person and product, one vote per person and rev
   await assert.rejects(store.review(devices[0].sid, "shopper-review-helpful", { productId, reviewId: "not-an-id" }, catalog), { status: 400 });
 });
 
+test(`${backend}: simultaneous decisions, edits and reports leave one consistent outcome`, options, async (t) => {
+  const { store } = await testStore(t, { auth: fakeAuth() });
+  const productId = "products-1";
+  const [author, ...shoppers] = await Promise.all(["me", "a", "b", "c", "d"].map((name) => member(store, `${name}@example.com`)));
+  const write = (review) => store.review(author.sid, "shopper-review", { productId, rating: 1, review }, catalog);
+  for (let round = 0; round < 5; round++) {
+    await write(`The review of round ${round}.`);
+    const [review] = await store.reviews(productId);
+    const seen = review.updatedAt || review.createdAt;
+    await Promise.all(shoppers.map(({ sid }) => store.review(sid, "shopper-review-report", { productId, reviewId: review.id, reason: "abuse" }, catalog)));
+    const decide = ({ sid }) => store.moderate(sid, "hide", { productId, reviewId: review.id, seen, reason: "abuse" }, () => true);
+    const [edit, ...decisions] = await Promise.allSettled([write(`An edit in round ${round}.`), ...shoppers.map(decide)]);
+    assert.equal(edit.status, "fulfilled", edit.reason?.message);
+    for (const { status, reason } of decisions) if (status === "rejected") assert.equal(reason.code, "review_changed", reason.message);
+    const hidden = decisions.filter(({ status }) => status === "fulfilled").length;
+    assert.ok(hidden <= 1, "one decision at most");
+    const queue = await store.reviewQueue();
+    assert.deepEqual([queue.hidden.length, queue.waiting, (await store.reviews(productId)).length], hidden ? [1, 0, 0] : [0, 1, 1]);
+    await store.review(author.sid, "shopper-review-delete", { productId }, catalog);
+    // Leave the next round a clean start, whatever this one's outcome was.
+    if (!hidden) continue;
+    await write("Waiting for a restore.");
+    const [back] = (await store.reviewQueue()).hidden;
+    await store.moderate(shoppers[0].sid, "restore", { productId, reviewId: back.id, seen: back.createdAt }, () => true);
+    await store.review(author.sid, "shopper-review-delete", { productId }, catalog);
+  }
+});
+
+test(`${backend}: moderators who keep a review at the same moment record one decision`, options, async (t) => {
+  const { store } = await testStore(t, { auth: fakeAuth() });
+  const [author, reader, ...moderators] = await Promise.all(["me", "a", "b", "c", "d", "e"].map((name) => member(store, `${name}@example.com`)));
+  for (let round = 1; round <= 5; round++) {
+    const productId = `products-${round}`;
+    await store.review(author.sid, "shopper-review", { productId, rating: 1, review: "A review people disagree on." }, catalog);
+    const [{ id: reviewId, createdAt: seen }] = await store.reviews(productId);
+    await store.review(reader.sid, "shopper-review-report", { productId, reviewId, reason: "other" }, catalog);
+    const results = await Promise.allSettled(moderators.map(({ sid }) => store.moderate(sid, "keep", { productId, reviewId, seen }, () => true)));
+    for (const { status, reason } of results) if (status === "rejected") assert.equal(reason.code, "review_changed", reason.message);
+    const { waiting, decisions } = await store.reviewQueue();
+    assert.deepEqual([waiting, decisions.length], [0, round]);
+  }
+});
+
 test(`${backend}: guests replace only guests, and those with carts go last`, options, async (t) => {
   const { store } = await testStore(t, { auth: fakeAuth(), max: 3 });
   const shopper = await member(store);

@@ -37,6 +37,10 @@ export const actionFields = {
   "shopper-review": ["productId", "rating", "review"],
   "shopper-review-delete": ["productId"],
   "shopper-review-helpful": ["productId", "reviewId"],
+  "shopper-review-report": ["productId", "reviewId", "reason"],
+  "moderate-hide": ["productId", "reviewId", "seen", "reason"],
+  "moderate-keep": ["productId", "reviewId", "seen"],
+  "moderate-restore": ["productId", "reviewId", "seen"],
   "cart-coupon": ["couponName"],
   checkout: ["cartId", "cartVersion", "details", "phone", "city", "postalCode", "paymentMethod"],
   "order-cash": ["cartId", "cartVersion", "details", "phone", "city", "postalCode"],
@@ -53,7 +57,7 @@ export const accountForms = {
 };
 export function safeReturn(value, fallback = "/account/") {
   if (typeof value !== "string") return fallback;
-  return /^\/(?:shop\/(?:(?:compare|finder|recent)\/|products\/(?:[a-f\d]{24}|(?:products|amazon|walmart)-\d+)\/)?|account\/(?:addresses\/|orders\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
+  return /^\/(?:shop\/(?:(?:compare|finder|recent)\/|products\/(?:[a-f\d]{24}|(?:products|amazon|walmart)-\d+)\/)?|account\/(?:addresses\/|orders\/|moderation\/)?|wishlist\/|cart\/|checkout\/(?:return\/)?)?(?:\?[^\s#\\]*)?$/i.test(
     value,
   )
     ? value

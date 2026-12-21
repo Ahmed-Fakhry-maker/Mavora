@@ -13,20 +13,26 @@ import { createSessionCheck } from "./session-check.mjs";
 import { assertAllowed, clientAddress, createLocalLimiter, rules, spend } from "./limits.mjs";
 import { cookieId, sessionCookie, requireCSRF } from "./session.mjs";
 import { resolve, sep } from "node:path";
-import { currentRequestId, noteError, traced } from "./log.mjs";
+import { currentRequestId, log, noteError, traced } from "./log.mjs";
 import { health } from "./health.mjs";
 import { accountForms, actionFields, readBody, safeReturn } from "./shop-forms.mjs";
 import { accountActions, shopperAccounts } from "./shop-accounts.mjs";
 import { shopping } from "./shop-shopping.mjs";
+import { moderationPath, reviewModeration } from "./shop-moderation.mjs";
 
 // Request handling for the shop: one request's sessions, form checks, limits,
-// locks and errors. The running shop's work is in shop-accounts.mjs and
-// shop-shopping.mjs; the previous Route integration is in route-shop.mjs.
+// locks and errors. The running shop's work is in shop-accounts.mjs,
+// shop-shopping.mjs and shop-moderation.mjs; the previous Route integration is in
+// route-shop.mjs.
 export { safeReturn };
 
 export function commerceConfig(env = process.env) {
   const production = env.NODE_ENV === "production";
   const enabled = (name) => env[name] === "true";
+  const listed = (env.REVIEW_MODERATORS || "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+  const moderators = listed.filter((value) => /^[^\s@]+@[^\s@]+$/.test(value));
+  if (moderators.length < listed.length)
+    log("warn", "REVIEW_MODERATORS has entries that are not email addresses.", { ignored: listed.length - moderators.length });
   const config = {
     enabled: env.COMMERCE_ENABLED !== "false",
     accountsEnabled: enabled("ROUTE_ACCOUNTS_ENABLED"),
@@ -38,6 +44,8 @@ export function commerceConfig(env = process.env) {
     // Extra exact origins for hosts that serve one deployment under several names.
     alternateOrigins: (env.APP_ALTERNATE_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean),
     currency: env.CATALOG_CURRENCY || env.ROUTE_CURRENCY || null,
+    // Addresses of the accounts that may moderate reviews.
+    moderators,
     production,
   };
   // Without it every form would be rejected, so fail at startup instead.
@@ -104,7 +112,8 @@ export async function createCommerceHandler({
     NODE_ENV:process.env.NODE_ENV, APP_ORIGIN:process.env.APP_ORIGIN,
     COMMERCE_ENABLED:process.env.COMMERCE_ENABLED,
     COMMERCE_SESSION_FILE:process.env.COMMERCE_SESSION_FILE,
-    CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD"
+    CATALOG_CURRENCY: process.env.CATALOG_CURRENCY || "USD",
+    REVIEW_MODERATORS: process.env.REVIEW_MODERATORS
   }),
   // The active shop uses `store`; the legacy integration keeps its own sessions.
   sessions,
@@ -133,7 +142,8 @@ export async function createCommerceHandler({
   // Every use of a stored session goes through this, so a disabled account is noticed.
   const openSession = catalog && createSessionCheck({ store, auth: firebaseAuth });
   const accounts = catalog && shopperAccounts({ store, firebaseAuth, config, background });
-  const shop = catalog && shopping({ store, catalog, config, firebaseAuth });
+  const moderation = catalog && reviewModeration({ store, catalog, config });
+  const shop = catalog && shopping({ store, catalog, config, firebaseAuth, moderation });
   async function handleRequest(request, response) {
     secure(response, catalog ? securityHeaders : legacyHeaders);
     const url = URL.parse(request.url, "http://localhost");
@@ -286,7 +296,8 @@ export async function createCommerceHandler({
       const shared = shop.context(req, storageDown);
       if (accounts.isGoogleReturn(req)) return await accounts.googleReturn(req);
       if (reading) {
-        await shop.render(req, shared);
+        if (path === moderationPath) await moderation.render(req);
+        else await shop.render(req, shared);
         return true;
       }
       const action = endpoint;
@@ -315,6 +326,7 @@ export async function createCommerceHandler({
           : [["change", req.sid]]);
         const destination = accountActions.has(action)
           ? await accounts.act(req, action, body, resetEmail)
+          : action.startsWith("moderate-") ? await moderation.act(req, action, body)
           : await shop.change(req, shared, action, body);
         if (req.sid !== lockedSid) response.setHeader("Set-Cookie", sessionCookie(req.sid, config.production));
         shop.reply(req, shared, action, body, destination);

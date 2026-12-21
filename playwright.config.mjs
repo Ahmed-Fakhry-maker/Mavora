@@ -5,7 +5,7 @@ const port = Number(process.env.MAVORA_TEST_PORT || 8791);
 const baseURL = external || `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["browser.spec.mjs", "commerce-browser.spec.mjs", "reactbd-browser.spec.mjs", "discovery-browser.spec.mjs", "cart-interactions-browser.spec.mjs", "account-browser.spec.mjs"],
+  testMatch: ["browser.spec.mjs", "commerce-browser.spec.mjs", "reactbd-browser.spec.mjs", "discovery-browser.spec.mjs", "cart-interactions-browser.spec.mjs", "account-browser.spec.mjs", "moderation-browser.spec.mjs"],
   fullyParallel: false,
   workers: 1,
   use: {

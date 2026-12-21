@@ -25,6 +25,27 @@ When the supplier's catalog arrives with products beyond the limits in the READM
 
 Other events keep their earlier text as `event`, for example `Storage is unavailable.`, `A confirmation message was not sent.` and `Using last complete ReactBD catalog.`, so existing searches still work.
 
+## Review moderation
+
+Signed-in shoppers can report a review by someone else, once, with a reason. Reports never hide a review by themselves, so a group cannot silence a reviewer; a moderator decides at `/account/moderation/`.
+
+**Moderators** are the accounts whose addresses are in `REVIEW_MODERATORS`, separated by commas. Each needs a normal Mavora account, and Firebase must have confirmed the address. The setting is read when the server starts, so redeploy after changing it on Vercel. Nobody can moderate while it is empty. Nothing in the shop can grant or remove this role.
+
+| Decision | Effect |
+| --- | --- |
+| Hide review | Only the author and moderators see it. It no longer counts in the average, and votes and reports are closed. The author is told the reason. |
+| Keep review | Closes its reports. The same people can report it again only after the author changes it. |
+| Restore review | Publishes a hidden review again. |
+
+- An author can edit a hidden review, but it stays hidden until a moderator restores it. Deleting it and writing a new one for the same product does not publish it either.
+- A decision applies only to the text the moderator saw. If the author changed it in the meantime, the page asks to look again.
+- Each decision is recorded with the moderator, the time and the reason, without the review's text, and kept for one year. When a moderator deletes their account, their name disappears from the record.
+- Moderators see how many people reported a review and why, not who.
+
+There is no alert yet. The number of waiting reviews is on a moderator's `/account/` page, and each report writes the log line `A review was reported.` with the product, the review's ID and the reason. Decisions write `A review was moderated.`
+
+**First release with moderation:** make a backup, run `npm run db:migrate` for `migrations/003_review_moderation.sql`, set `REVIEW_MODERATORS`, then deploy. The build stops if the migration is missing, and the running site keeps working after it. Releases from before this one do not know about hidden reviews, so rolling back to one shows them again.
+
 ## Health check
 
 `GET /api/health` (or `HEAD`) is public and is meant for an uptime monitor. It reads no session and sets no cookie, and the per-visitor request limit applies.

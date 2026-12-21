@@ -9,13 +9,13 @@ import { createTestStore } from "./stores.mjs";
 
 // Each test server has its own snapshot and memory store. No provider requests,
 // development server, build output or configured shopper data are touched.
-export async function startCartServer({ firebaseAuth = null } = {}) {
+export async function startCartServer({ firebaseAuth = null, moderators = [] } = {}) {
   const catalog = normalizeCatalog(structuredClone(raw));
   const { store, dump, ageChecks, close: closeStore } = await createTestStore({ auth: firebaseAuth });
   const handler = await createCommerceHandler({
     firebaseAuth,
     catalog: { read: () => catalog }, store,
-    config: { enabled: true, currency: "USD" },
+    config: { enabled: true, currency: "USD", moderators },
   });
   const types = { ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
   const server = createServer(async (request, response) => {

@@ -13,7 +13,7 @@ import { connectionOptions } from "./database.mjs";
 // restoring them would sign people back in after they signed out.
 const tables = { identities: "", carts: "WHERE identity_id IS NOT NULL", ...Object.fromEntries(
   ["cart_items", "saved_items", "demo_orders"].map((table) => [table, "WHERE cart_id IN (SELECT id FROM carts WHERE identity_id IS NOT NULL)"])),
-reviews: "", review_votes: "" };
+reviews: "", review_votes: "", review_reports: "", moderation_decisions: "" };
 const magic = Buffer.from("MAVORA1\n");
 const keyFrom = (secret) => {
   if (!(secret?.length >= 32)) throw new Error("Set BACKUP_SECRET to a private secret of at least 32 characters, and keep it apart from the backups.");
