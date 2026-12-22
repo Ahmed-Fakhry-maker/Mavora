@@ -10,6 +10,9 @@ import { createMemoryStore } from "../../scripts/memory-store.mjs";
 import { importFile } from "../../scripts/import-store.mjs";
 import { backup, restore } from "../../scripts/backup.mjs";
 import { testStore, fakeAuth } from "../helpers/stores.mjs";
+import { createDatabase } from "../helpers/postgres.mjs";
+import { readMigrations } from "../../scripts/migrate.mjs";
+import pg from "pg";
 
 const options = { timeout: 60000 };
 const catalog = normalizeCatalog(raw);
@@ -110,4 +113,29 @@ test("a backup restores every shopper into an empty database without reviving se
   await assert.rejects(restore({ url: target.url, file, secret }), /not empty/);
   await assert.rejects(backup({ url: source.url, file: "public/shop.backup", secret }), /outside/);
   await assert.rejects(backup({ url: source.url, file: file + "2", secret: "short" }), /BACKUP_SECRET/);
+});
+
+// The release that adds a table must still back up the database before migrating it.
+test("a backup taken before a migration holds that schema's tables and restores at that schema", options, async (t) => {
+  const older = async () => {
+    const database = await createDatabase(process.env.TEST_DATABASE_URL);
+    t.after(database.drop);
+    const client = new pg.Client({ connectionString: database.url });
+    await client.connect();
+    try {
+      await client.query("CREATE TABLE schema_migrations (version integer PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())");
+      for (const migration of (await readMigrations()).filter((m) => m.version <= 2)) {
+        await client.query(migration.sql);
+        await client.query("INSERT INTO schema_migrations (version, checksum) VALUES ($1, $2)", [migration.version, migration.checksum]);
+      }
+    } finally {
+      await client.end();
+    }
+    return database.url;
+  };
+  const file = join(await directory(t), "before-003.backup");
+  const counts = await backup({ url: await older(), file, secret });
+  assert.equal(counts.identities, 0);
+  assert.equal("review_reports" in counts || "moderation_decisions" in counts, false);
+  assert.deepEqual(await restore({ url: await older(), file, secret }), counts);
 });
