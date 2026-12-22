@@ -14,7 +14,7 @@ Home, catalog, detail, comparison and guide pages are complete. Use-case collect
 
 ## Visual system and content
 
-The user-confirmed clear technology palette uses off-white #F7F8FA, ink #18202B and blue #1458CC, with semantic dark-theme roles. Local Manrope supplies the typography. Product imagery comes from the existing DummyJSON source, with all fifteen views downloaded locally. There is no new raster artwork or stock photography. Source mappings are recorded on each product image and in `public/images/provenance.json`; the font includes its OFL license.
+The user-confirmed clear technology palette uses off-white #F7F8FA, ink #18202B and blue #1458CC, with semantic dark-theme roles. Local Manrope supplies the typography. Product imagery comes from the existing DummyJSON source, with all fifteen views downloaded locally. There is no new raster artwork or stock photography. Source mappings were recorded on each product image and in `public/images/provenance.json`; those images and the mapping were removed with the device catalog on 22 December 2026 and remain in Git history. The font includes its OFL license.
 
 The home page introduces browsing through actual laptop imagery. A live shortlist is the primary interactive feature. Motion is a restrained initial entrance and control feedback, with reduced-motion support. The design skill's dealt photographic hero and numeric counter were not applied literally: the available images are product cutouts, and no verified proof figures exist. The report's compact catalog and reading architecture takes precedence over generic full-screen marketing-section rules. No kit files were modified or checker waivers added.
 
