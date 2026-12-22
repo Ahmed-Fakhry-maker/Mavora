@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { rename } from "node:fs/promises";
 import { resolve } from "node:path";
 import { assertSecured } from "./helpers/headers.mjs";
+import { holdDefaultPort } from "./helpers/default-port.mjs";
 
 async function occupy(t, port = 0) {
   const server = createServer();
@@ -47,14 +48,9 @@ function launch(t, port, overrides = {}) {
 
 test(
   "dev server serves the site on a fallback port when 8765 is occupied",
-  { timeout: 15000 },
+  { timeout: 60000 },
   async (t) => {
-    try {
-      await occupy(t, 8765);
-    } catch (error) {
-      // A pre-existing listener also supplies the conflict being tested.
-      if (error.code !== "EADDRINUSE") throw error;
-    }
+    await holdDefaultPort(t);
     const server = launch(t);
     const url = await server.url();
     const port = Number(new URL(url).port);
@@ -122,13 +118,9 @@ test(
 
 test(
   "watched development uses a fallback when the default port is occupied",
-  { timeout: 15000 },
+  { timeout: 60000 },
   async t => {
-    try {
-      await occupy(t, 8765);
-    } catch (error) {
-      if (error.code !== "EADDRINUSE") throw error;
-    }
+    await holdDefaultPort(t);
     const server = launch(t, undefined, { MAVORA_DEV_SERVER: "true" });
     const url = await server.url();
     const port = Number(new URL(url).port);

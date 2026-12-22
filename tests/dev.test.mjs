@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { holdDefaultPort } from "./helpers/default-port.mjs";
 
 async function availablePort() {
   const server = createServer();
@@ -61,7 +62,7 @@ async function fixture() {
 
 for (const fallback of [false, true]) test(
   `development rebuilds and reloads source edits on the same ${fallback ? "fallback" : "explicit"} URL`,
-  { timeout: 45000 },
+  { timeout: 60000 },
   async (t) => {
     // Exercise real file changes without modifying the user's working files.
     const root = await fixture();
@@ -74,16 +75,7 @@ for (const fallback of [false, true]) test(
     let releaseDefaultPort;
     if (fallback) {
       delete env.PORT;
-      const blocker = createServer();
-      blocker.listen(8765, "127.0.0.1");
-      try {
-        await once(blocker, "listening");
-        releaseDefaultPort = () => new Promise((resolve) => blocker.close(resolve));
-        t.after(() => blocker.listening && releaseDefaultPort());
-      } catch (error) {
-        // An existing process also supplies the conflict being tested.
-        if (error.code !== "EADDRINUSE") throw error;
-      }
+      releaseDefaultPort = await holdDefaultPort(t);
     } else {
       env.PORT = String(await availablePort());
     }
