@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import pg from "pg";
 import { CommerceError } from "./commerce-models.mjs";
 import { connectionOptions, storageUnavailable } from "./database.mjs";
+import { log } from "./log.mjs";
+import { decisionInput, moderatorOnly, queueLimit, reportRefused } from "./moderation.mjs";
 import { openToken, sealToken } from "./session-check.mjs";
 import {
   emptyShopping, mergeShopping, profileEnded, profileRequired, profilesFull, reviewInput, reviewMessages,
@@ -11,7 +13,7 @@ import {
 // number of servers. Every change is one transaction that locks rows in the order
 // session, identity, review, re-reads them, and commits everything or nothing.
 // Never call Firebase or any other service inside transaction().
-export const schemaVersion = 2;
+export const schemaVersion = 3;
 const hash = (value) => createHash("sha256").update(value).digest();
 const sessionChanged = () => new CommerceError("Your session changed. Reload this page.", 409, "session_changed");
 const uuid = /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
@@ -27,7 +29,7 @@ function translate(error) {
   if (error.code === "22021" || error.code === "22P05") return new CommerceError("The form contains unsupported characters.");
   if (offline(error)) {
     // Codes only: messages can include the host, user or submitted values.
-    console.error("Storage is unavailable.", error.code || "connection");
+    log("error", "Storage is unavailable.", { code: error.code || "connection" });
     return storageUnavailable();
   }
   return error;
@@ -56,6 +58,14 @@ function shoppingFrom(row) {
     lines: row.lines || [], saved: kind("saved"), compared: kind("compared"), recent: kind("recent"),
     orders: (row.orders || []).map((order) => ({ ...order, createdAt: new Date(order.createdAt).toISOString(), total: Number(order.total) })),
     ...(row.undo ? { undo: row.undo } : {}),
+  };
+}
+
+function reviewFrom(row) {
+  return {
+    id: row.id, name: row.author_name, rating: row.rating, text: row.body, createdAt: row.created_at.toISOString(),
+    ...(row.updated_at ? { updatedAt: row.updated_at.toISOString() } : {}),
+    ...(row.hidden_at ? { hidden: { at: row.hidden_at.toISOString(), reason: row.hidden_reason } } : {}),
   };
 }
 
@@ -110,11 +120,11 @@ export function createPostgresStore({
   function ready() {
     return (checked ??= pool.query("SELECT max(version) AS version FROM schema_migrations").then(({ rows: [{ version }] }) => {
       if (version >= schemaVersion) return;
-      console.error("The database schema is out of date. Run npm run db:migrate.");
+      log("error", "The database schema is out of date. Run npm run db:migrate.");
       throw storageUnavailable();
     }).catch((error) => {
       checked = undefined; // Try again on the next request.
-      if (error.code === "42P01") console.error("The database has no tables. Run npm run db:migrate.");
+      if (error.code === "42P01") log("error", "The database has no tables. Run npm run db:migrate.");
       throw error;
     }));
   }
@@ -153,7 +163,7 @@ export function createPostgresStore({
       } catch (error) {
         if (committing && offline(error)) {
           client.release(error);
-          console.error("A save was not confirmed.", error.code || "connection");
+          log("error", "A save was not confirmed.", { code: error.code || "connection" });
           throw new CommerceError("The change was not confirmed.", 503, "unknown_outcome");
         }
         const lost = await client.query("ROLLBACK").then(() => undefined, (failure) => failure);
@@ -216,6 +226,8 @@ export function createPostgresStore({
 
   return {
     persistent: true,
+    // For the health check: the database answers and its schema is current.
+    async ping() { await read("SELECT 1"); return "postgres"; },
     csrf,
     async open(sid) {
       return opened(sid, (await read(loadSQL, [hash(sid), projectId]))[0]);
@@ -296,42 +308,58 @@ export function createPostgresStore({
       if (row) await query("UPDATE identities SET email_verified = $2 WHERE id = $1 AND email_verified <> $2", [row.identity_id, emailVerified]);
       return !!row;
     }),
-    async reviews(productId) {
-      const rows = await read(`SELECT id, identity_id, author_name, rating, body, created_at, updated_at,
-          ARRAY(SELECT identity_id::text FROM review_votes WHERE review_id = reviews.id) AS helpful
-        FROM reviews WHERE product_id = $1 AND expires_at > now() ORDER BY created_at DESC`, [productId]);
+    // Hidden reviews are included only for their author. `viewer` is a reviewerId.
+    async reviews(productId, viewer = null) {
+      const rows = await read(`SELECT *,
+          ARRAY(SELECT identity_id::text FROM review_votes WHERE review_id = reviews.id) AS helpful,
+          EXISTS (SELECT 1 FROM review_reports p WHERE p.review_id = reviews.id AND p.identity_id = $2
+            AND NOT coalesce(reviews.updated_at > p.resolved_at, false)) AS reported
+        FROM reviews WHERE product_id = $1 AND expires_at > now() AND (hidden_at IS NULL OR identity_id = $2)
+        ORDER BY created_at DESC`, [productId, viewer]);
       return rows.map((row) => ({
-        id: row.id, author: row.identity_id, name: row.author_name, rating: row.rating, text: row.body,
-        createdAt: row.created_at.toISOString(), helpful: row.helpful,
-        ...(row.updated_at ? { updatedAt: row.updated_at.toISOString() } : {}),
+        ...reviewFrom(row), author: row.identity_id, helpful: row.helpful, ...(row.reported ? { reported: true } : {}),
       }));
     },
     review: (sid, action, body, catalog) => transaction(async (query) => {
       const session = await lock(query, sid);
       if (!session.shopper) throw profileRequired();
       const { productId } = body, author = session.reviewerId;
-      const { rating, text } = reviewInput(action, body, catalog);
+      const { rating, text, reason } = reviewInput(action, body, catalog);
       if (action === "shopper-review") {
+        let last;
         const [known] = await query("SELECT 1 FROM reviews WHERE product_id = $1 AND identity_id = $2", [productId, author]);
         if (!known) {
           // New reviews of one product take turns, so the limit is exact.
           await query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`reviews:${productId}`]);
           if (await full(query, `reviews WHERE product_id = ${pg.escapeLiteral(productId)}`, limits.reviews))
             throw new CommerceError(reviewMessages.full);
+          // Deleting a hidden review and writing it again does not publish it.
+          [last] = await query(`SELECT action, reason, created_at FROM moderation_decisions
+            WHERE product_id = $1 AND author_id = $2 AND action <> 'keep' AND expires_at > now() ORDER BY created_at DESC LIMIT 1`, [productId, author]);
         }
-        await query(`INSERT INTO reviews (product_id, identity_id, author_name, rating, body, expires_at)
-          VALUES ($1, $2, $3, $4, $5, now() + interval '1 year')
+        const hidden = last?.action === "hide" ? last : null;
+        // clock_timestamp(): an edit that waited for a decision must count as later than it.
+        await query(`INSERT INTO reviews (product_id, identity_id, author_name, rating, body, hidden_at, hidden_reason, expires_at)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, now() + interval '1 year')
           ON CONFLICT (product_id, identity_id) DO UPDATE
-          SET rating = excluded.rating, body = excluded.body, updated_at = now(), expires_at = excluded.expires_at`,
-        [productId, author, session.shopper.name, rating, text]);
+          SET rating = excluded.rating, body = excluded.body, updated_at = clock_timestamp(), expires_at = excluded.expires_at`,
+        [productId, author, session.shopper.name, rating, text, hidden?.created_at ?? null, hidden?.reason ?? null]);
         // A review never outlives its author's profile.
         await extend(query, author);
       } else if (action === "shopper-review-delete") {
         await query("DELETE FROM reviews WHERE product_id = $1 AND identity_id = $2", [productId, author]);
       } else {
         const [review] = uuid.test(body.reviewId)
-          ? await query("SELECT identity_id FROM reviews WHERE id = $1 AND product_id = $2 FOR UPDATE", [body.reviewId, productId]) : [];
-        if (!review || review.identity_id === author) throw new CommerceError(reviewMessages.vote);
+          ? await query("SELECT identity_id FROM reviews WHERE id = $1 AND product_id = $2 AND hidden_at IS NULL FOR UPDATE", [body.reviewId, productId]) : [];
+        const reporting = action === "shopper-review-report";
+        if (!review || review.identity_id === author) throw reporting ? reportRefused() : new CommerceError(reviewMessages.vote);
+        if (reporting) {
+          // Once per person, and again if the author changed the review after a decision.
+          await query(`INSERT INTO review_reports (review_id, identity_id, reason) VALUES ($1, $2, $3)
+            ON CONFLICT (review_id, identity_id) DO UPDATE SET reason = excluded.reason, created_at = clock_timestamp(), resolved_at = NULL
+            WHERE (SELECT updated_at FROM reviews WHERE id = $1) > review_reports.resolved_at`, [body.reviewId, author, reason]);
+          return session;
+        }
         const vote = [body.reviewId, author];
         const [removed] = await query("DELETE FROM review_votes WHERE review_id = $1 AND identity_id = $2 RETURNING 1", vote);
         if (!removed && !await full(query, `review_votes WHERE review_id = ${pg.escapeLiteral(body.reviewId)}`, limits.votes))
@@ -339,10 +367,49 @@ export function createPostgresStore({
       }
       return session;
     }),
+    // `allowed` decides from the stored session, so an ended account cannot moderate.
+    moderate: (sid, action, body, allowed) => transaction(async (query) => {
+      const session = await lock(query, sid);
+      if (!allowed(session)) throw moderatorOnly();
+      const { productId, reviewId } = body;
+      const [row] = uuid.test(reviewId)
+        ? await query("SELECT * FROM reviews WHERE id = $1 AND product_id = $2 AND expires_at > now() FOR UPDATE", [reviewId, productId]) : [];
+      // A new statement sees the reports that the previous lock holder resolved.
+      const reported = row && (await query("SELECT 1 FROM review_reports WHERE review_id = $1 AND resolved_at IS NULL LIMIT 1", [reviewId])).length > 0;
+      const reason = decisionInput(action, body, row && { ...reviewFrom(row), reported });
+      if (action !== "keep")
+        await query("UPDATE reviews SET hidden_at = CASE WHEN $2::text IS NOT NULL THEN clock_timestamp() END, hidden_reason = $2 WHERE id = $1", [reviewId, reason]);
+      await query("UPDATE review_reports SET resolved_at = clock_timestamp() WHERE review_id = $1 AND resolved_at IS NULL", [reviewId]);
+      await query(`INSERT INTO moderation_decisions (review_id, product_id, author_id, moderator_id, action, reason)
+        VALUES ($1, $2, $3, $4, $5, $6)`, [reviewId, productId, row.identity_id, session.reviewerId, action, reason]);
+      return session;
+    }),
+    async reviewQueue() {
+      const open = "review_reports p WHERE p.review_id = r.id AND p.resolved_at IS NULL";
+      const [reported, hidden, decisions, [{ waiting }]] = await Promise.all([
+        read(`SELECT r.*, (SELECT min(p.created_at) FROM ${open}) AS since,
+            (SELECT json_object_agg(reason, count) FROM (SELECT p.reason, count(*)::integer AS count FROM ${open} GROUP BY p.reason) t) AS reports
+          FROM reviews r WHERE r.hidden_at IS NULL AND r.expires_at > now() AND EXISTS (SELECT 1 FROM ${open})
+          ORDER BY since LIMIT $1`, [queueLimit]),
+        read("SELECT * FROM reviews WHERE hidden_at IS NOT NULL AND expires_at > now() ORDER BY hidden_at DESC LIMIT $1", [queueLimit]),
+        read(`SELECT d.*, i.name AS moderator FROM moderation_decisions d LEFT JOIN identities i ON i.id = d.moderator_id
+          WHERE d.expires_at > now() ORDER BY d.created_at DESC LIMIT $1`, [queueLimit]),
+        read(`SELECT count(*)::integer AS waiting FROM reviews r
+          WHERE r.hidden_at IS NULL AND r.expires_at > now() AND EXISTS (SELECT 1 FROM ${open})`),
+      ]);
+      return {
+        waiting,
+        reported: reported.map((row) => ({ productId: row.product_id, ...reviewFrom(row), reports: row.reports, since: row.since.toISOString() })),
+        hidden: hidden.map((row) => ({ productId: row.product_id, ...reviewFrom(row) })),
+        decisions: decisions.map((row) => ({
+          action: row.action, reason: row.reason, moderator: row.moderator, productId: row.product_id, reviewId: row.review_id, at: row.created_at.toISOString(),
+        })),
+      };
+    },
     deleteShopper: (sid, uid) => transaction(async (query) => {
       const session = await lock(query, sid);
       if (!session.shopper) throw profileEnded();
-      // Sessions, the cart, orders, reviews and votes go with the identity.
+      // Sessions, the cart, orders, reviews, votes and reports go with the identity.
       const [deleted] = await query("DELETE FROM identities WHERE id = $1 AND uid = $2 RETURNING 1", [session.reviewerId, uid]);
       if (!deleted) throw new CommerceError("The account details do not match this profile.", 403, "credentials");
       return newGuest(query);
@@ -358,7 +425,7 @@ export function createPostgresStore({
     },
     cleanup: () => transaction(async (query) => {
       const remove = async (table) => (await query(`WITH gone AS (DELETE FROM ${table} WHERE expires_at <= now() RETURNING 1) SELECT count(*)::integer AS count FROM gone`))[0].count;
-      return { sessions: await remove("sessions"), reviews: await remove("reviews"), profiles: await remove("identities"), limits: await remove("rate_limits") };
+      return { sessions: await remove("sessions"), reviews: await remove("reviews"), profiles: await remove("identities"), limits: await remove("rate_limits"), decisions: await remove("moderation_decisions") };
     }, { statement: "30s" }),
     // The supplier catalog shared by every server. Failures are the caller's to ignore.
     catalog: {

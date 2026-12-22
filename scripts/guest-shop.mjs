@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { CommerceError, integer } from "./commerce-models.mjs";
+import { CommerceError, cartFull, cartLineLimit, integer } from "./commerce-models.mjs";
 import { sellingPrice } from "./reactbd.mjs";
 import { storefront } from "../src/templates/storefront.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
@@ -86,6 +86,7 @@ function change(action, body, state, catalog, currency) {
           ),
       );
       if (line) line.count = count;
+      else if (state.lines.length >= cartLineLimit) throw cartFull();
       else state.lines.push({ productId, size, count });
       break;
     }
@@ -102,6 +103,7 @@ function change(action, body, state, catalog, currency) {
       const p = catalog.get(restored.productId);
       if (p.sizes.length ? !p.sizes.includes(restored.size) : restored.size !== "") conflict();
       if (state.lines.some(l => l.productId === restored.productId && l.size === restored.size)) conflict();
+      if (state.lines.length >= cartLineLimit) throw cartFull();
       checkStock(p, restored.count + state.lines.reduce((n, l) => n + (l.productId === p.id ? l.count : 0), 0));
       state.lines.push(restored);
       delete state.undo;
@@ -177,6 +179,8 @@ export function guestShop({
   googleEnabled = false,
   next,
   recordView = async () => {},
+  // For moderators, how many reported reviews wait for a decision; otherwise null.
+  waitingReviews = async () => null,
 }) {
   const state = (session.reactbd ??= { lines: [], saved: [], orders: [] });
   state.compared ??= [];
@@ -302,7 +306,7 @@ export function guestShop({
         : url.searchParams.get("emailed") === "0" ? "Your account was created, but the message to confirm your email address could not be sent. Sign in in a few minutes to get a new link."
         : url.searchParams.get("signedout") === "1" ? "You are signed out on every browser. Your cart and wishlist are kept for your next visit." : "");
       const news = done || (url.searchParams.get("verified") === "1" ? `Your email address is confirmed.${session.shopper ? "" : " Sign in to continue."}` : "");
-      return html(200, profilePage(news ? { ...options, notice: news } : options), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
+      return html(200, profilePage({ ...options, notice: news || notice, waitingReviews: await waitingReviews() }), session.shopper ? "Your shopper profile" : path === "/account/register/" ? "Create your account" : "Sign in");
     }
     if (authProvider === "firebase" && ["/account/forgot-password/", "/account/action/"].includes(path)) {
       // Firebase sends every email link to one address, with these parameters.

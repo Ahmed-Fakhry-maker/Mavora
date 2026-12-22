@@ -57,7 +57,12 @@ test("Vercel output serves dynamic pages, API and native cart forms", async t =>
     ? Promise.reject(new Error("offline deployment test"))
     : originalFetch(url, options);
   t.after(() => { globalThis.fetch = originalFetch; });
+  // An unusable entry is reported, which shows that the function reads this setting.
+  process.env.REVIEW_MODERATORS = "not-an-address";
+  const warn = t.mock.method(console, "warn", () => {});
   const { default: handler } = await import(new URL(descriptor.handler, functionRoot));
+  assert.match(warn.mock.calls.map(({ arguments: [line] }) => line).join("\n"), /REVIEW_MODERATORS has entries/);
+  warn.mock.restore();
   const server = createServer(handler);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

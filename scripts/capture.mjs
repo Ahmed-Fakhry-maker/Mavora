@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-await mkdir("docs/verification", { recursive: true });
+// Screenshots are local evidence, not project files: .capture/ is ignored by Git.
+await mkdir(".capture", { recursive: true });
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 for (const [name, route, width, dark] of [
   ["home-desktop", "/", 1440, false],
@@ -46,7 +47,7 @@ for (const [name, route, width, dark] of [
       ),
   );
   await page.screenshot({
-    path: `docs/verification/${name}.png`,
+    path: `.capture/${name}.png`,
     fullPage: false,
   });
   console.log(`Captured ${name}`);

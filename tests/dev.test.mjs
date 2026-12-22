@@ -157,7 +157,8 @@ for (const fallback of [false, true]) test(
       );
     }
 
-    const serverFile = join(root, "scripts/serve.mjs");
+    // The local server's request handling.
+    const serverFile = join(root, "scripts/static-site.mjs");
     const serverSource = await readFile(serverFile, "utf8");
     await writeFile(
       serverFile,

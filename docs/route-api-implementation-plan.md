@@ -59,7 +59,7 @@ Suggested modules:
 | `scripts/route-api.mjs` | Fixed upstream origin, request encoding, endpoint-specific authentication, timeouts, response validation, and normalized errors. |
 | `scripts/commerce-models.mjs` | Validated models for products, pagination, addresses, cart, reviews, and orders. |
 | `scripts/session.mjs` | Opaque session IDs, upstream token storage, expiry, logout, and session rotation. |
-| `scripts/shop.mjs` | Public shop page handlers and catalog endpoints. |
+| `scripts/route-shop.mjs` | Public shop page handlers and catalog endpoints. |
 | `scripts/account.mjs` | Authentication, account changes, password recovery, addresses, and wishlist. |
 | `scripts/cart.mjs` | Cart retrieval and mutations, coupons, and cart-state synchronization. |
 | `scripts/orders.mjs` | Checkout, order creation, return handling, and authenticated order history. |

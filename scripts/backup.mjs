@@ -13,7 +13,12 @@ import { connectionOptions } from "./database.mjs";
 // restoring them would sign people back in after they signed out.
 const tables = { identities: "", carts: "WHERE identity_id IS NOT NULL", ...Object.fromEntries(
   ["cart_items", "saved_items", "demo_orders"].map((table) => [table, "WHERE cart_id IN (SELECT id FROM carts WHERE identity_id IS NOT NULL)"])),
-reviews: "", review_votes: "" };
+reviews: "", review_votes: "", review_reports: "", moderation_decisions: "" };
+// The migration that added each later table. A backup holds the tables of the
+// schema it was taken from, so the release that adds a table can still back up
+// the database before migrating it.
+const since = { review_reports: 3, moderation_decisions: 3 };
+const tablesAt = (version) => Object.keys(tables).filter((table) => (since[table] ?? 1) <= version);
 const magic = Buffer.from("MAVORA1\n");
 const keyFrom = (secret) => {
   if (!(secret?.length >= 32)) throw new Error("Set BACKUP_SECRET to a private secret of at least 32 characters, and keep it apart from the backups.");
@@ -36,8 +41,8 @@ export async function backup({ url, file, secret }) {
     // One snapshot of every table, without blocking shoppers.
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const data = { schemaVersion: await versionOf(client), createdAt: new Date().toISOString(), tables: {} };
-    for (const [table, filter] of Object.entries(tables))
-      data.tables[table] = (await client.query(`SELECT row_to_json(t) AS row FROM (SELECT * FROM ${table} ${filter}) t`)).rows.map(({ row }) => row);
+    for (const table of tablesAt(data.schemaVersion))
+      data.tables[table] = (await client.query(`SELECT row_to_json(t) AS row FROM (SELECT * FROM ${table} ${tables[table]}) t`)).rows.map(({ row }) => row);
     await client.query("COMMIT");
     const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", key, iv);
     const body = Buffer.concat([cipher.update(gzipSync(JSON.stringify(data))), cipher.final()]);
@@ -72,7 +77,7 @@ export async function restore({ url, file, secret }) {
     await client.query("LOCK TABLE identities IN EXCLUSIVE MODE");
     if ((await client.query("SELECT 1 FROM identities LIMIT 1")).rowCount) throw new Error("The database is not empty. Restore into a new database.");
     const counts = {};
-    for (const table of Object.keys(tables))
+    for (const table of tablesAt(data.schemaVersion))
       counts[table] = (await client.query(`INSERT INTO ${table} SELECT * FROM json_populate_recordset(NULL::${table}, $1)`, [JSON.stringify(data.tables[table])])).rowCount;
     await client.query("COMMIT");
     return counts;

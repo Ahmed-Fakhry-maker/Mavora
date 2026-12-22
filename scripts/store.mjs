@@ -2,11 +2,12 @@ import { randomBytes } from "node:crypto";
 import { createMemoryStore } from "./memory-store.mjs";
 import { storageUnavailable } from "./database.mjs";
 import { createSessionStore } from "./session.mjs";
+import { log } from "./log.mjs";
 
 // Every operation fails like a database outage: products load, changes do not.
 function unavailableStore() {
   const refuse = async () => { throw storageUnavailable(); };
-  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "signOutEverywhere", "endAccount", "end", "claimCheck", "finishCheck", "reviews", "review", "deleteShopper", "consume", "cleanup"];
+  const operations = ["open", "createGuest", "change", "verify", "signIn", "signOut", "signOutEverywhere", "endAccount", "end", "claimCheck", "finishCheck", "reviews", "review", "moderate", "reviewQueue", "deleteShopper", "consume", "cleanup", "ping"];
   return {
     persistent: true, csrf: () => randomBytes(32).toString("hex"), close: async () => {},
     ...Object.fromEntries(operations.map((name) => [name, refuse])),
@@ -24,7 +25,7 @@ export async function openStore({ env = process.env, auth = null, shared = false
     return createPostgresStore({ url: env.DATABASE_URL, auth, onPool });
   }
   if (shared) {
-    console.error("DATABASE_URL is missing. Carts and accounts are unavailable until it is set and the site is redeployed.");
+    log("error", "DATABASE_URL is missing. Carts and accounts are unavailable until it is set and the site is redeployed.");
     return unavailableStore();
   }
   return createMemoryStore({

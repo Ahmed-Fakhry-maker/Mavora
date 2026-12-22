@@ -2,6 +2,8 @@ GATE: ERROR (consistency.mjs could not walk 1440, 390; check.mjs could not run (
 
 # Catalog expansion — 6 December 2026
 
+> **Historical.** The running shop does not use this catalog. Its data, images, test and screenshots were removed on 22 December 2026 and remain in Git history. See the [README](../README.md) for current behavior.
+
 Mavora now shows 12 laptops on the home page and laptop collection, plus a separate 12-model mobile phone collection at `/mobile-phones/`. Each record has a distinct model name, local product image, price and model-specific description. Descriptions appear on cards and detail pages. Every displayed brand has multiple models.
 
 Laptop brands: Apple (3), ASUS (2), Huawei (2), Lenovo (2), Dell (3). Phone brands: Apple, OPPO, Realme and Samsung (3 each).
@@ -26,7 +28,7 @@ The scripts that imported and expanded these records were removed on 14 December
 - The route matrix checked 320, 390, 768, 1024 and 1440px without horizontal page overflow; axe reported no violations against its WCAG A/AA checks at the tested mobile viewport.
 - After the final description and cover-image corrections, the phone flow passed again. Refreshed phone screenshots were inspected in the final visual confirmation.
 
-Screenshots: `docs/verification/expanded-laptops-desktop.png`, `expanded-laptops-mobile.png`, `phones-desktop.png`, `phones-mobile.png` and `phone-detail-mobile.png`.
+Screenshots, removed on 22 December 2026 and kept in Git history: `docs/verification/expanded-laptops-desktop.png`, `expanded-laptops-mobile.png`, `phones-desktop.png`, `phones-mobile.png` and `phone-detail-mobile.png`.
 
 The additional taste-skill gate reported no failures in the checks that completed, but could not run its 1440/390px consistency walkthrough or layout checker; the latter timed out. It was not rerun, as instructed by the tool. There are no new waivers. This is an incomplete gate result, not a full design-gate pass. The independent Playwright responsive matrix, axe scans and screenshot inspection did complete.
 

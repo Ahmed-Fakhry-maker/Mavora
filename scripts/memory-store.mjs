@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { CommerceError } from "./commerce-models.mjs";
 import { createLocks } from "./locks.mjs";
 import { openToken, sealToken } from "./session-check.mjs";
+import { moderatorOnly } from "./moderation.mjs";
 import { shopperService, emptyShopping, profileEnded } from "./shoppers.mjs";
 
 // The storage contract for one process, over the in-memory or encrypted-file
@@ -23,6 +24,8 @@ export function createMemoryStore({ sessions, auth = null }) {
   const copy = ({ sid, session }) => ({ sid, session: structuredClone(session) });
   return {
     persistent: !!sessions.persistent,
+    // For the health check: names the storage that answered.
+    async ping() { return sessions.persistent ? "file" : "memory"; },
     csrf: () => randomBytes(32).toString("hex"),
     async open(sid) {
       const stored = await sessions.get(sid);
@@ -73,13 +76,22 @@ export function createMemoryStore({ sessions, auth = null }) {
         return true;
       });
     }),
-    reviews: (productId) => shoppers.reviews(productId),
+    reviews: (productId, viewer) => shoppers.reviews(productId, viewer),
     review: (sid, action, body, catalog) => exclusive(sid, (latest) => withProfile(latest.shopperKey, async () => {
       const session = await shoppers.open(latest);
       await locks.run(`reviews:${body.productId}`, async () =>
         sessions.commit(await shoppers.review(action, body, session, catalog)));
       return session;
     })),
+    // `allowed` decides from the stored session, so an ended account cannot moderate.
+    moderate: (sid, action, body, allowed) => exclusive(sid, (latest) => withProfile(latest.shopperKey, async () => {
+      const session = await shoppers.open(latest);
+      if (!allowed(session)) throw moderatorOnly();
+      await locks.run(`reviews:${body.productId}`, async () =>
+        sessions.commit(await shoppers.moderate(action, body, session)));
+      return session;
+    })),
+    reviewQueue: () => shoppers.reviewQueue(),
     deleteShopper: (sid, uid) => exclusive(sid, (latest) => withProfile(latest.shopperKey, async () => {
       const session = await shoppers.open(latest);
       if (!session.shopper) throw profileEnded();

@@ -9,7 +9,7 @@ import { createDatabase } from "./postgres.mjs";
 // The same tests run against both stores. `npm run test:postgres` sets
 // TEST_DATABASE_URL; without it, tests use memory.
 export const backend = process.env.TEST_DATABASE_URL ? "postgres" : "memory";
-const tables = ["identities", "sessions", "carts", "cart_items", "saved_items", "reviews", "review_votes", "demo_orders", "rate_limits"];
+const tables = ["identities", "sessions", "carts", "cart_items", "saved_items", "reviews", "review_votes", "review_reports", "moderation_decisions", "demo_orders", "rate_limits"];
 
 async function memory(options) {
   const { auth = null, file, secret, ttl, max, limits } = options;

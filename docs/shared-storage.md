@@ -1,6 +1,6 @@
 # Shared storage
 
-PostgreSQL holds sessions, profiles, carts, saved items, demo orders, reviews, votes, limit counters and the last good catalog. Firebase holds credentials; [identity and protection](identity-protection.md) describes sign-in, limits and recovery. `scripts/postgres-store.mjs` and `scripts/memory-store.mjs` offer the same operations; `tests/storage-contract.test.mjs` defines them.
+PostgreSQL holds sessions, profiles, carts, saved items, demo orders, reviews, votes, reports, moderation decisions, limit counters and the last good catalog. Firebase holds credentials; [identity and protection](identity-protection.md) describes sign-in, limits and recovery. `scripts/postgres-store.mjs` and `scripts/memory-store.mjs` offer the same operations; `tests/storage-contract.test.mjs` defines them.
 
 ## How changes stay safe
 
@@ -40,11 +40,11 @@ Add numbered files to `migrations/` and raise `schemaVersion` in `scripts/postgr
 
 ## Cleanup
 
-Expired records are ignored at once and deleted daily at about 03:17 UTC by `/api/maintenance/cleanup`. On other hosts schedule `npm run db:cleanup`. Guest and signed-in sessions last eight hours; profiles and reviews last one year after their last change.
+Expired records are ignored at once and deleted daily at about 03:17 UTC by `/api/maintenance/cleanup`. On other hosts schedule `npm run db:cleanup`. Guest and signed-in sessions last eight hours; profiles and reviews last one year after their last change, and moderation decisions one year.
 
 ## Import from the encrypted file store
 
-Stop the old server, set `COMMERCE_SESSION_FILE`, `COMMERCE_SESSION_SECRET` and the database address, then run `npm run db:import` for a trial and `npm run db:import -- --apply` to save. Profiles already in the database are left alone, so it is safe to repeat. Sessions are not copied: shoppers sign in once more, and guest carts end. Old username profiles cannot sign in through Firebase; they are counted and skipped.
+Stop the old server, set `COMMERCE_SESSION_FILE`, `COMMERCE_SESSION_SECRET` and the database address, then run `npm run db:import` for a trial and `npm run db:import -- --apply` to save. Profiles already in the database are left alone, so it is safe to repeat. Reports, decisions and hidden reviews are copied too, so a hidden review stays hidden. Sessions are not copied: shoppers sign in once more, and guest carts end. Old username profiles cannot sign in through Firebase; they are counted and skipped.
 
 ## Backup
 

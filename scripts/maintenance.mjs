@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { pathToFileURL } from "node:url";
+import { errorFields, log } from "./log.mjs";
 
 const digest = (value) => createHash("sha256").update(String(value)).digest();
 // Vercel calls this once a day with "Authorization: Bearer <CRON_SECRET>".
@@ -18,10 +19,10 @@ export function maintenance({ store, secret }) {
     if (request.method !== "GET") return reply(405, { error: "method" });
     try {
       const removed = await store.cleanup();
-      console.log("Expired records removed.", JSON.stringify(removed));
+      log("info", "Expired records removed.", { removed });
       return reply(200, { removed });
     } catch (error) {
-      console.error("Cleanup failed.", error.code || error.name);
+      log("error", "Cleanup failed.", { error: errorFields(error) });
       return reply(503, { error: "unavailable" });
     }
   };

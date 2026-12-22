@@ -1,11 +1,12 @@
 import snapshot from "../src/data/reactbd.json" with { type: "json" };
 import { existsSync } from "node:fs";
 import { CommerceError, shopQuery } from "./commerce-models.mjs";
+import { errorFields, log } from "./log.mjs";
 
 const base = "https://fakestoreapi.noksha.dev/api";
 const feeds = ["products", "amazonproducts", "walmartproducts"];
 const invalid = () => {
-  throw new Error("Incomplete ReactBD catalog");
+  throw Object.assign(new Error("Incomplete ReactBD catalog"), { code: "catalog_incomplete" });
 };
 const clean = (value) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "");
 const fold = (value) =>
@@ -71,6 +72,7 @@ function photo(feed, row, trail) {
     try {
       const u = new URL(row.image);
       if (
+        row.image.length <= 2000 &&
         [
           "https://images.pexels.com",
           "https://i.ibb.co",
@@ -155,15 +157,34 @@ const priority = [
   "walmart-104",
 ];
 export const sellingPrice = (p) => p.discountedPrice ?? p.price;
+
+// What one product may hold. Sizes match the size filter's limit, so every size
+// shown can be chosen. A product beyond these is left out; when more than `share`
+// of the products are, the feed itself is wrong and the whole update is refused.
+export const productLimits = { title: 200, description: 5000, label: 80, sizes: 20, size: 30, price: 100_000, share: 0.05 };
+const control = /\p{Cc}/u;
+// Text that is not a string is ignored, as before; text that is a string must fit.
+const unfit = (value, max) => typeof value === "string" && (clean(value).length > max || control.test(clean(value)));
+function beyondLimits(row) {
+  const { title, description, label, sizes, size, price } = productLimits;
+  return unfit(row.title, title) ||
+    unfit(row.description ?? row.des, description) ||
+    [row.category, row.brand, row.type].some((value) => unfit(value, label)) ||
+    (Array.isArray(row.size) && (row.size.length > sizes || row.size.some((value) => typeof value !== "string" || unfit(value, size)))) ||
+    row.price > price;
+}
 export function normalizeCatalog(raw) {
   const nodes = new Map(),
     byNumber = new Map(),
     brands = new Map(),
-    index = new Map();
+    index = new Map(),
+    skipped = [];
   for (const c of raw.categories) {
     const id = slug(clean(c.name));
     if (
       !id ||
+      unfit(c.name, productLimits.label) ||
+      unfit(c.description, 500) ||
       !Number.isSafeInteger(c._id) ||
       byNumber.has(c._id) ||
       nodes.has(id)
@@ -205,6 +226,10 @@ export function normalizeCatalog(raw) {
         row.price < 0
       )
         invalid();
+      if (beyondLimits(row)) {
+        skipped.push(id);
+        continue;
+      }
       const key =
         label === "jewelery"
           ? "jewelry"
@@ -239,7 +264,7 @@ export function normalizeCatalog(raw) {
         Number.isFinite(row.discountedPrice) &&
         row.discountedPrice >= 0 &&
         row.discountedPrice < row.price;
-      const before = !sale && Number.isFinite(old) && old > row.price;
+      const before = !sale && Number.isFinite(old) && old > row.price && old <= productLimits.price;
       const sizes = Array.isArray(row.size)
         ? [...new Set(row.size.map(clean).filter(Boolean))]
         : [];
@@ -271,6 +296,9 @@ export function normalizeCatalog(raw) {
         description: /^lorem ipsum/i.test(description) ? "" : description,
       });
     }
+  const supplied = feeds.reduce((sum, feed) => sum + raw[feed].length, 0);
+  if (skipped.length > supplied * productLimits.share)
+    throw Object.assign(new Error("Too many ReactBD products are beyond the limits"), { code: "catalog_limits" });
   const categories = [];
   function visit(parentId) {
     for (const node of nodes.values())
@@ -361,7 +389,34 @@ export function normalizeCatalog(raw) {
     },
     get,
     index,
+    // Supplier products left out for being beyond productLimits.
+    skipped,
   };
+}
+// A page holds at most 50 products, about 20 KB today; a page near this size is not a catalog.
+const pageBytes = 1024 * 1024;
+const tooLarge = () => {
+  throw Object.assign(new Error("ReactBD page is too large"), { code: "catalog_too_large" });
+};
+async function readPage(response) {
+  if (Number(response.headers.get("content-length")) > pageBytes) {
+    await response.body?.cancel().catch(() => {});
+    tooLarge();
+  }
+  if (!response.body) invalid();
+  const chunks = [];
+  let size = 0;
+  // Leaving the loop early cancels the download.
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > pageBytes) tooLarge();
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    invalid();
+  }
 }
 export async function loadFeeds(fetchImpl = fetch) {
   const signal = AbortSignal.timeout(10000);
@@ -374,7 +429,7 @@ export async function loadFeeds(fetchImpl = fetch) {
         { signal, redirect: "error" },
       );
       if (!response.ok) invalid();
-      const data = await response.json();
+      const data = await readPage(response);
       const count =
         feed === "categories" ? data.totalCategories : data.totalProducts;
       total ??= count;
@@ -409,6 +464,7 @@ export function createCatalog({
 } = {}) {
   let current = normalizeCatalog(snapshot),
     version = 0,
+    loaded = 0,
     next = 0,
     pending;
   async function adopt() {
@@ -417,22 +473,27 @@ export function createCatalog({
     current = normalizeCatalog(found.data);
     version = found.refreshed;
   }
+  // Logged where the supplier's data arrives, not each time a server adopts a shared copy.
+  const leftOut = ({ skipped = [] }) => {
+    if (skipped.length) log("warn", "Supplier products were left out.", { count: skipped.length, products: skipped.slice(0, 20) });
+  };
   async function refreshShared() {
     await adopt();
     // Another server has refreshed recently, or is contacting the supplier now.
     if (!await cache.claim(300000, 60000)) return;
     const raw = await feedsFrom();
     const value = normalizeCatalog(raw); // Reject bad data before sharing it.
+    leftOut(value);
     version = await cache.save(raw);
     current = value;
   }
   function refresh() {
-    return (pending ??= (cache ? refreshShared() : load().then((value) => { current = value; }))
+    return (pending ??= (cache ? refreshShared() : load().then((value) => { leftOut(value); current = value; loaded = now(); }))
       .then(() => {
         next = now() + (cache ? 60000 : 300000);
       })
       .catch((error) => {
-        console.warn("Using last complete ReactBD catalog.", error.message);
+        log("warn", "Using last complete ReactBD catalog.", { error: errorFields(error) });
         next = now() + 60000;
       })
       .finally(() => {
@@ -445,6 +506,11 @@ export function createCatalog({
       return current;
     },
     refresh,
+    // For the health check. Zero means the bundled snapshot is still in use.
+    status() {
+      const updatedAt = (cache ? version : loaded) || null;
+      return { updatedAt, age: updatedAt && now() - updatedAt, products: current.index.size };
+    },
     // Start from the shared catalog when there is one, without delaying startup for long.
     async warm(limit = 1500) {
       if (!cache) return;
