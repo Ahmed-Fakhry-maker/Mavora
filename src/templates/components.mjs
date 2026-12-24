@@ -1,4 +1,6 @@
 
+import { footer } from "./footer.mjs";
+
 export const escapeHTML = (value) =>
   String(value ?? "").replace(
     /[&<>"']/g,
@@ -42,15 +44,18 @@ export function layout({
   image = "/images/shop-unavailable.svg",
   user,
   demo=true,cartCount=0,
+  departments,
+  home = false,
 }) {
   const accountName = user?.name?.trim() || "Account";
   const accountLabel = demo ? (user ? "Your profile" : "Sign in") : accountName;
   const accountHref = demo && !user ? "/account/sign-in/" : "/account/";
-  const primaryLinks = [
+  const primary = [
     ["/shop/", "Shop", "shop"],
     ["/about/", "About Mavora", "about"],
     ["/contact/", "Help & contact", "contact"],
-  ].map(([url, text, key]) =>
+  ];
+  const primaryLinks = primary.map(([url, text, key]) =>
     `<a href="${url}"${(active === key) ? ' aria-current="page"' : ""}>${text}</a>`,
   ).join("");
   return `<!doctype html><html lang="en" data-type="product" data-motion><head>
@@ -60,13 +65,14 @@ export function layout({
     <meta property="og:title" content="Mavora"><meta property="og:description" content="${escapeHTML(description)}"><meta property="og:type" content="website"><meta property="og:image" content="${escapeHTML(image)}"><meta name="twitter:card" content="summary_large_image">
     <!-- Add an absolute canonical URL and social image URL after the deployment domain is confirmed. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><link rel="stylesheet" href="/styles/catalog.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
-  </head><body class="${pageClass}"><a class="skip-link" href="#main">Skip to content</a>
+    <link rel="stylesheet" href="/styles/site.css"><link rel="stylesheet" href="/styles/experience.css"><link rel="stylesheet" href="/styles/catalog.css"><link rel="stylesheet" href="/styles/window.css"><script src="/scripts/theme-init.js"></script><script type="module" src="/scripts/app.js"></script>
+  </head><body class="${[pageClass, home && "home"].filter(Boolean).join(" ")}"><a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header"><div class="wrap header-inner">${brandLink}
       <nav class="primary-nav" aria-label="Main">${primaryLinks}</nav>
+      ${home ? `<form class="catalog-search header-search" action="/shop/" method="get" role="search"><input type="search" name="keyword" aria-label="Search products" maxlength="100" placeholder="Try headphones or jackets"><button type="submit" aria-label="Search">${icon("search")}</button></form>` : ""}
       <div class="header-actions"><nav class="commerce-access" aria-label="Shop access">${demo?`<a href="/wishlist/" aria-label="Wishlist"${active==="wishlist"?' aria-current="page"':""}>${icon("heart")}<span>Wishlist</span></a>`:""}<a href="/cart/" aria-label="Cart${demo ? ` ${cartCount} items` : ""}"${active === "cart" ? ' aria-current="page"' : ""}>${icon("bag")}<span>Cart</span> ${demo?`<b data-cart-count>${cartCount}</b>`:""}</a><a href="${accountHref}" aria-label="${escapeHTML(accountLabel)}" title="${escapeHTML(user ? accountName : accountLabel)}"${active === "account" ? ' aria-current="page"' : ""}>${icon("user")}<span>${escapeHTML(accountLabel)}</span></a></nav><button class="icon-button theme-toggle" aria-label="Switch to dark theme" hidden>${icon("moon")}</button></div>
     </div></header>
     <main id="main" tabindex="-1"><div class="site-content">${content}</div></main>
-    <footer class="site-footer"><div class="wrap"><div class="footer-top"><div>${brandLink}<p>A good find.<br>For every day.</p></div><div class="footer-links"><nav class="footer-primary" aria-label="Footer"><h2>Mavora</h2>${primaryLinks}</nav><div><h2>Shopping</h2><a href="/#categories">Explore categories</a>${demo?"":'<a href="/account/">Your account</a>'}<a href="/wishlist/">Wishlist</a><a href="/cart/">Your cart</a><a href="/account/orders/">${demo?"Demo orders":"Your orders"}</a></div></div></div><div class="footer-bottom"><span>© 2026 Mavora</span><span>${demo?"Demo catalog from ReactBD · Photography from Pexels and product suppliers":"Product data and images from Route"}</span><a href="/privacy/">Privacy</a></div></div></footer>
+    ${footer({ demo, departments, active, primary })}
   ${demo ? '<script type="module" src="/scripts/discovery.js"></script>' : ""}</body></html>`;
 }

@@ -93,28 +93,8 @@
 }
 .catalog-search:focus-within { border-color: var(--blue); }
 .catalog-search button { flex-shrink: 0; }
-.catalog-hero .store-hero-copy { display: grid; gap: 16px; }
-.catalog-hero .store-hero-copy > p { margin: 0; font-size: 14px; line-height: 1.7; max-width: 35ch; }
-.catalog-hero .store-hero-copy .catalog-search { margin: 0; max-width: none; }
-.catalog-hero .store-hero-copy > .button { justify-content: space-between; }
 .store-help p {
   color: var(--ink);
-}
-.catalog-hero .store-feature-label h2 {
-  font-size: 17px;
-}
-.catalog-hero .store-hero-copy label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.catalog-hero .store-hero-copy > div {
-  flex: 1;
-  min-width: 0;
-}
-.catalog-hero > .wrap {
-  min-height: calc(100svh - var(--nav));
 }
 .catalog-search input {
   min-width: 0;
@@ -154,20 +134,7 @@
   height: 20px;
   font-size: 11px;
 }
-.catalog-hero .store-feature-image img {
-  object-fit: cover;
-}
-.catalog-hero .store-feature:first-child img {
-  object-position: center 38%;
-}
-.catalog-hero .store-feature-image {
-  background: var(--soft);
-  border-radius: var(--radius);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .catalog-hero .store-feature-image img {
-    animation: develop 1.4s ease-out backwards;
-  }
   @keyframes develop {
     from {
       filter: grayscale(1) brightness(1.15);
@@ -412,13 +379,6 @@
   cursor: progress;
 }
 @media (max-width: 850px) {
-  .catalog-hero .store-hero-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px 20px;
-    align-items: end;
-  }
-  .catalog-hero .store-hero-copy > p { grid-column: 1 / -1; max-width: none; }
   .catalog-search {
     margin: 0;
     flex: 1;
@@ -440,65 +400,6 @@
   }
 }
 @media (max-width: 640px) {
-  .catalog-hero > .wrap {
-    min-height: calc(100svh - 132px);
-  }
-  .catalog-hero .store-hero-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .catalog-hero .store-masthead h1 {
-    font-size: clamp(32px, 9.4vw, 54px);
-  }
-  .catalog-hero .store-editorial {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .catalog-hero .store-feature {
-    flex-direction: column;
-    gap: 0;
-    align-items: stretch;
-    border: 0;
-    padding: 0;
-    min-height: 0;
-  }
-  .catalog-hero .store-feature-image {
-    flex: 1 1 auto;
-    min-height: 180px;
-  }
-  .catalog-hero .store-feature:first-child .store-feature-image {
-    min-height: 220px;
-  }
-  .catalog-hero .store-feature-image img {
-    position: absolute;
-    height: 100%;
-  }
-  .catalog-hero .store-feature-label {
-    inset: auto 12px 12px;
-    padding: 10px 12px 10px 16px;
-    gap: 12px;
-  }
-  .catalog-hero .store-feature-label h2 {
-    font-size: 16px;
-  }
-  .catalog-hero .round-arrow {
-    width: 32px;
-    height: 32px;
-  }
-  .catalog-hero .store-hero-bottom {
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: 0;
-    padding-block: 16px;
-    font-size: 12px;
-  }
-  .catalog-hero .store-hero-bottom a { font-size: 12px; }
-  .catalog-hero .store-masthead {
-    gap: 16px;
-    margin-bottom: 22px;
-  }
   .catalog-subnav a {
     padding: 8px;
     font-size: 12px;

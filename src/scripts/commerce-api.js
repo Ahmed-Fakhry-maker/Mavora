@@ -108,7 +108,7 @@ document.addEventListener("submit", async (event) => {
           location.assign(result.redirect);
         } else {
           form.action = `/api/commerce/${selected ? "compare-remove" : "compare-add"}`;
-          form.querySelector("button").textContent = selected ? "Remove from comparison" : "Compare";
+          (form.querySelector(".button-label") || form.querySelector("button")).textContent = selected ? "Remove from comparison" : "Compare";
           status.textContent = selected ? "Added to comparison." : "Removed from comparison.";
           if (selected) {
             const comparison = document.createElement("a");
@@ -118,6 +118,15 @@ document.addEventListener("submit", async (event) => {
             status.append(document.createTextNode(" "), comparison);
           }
         }
+      } else if (form.matches(".card-save")) {
+        const saved = action === "wishlist-add";
+        const label = form.querySelector(".button-label");
+        form.action = `/api/commerce/${saved ? "wishlist-remove" : "wishlist-add"}`;
+        label.textContent = saved
+          ? label.textContent.replace(/^Save (.*) to wishlist$/, "Remove $1 from wishlist")
+          : label.textContent.replace(/^Remove (.*) from wishlist$/, "Save $1 to wishlist");
+        status.textContent = saved ? "Saved to your wishlist." : "Removed from your wishlist.";
+        setTimeout(() => { status.textContent = ""; }, 4000);
       } else if (action === "cart-add") {
         confirmCartAddition(status);
       } else {

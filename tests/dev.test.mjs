@@ -47,6 +47,7 @@ async function fixture() {
     "src/styles",
     "src/scripts",
     "public/images/catalog",
+    "public/images/window",
     "src/data/reactbd.json",
     "public/fonts",
   ])

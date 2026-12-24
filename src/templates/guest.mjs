@@ -16,10 +16,21 @@ function save(p, session, back) {
     { back, className: "catalog-save", buttonIcon: "heart" },
   );
 }
+// The heart on a card's photo. The name includes the product, since a page holds many.
+function heart(p, session, back) {
+  const saved = session.reactbd.saved.includes(p.id);
+  return form(
+    saved ? "wishlist-remove" : "wishlist-add",
+    session.csrf,
+    hidden("productId", p.id),
+    saved ? `Remove ${p.title} from wishlist` : `Save ${p.title} to wishlist`,
+    { back, className: "card-save", buttonIcon: "heart", iconOnly: true },
+  );
+}
 function add(p, session, back, detail = false) {
   if (p.quantity === 0) return "<p>Out of stock</p>";
   if (p.sizes.length && !detail)
-    return `<a class="button" href="/shop/products/${p.id}/">Choose size ${icon("arrow")}</a>`;
+    return `<a class="button" href="/shop/products/${p.id}/">Choose size</a>`;
   const sizes = p.sizes.length
     ? `<fieldset class="catalog-sizes"><legend>Size</legend>${p.sizes.map((size) => `<label><input type="radio" required name="size" value="${e(size)}"${p.sizes.length === 1 ? " checked" : ""}><span>${e(size)}</span></label>`).join("")}</fieldset>`
     : "";
@@ -28,22 +39,21 @@ function add(p, session, back, detail = false) {
     session.csrf,
     hidden("productId", p.id) + sizes,
     "Add to cart",
-    { back, className: "shop-card-cart", buttonIcon: "bag" },
+    { back, className: "shop-card-cart", buttonIcon: detail ? "bag" : "" },
   );
 }
 export function guestCard(p, currency, level, session, back) {
   const href = `/shop/products/${p.id}/`;
+  const flag = p.representative || p.lifestyle
+    ? `<span class="catalog-flag">${e(p.photoKind)}</span>`
+    : p.discountedPrice != null ? `<span class="catalog-flag catalog-reduced">−${Math.round(100 * (1 - p.discountedPrice / p.price))}%</span>` : "";
   return `<article class="shop-card catalog-card" data-provider="reactbd">
-    <a class="shop-card-image${p.lifestyle ? " lifestyle" : ""}" href="${href}" tabindex="-1" aria-hidden="true">
-      <img src="${e(p.images[0])}" alt="" width="480" height="480" loading="lazy" data-shop-image>
-      ${p.representative || p.lifestyle ? `<span class="catalog-flag">${e(p.photoKind)}</span>` : p.discountedPrice != null ? `<span class="catalog-flag">−${Math.round(100 * (1 - p.discountedPrice / p.price))}%</span>` : ""}
-    </a>
+    <div class="card-photo"><a class="shop-card-image${p.lifestyle ? " lifestyle" : ""}" href="${href}" tabindex="-1" aria-hidden="true"><img src="${e(p.images[0])}" alt="" width="480" height="480" loading="lazy" data-shop-image>${flag}</a>${back === "/wishlist/" ? "" : heart(p, session, back)}</div>
     <div class="product-info">
-      <p class="product-brand">${e(p.brand?.name || p.category.name)}${p.rating != null ? `<span aria-label="${p.rating} out of 5">★ ${p.rating}</span>` : ""}</p>
+      <div class="card-price">${amount(p, currency)}${p.rating != null ? `<span class="card-rating"><span class="sr-only">Provider rating ${p.rating} out of 5</span><span aria-hidden="true">★ ${p.rating}</span></span>` : ""}</div>
       <h${level} class="shop-card-title"><a href="${href}" aria-label="${e(p.title)}">${e(p.title.length > 56 ? p.title.slice(0, 53).replace(/\s+\S*$/, "") + "…" : p.title)}</a></h${level}>
-      ${amount(p, currency)}
-      <div class="shop-card-actions">${add(p, session, back)}</div>
-      ${compareControl(p, session, back)}
+      <p class="product-brand">${e(p.brand?.name || p.category.name)}</p>
+      <div class="shop-card-actions">${add(p, session, back)}${compareControl(p, session, back, true)}</div>
       ${back === "/wishlist/" ? save(p, session, back) : ""}
     </div></article>`;
 }

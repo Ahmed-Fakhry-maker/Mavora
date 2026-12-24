@@ -13,6 +13,7 @@ await cp("public/fonts", `${out}/fonts`, { recursive: true });
 await cp("public/favicon.svg", `${out}/favicon.svg`);
 await mkdir(`${out}/images`, { recursive: true });
 await cp("public/images/catalog", `${out}/images/catalog`, { recursive: true });
+await cp("public/images/window", `${out}/images/window`, { recursive: true });
 await cp("public/images/shop-unavailable.svg", `${out}/images/shop-unavailable.svg`);
 await cp("src/styles", `${out}/styles`, { recursive: true });
 await mkdir(`${out}/scripts`, { recursive: true });

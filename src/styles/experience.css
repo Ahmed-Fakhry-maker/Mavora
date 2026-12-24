@@ -356,19 +356,6 @@ input, select { accent-color: var(--blue); }
 .help-answer[open] .disclosure-vertical { display: none; }
 .help-answer > div { padding-bottom: 28px; }
 .information-body > .button { margin-top: 32px; }
-.site-footer { background: var(--soft); padding-top: 56px; border-top: 1px solid var(--border); }
-.site-footer .brand { font-size: clamp(40px, 5vw, 64px); }
-.site-footer .brand-mark { width: .9em; height: .9em; }
-.footer-top { gap: 80px; padding-bottom: 48px; }
-.footer-top > div:first-child { flex: 1; }
-.footer-top p { font-size: 15px; line-height: 1.8; }
-.footer-links { gap: 64px; }
-.footer-links h2 { font-size: 13px; }
-.footer-links a, .footer-links .footer-primary a { min-height: 44px; font-weight: 400; font-size: 12px; }
-.footer-bottom { flex-wrap: wrap; justify-content: start; gap: 8px 32px; font-size: 10px; line-height: 1.6; }
-.footer-bottom a { min-height: 44px; }
-.device-archive { font-size: 12px; max-width: 190px; }
-.device-archive summary { padding-block: 16px; cursor: pointer; line-height: 1.6; }
 .catalog-page, .compare-page, .guide-hub { padding-block: 48px 72px; }
 .browse-navigation { border-bottom: 1px solid var(--border); }
 .page-heading h1 { letter-spacing: -.035em; }
@@ -449,8 +436,6 @@ input, select { accent-color: var(--blue); }
   .information-nav { flex-direction: row; flex-wrap: wrap; gap: 0 24px; padding-block: 12px; border-bottom: 1px solid var(--border); }
   .information-nav h2 { flex-basis: 100%; margin-bottom: 8px; }
   .information-body { max-width: none; }
-  .footer-top { gap: 40px; }
-  .footer-links { gap: 32px; }
 }
 @media (max-width: 600px) {
   .wrap { width: calc(100% - 40px); }
@@ -531,11 +516,6 @@ input, select { accent-color: var(--blue); }
   .information-body section h2 { font-size: 24px; }
   .information-body p { font-size: 14px; }
   .help-answer summary h2 { font-size: 18px; }
-  .footer-top { flex-direction: column; gap: 32px; }
-  .footer-top p { font-size: 14px; margin-top: 16px; }
-  .footer-links { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
-  .footer-bottom { gap: 4px 24px; padding-block: 16px; }
-  .footer-bottom > span:last-child { flex-basis: 100%; }
 }
 @media (max-width: 359px) {
   .wrap { width: calc(100% - 32px); }

@@ -94,6 +94,50 @@ for (const input of document.querySelectorAll(
   });
 }
 
+// The finder sentence shows its matches as it changes. The form still opens the full finder.
+const sentence = document.querySelector("[data-finder]");
+const matches = document.querySelector("[data-matches]");
+if (sentence && matches) {
+  let request;
+  const { currency } = matches.dataset;
+  const money = new Intl.NumberFormat("en", currency ? { style: "currency", currency } : { maximumFractionDigits: 2 });
+  const row = (p) => {
+    const item = document.createElement("li"), link = document.createElement("a"), image = document.createElement("img");
+    const text = document.createElement("span"), title = document.createElement("b"), detail = document.createElement("small"), cost = document.createElement("strong");
+    link.href = `/shop/products/${encodeURIComponent(p.id)}/`;
+    image.alt = "";
+    image.width = image.height = 48;
+    image.addEventListener("error", () => { image.src = "/images/shop-unavailable.svg"; }, { once: true });
+    image.src = p.images[0];
+    title.textContent = p.title;
+    detail.textContent = p.category.name;
+    cost.textContent = money.format(p.discountedPrice ?? p.price) + (currency ? "" : " · currency unconfirmed");
+    text.append(title, detail);
+    link.append(image, text, cost);
+    item.append(link);
+    return item;
+  };
+  sentence.addEventListener("change", async () => {
+    request?.abort();
+    const current = (request = new AbortController());
+    const count = matches.querySelector("[data-match-count]");
+    matches.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(`/api/commerce/products?${new URLSearchParams([...new FormData(sentence), ["limit", "4"]].filter(([, value]) => value))}`, { signal: current.signal });
+      if (!response.ok) throw new Error("No matches");
+      const { items, total } = await response.json();
+      count.textContent = total ? `${total} matching ${total === 1 ? "product" : "products"}` : "No matching products. Try a higher price.";
+      matches.querySelector("ul").replaceChildren(...items.map(row));
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      // Never leave the old matches beside a changed sentence.
+      count.textContent = "Choose Find matching products to see the results.";
+      matches.querySelector("ul").replaceChildren();
+    }
+    matches.removeAttribute("aria-busy");
+  });
+}
+
 const zoom = document.querySelector("[data-product-zoom]");
 const dialog = document.querySelector(".photo-dialog");
 if (zoom && dialog && typeof dialog.showModal === "function") {
