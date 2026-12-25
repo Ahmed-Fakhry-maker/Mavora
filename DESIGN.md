@@ -137,9 +137,11 @@ Warm paper and blue-gray ink give the retail collection a quieter setting; the e
 - **Clean surface** (`surface`): fields, account panels and contained feedback surfaces.
 - **Blue-gray ink** (`ink`) and **slate copy** (`muted`): primary and supporting information.
 - **Fine divider** (`border`): category rows, form separation, topic boundaries and panel outlines.
-- **Card outline** (`card-border`): stronger theme-aware boundaries around retail products and between their imagery and details.
-- **Soft paper** (`soft`): featured-product section, footer, notices and applied filters.
+- **Card outline** (`card-border`): stronger theme-aware boundaries around bordered tiles and photo wells.
+- **Soft paper** (`soft`): notices and applied filters.
 - **Pale archive blue** (`stage`): retained light imagery stages in the device guide archive. Retail product wells stay fixed white in both themes; featured category wells stay fixed warm gray (`#f0f1ee`).
+- **Shop window** (`--field`, `--field-deep` in `window.css`): the cobalt field behind the home header, the home masthead and the footer name, and the darker shelf they stand on. Text on it is white; supporting text uses `--on-field-muted`.
+- **Tint** (`--tint`): the finder section, resting card actions and hovered match rows. Icon buttons without a label use `--control` for a border that stays visible.
 
 **The Theme Role Rule.** Use semantic theme variables for interface text and surfaces. Keep provider product imagery on its fixed white well in both themes.
 
@@ -152,7 +154,7 @@ The local variable TrueType font supports weights (200–800) with swap loading.
 
 ### Hierarchy
 
-- **Display:** the frontmatter display role belongs to the home masthead. At tablet widths it becomes `clamp(44px, 7.8vw, 64px)`; on phones, `clamp(35px, 8.8vw, 52px)` with line-height (1.13); below the narrowest breakpoint it is (31px).
+- **Display:** the demo store's home masthead is set in units of the content width (224 of 1320, weight 600, letter spacing -0.05em), so its lines always fill the shop window. The frontmatter display role belongs to the masthead of the Route integration. At tablet widths it becomes `clamp(44px, 7.8vw, 64px)`; on phones, `clamp(35px, 8.8vw, 52px)` with line-height (1.13); below the narrowest breakpoint it is (31px).
 - **Headline:** collection headings use the frontmatter role. Information headings use `clamp(38px, 4.6vw, 64px)` and a (20ch) maximum. Product titles use `clamp(30px, 3.2vw, 46px)` and line-height (1.2).
 - **Section:** collection section headings follow the frontmatter section role. Information sections use (25px), with a smaller phone override.
 - **Title:** product cards use the frontmatter title role; phone cards reduce to (14px), and narrow phones to (13px).
@@ -165,17 +167,17 @@ The shared centered wrapper caps at (1320px), subtracting (112px) from viewport 
 
 The header has an (88px) desktop rhythm. At (850px), brand and account/cart/theme actions form the upper row; the three primary links remain permanently visible in an equal-width lower row with (50px) targets. The masthead allowance becomes (130px). At compact desktop widths, account/cart text hides while accessible names and icon links remain.
 
-The home masthead pairs expansive type with supporting copy above three category photographs. Category names sit in white inset labels over the photos. Phones stack the three photographs into full-width tiles. The category directory uses two columns of bordered rows, then a single column on phones. The product collection uses three columns, reducing to two at tablet and phone widths and one below 360px.
+The demo store's home page is a shop window (`window.mjs`, `window.css`). “A good find. For every day.” stands behind real products from the catalog, which rest on one shelf with their prices below it like shelf labels. Every product is a link. One unit is 1/1320 of the content width, so the scene keeps its proportions from tablet to desktop; phones show three products, a small drone and a full-width button. Below it: a wall of five department photographs, eight product cards, a finder written as a sentence, shopping help and, when there are any, recently viewed products. The Route integration keeps its earlier masthead, category photographs and category directory. The product collection uses three columns, reducing to two at tablet and phone widths and one below 360px.
 
 The catalog places a (232px) filter sidebar beside results with a (40px) gap. Compact desktop uses (200px) and (28px); at tablet widths it stacks. Applied filters sit above the product grid. Product results become two columns at compact desktop; phone gaps tighten to (14px), with image heights (200px), then (170px) on narrow phones.
 
 Product detail has media on the left and title plus information on the right, in a (1.1fr / 1fr) grid. On phones, the title comes first, gallery second and product information third. The main image scales from (560px) to (420px), then (340px). Thumbnail links become a horizontally scrolling strip on phones. Reviews use two columns, then one on phones. The full-width provenance sentence directly under “Reviews from Route” states that Mavora has not verified reviewer identities or purchases. When accounts are disabled, a Shopping availability note sits beside product information before reviews; the product page omits the duplicate footer service notice.
 
-Information pages pair a (260px) topic navigator with the reading column, separated by (80px); compact desktop reduces both values. At tablet widths the navigator becomes a wrapping row above the content. Account, cart and checkout surfaces retain shared controls and bordered panels; split layouts stack on phones. The footer groups primary links, shopping links and a native device archive disclosure.
+Information pages pair a (260px) topic navigator with the reading column, separated by (80px); compact desktop reduces both values. At tablet widths the navigator becomes a wrapping row above the content. Account, cart and checkout surfaces retain shared controls and bordered panels; split layouts stack on phones. Every page closes with the shop window's shelf: see Footer.
 
 ## Elevation & Depth
 
-Retail surfaces are flat at rest and on hover: thin borders, warm tonal bands and fixed white product wells provide separation. Product cards lift slightly without acquiring shadows. The retained archive alone uses structural elevation for its floating shortlist (`0 12px 48px #10172026`); guide illustrations retain their small paper shadows. These archive effects do not define retail cards or account panels.
+Retail surfaces are flat at rest and on hover: thin borders, warm tonal bands and fixed white product wells provide separation. Product cards have no box; their photo well gains a blue outline without acquiring shadows. The retained archive alone uses structural elevation for its floating shortlist (`0 12px 48px #10172026`); guide illustrations retain their small paper shadows. These archive effects do not define retail cards or account panels.
 
 **The Flat Retail Rule.** Use dividers and tonal surfaces to group shopping content; product cards and account panels do not gain decorative shadows.
 
@@ -195,7 +197,11 @@ Applied-filter chips use a soft fill, compact label and inline close icon. Each 
 
 ### Cards / Containers
 
-Retail cards have a clean theme-aware surface beneath a fixed white image well, enclosed by a theme-aware outline and (16px) corners. Details have (20px) padding on desktop and (14px 12px) on phones. The provider image is contained rather than cropped; brand, linked title, price disclosure and View product remain distinct. Card hover translates (2px) upward, and hover or keyboard focus turns the outline blue; the inherited provider-image hover scale is (1.02). Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
+Retail cards have no box. A square white image well with (16px) corners sits on the page, in both themes, and the price comes first below it like a shelf label, with the rating beside it. Title, brand and actions follow. Saving is a heart on the photo: top right, or bottom right on phones. Comparing is an icon button beside Add to cart. Both icon buttons carry their full name as text, which appears beside them on hover and keyboard focus. The provider image is contained rather than cropped. Hover or keyboard focus outlines the well in blue, underlines the title and fills the main action with blue. Account panels and empty states use surface fills and thin borders. Empty categories retain their identity and a useful browse action.
+
+### Footer
+
+Every page ends the way the home page begins. The name Mavora stands on the shelf at full content width, with no products on it. Department names and product counts hang below the shelf, aligned to their letters, and the link groups below follow the same lines. When the letters become too narrow for labels (a footer below 1100px), the labels move into two columns. The large M is the link home; the other letters are decorative and hidden from assistive technology. The Route integration shows the name and shelf without the departments.
 
 ### Inputs / Fields
 
@@ -203,7 +209,7 @@ Visible labels precede native inputs and selects, with a surface fill, thin bord
 
 ### Navigation
 
-Shop, About Mavora and Help & contact appear in that order in the shared header and footer. Current primary navigation has a blue underline; hover uses blue. Cart and account remain reachable in the header. Device tools live in their own contextual navigation and footer archive disclosure.
+Shop, About Mavora and Help & contact appear in that order in the shared header and footer. Current primary navigation has a blue underline; hover uses blue. Cart and account remain reachable in the header. On the home page the header sits on the cobalt field and holds the search field; at tablet widths and below, the field takes its own row.
 
 Catalog filters are a native disclosure, open in server-rendered HTML. JavaScript closes it initially at tablet and phone widths; without JavaScript it stays open and usable. GET forms, pagination, category links and filter chips preserve navigation. Category selection resets other filters and pagination; product breadcrumbs and the continuation link return to the product's category.
 
@@ -217,7 +223,9 @@ Help uses a topic navigator and native answer disclosures with inline SVG plus/m
 
 ### Motion, access and recovery
 
-Shared easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. The home masthead and category photographs enter once over (800ms), rising (16px) with a small clip reveal; photographs delay (80ms). Category imagery scales gently and arrows move (4px). All animations, transitions and smooth scrolling are removed for reduced-motion preference.
+Shared easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. Things that come to rest on a shelf use `--settle`, which passes its end point slightly and returns. On arrival the shop window's products are set down one after another within (1.1s); nothing moves again until the shopper points at it.
+
+Hover answers with what the thing would do. Products lift off their shelf and tilt, and the drone keeps floating while it is pointed at. Photographs lean in, arrows leave on the right and return from the left, underlines are drawn from the left, the heart beats, the cart swings, and the compare arrows turn over. Colors change for everyone. Movement on hover needs a fine pointer, and keyboard focus gets the same answer on products, departments, cards and links. All animations, transitions and smooth scrolling are removed for reduced-motion preference.
 
 Global keyboard focus is a blue outline (3px), offset (5px). Preserve the skip link, real headings, visible form labels, accessible icon names and decorative SVG hiding. Theme and archive selection tolerate unavailable local storage. Approved provider images are enforced server-side; JavaScript replaces failed retail images with `/images/shop-unavailable.svg`. Provider failures show recovery actions, and unavailable accounts or checkout use shopper-facing explanations with a path back into browsing. Product-page shopping availability appears beside the product information, before the provider review section. The redesign does not enable any commerce feature gate.
 
@@ -235,12 +243,12 @@ Global keyboard focus is a blue outline (3px), offset (5px). Preserve the skip l
 - **Don't** invent commercial claims, currency symbols, stock, ratings or purchase capabilities.
 - **Don't** mix device archive records, sample prices or comparison state into the Route shopping experience.
 - **Don't** crop provider product imagery or darken its fixed white image well.
-- **Don't** add recurring motion or decorative card shadows to the retail system.
+- **Don't** add decorative card shadows, or motion that repeats when nothing is being pointed at.
 
 ## Responsive and wordmark refresh
 
-Warm ivory, deeper navy and refreshed cobalt share the same semantic roles in both themes. Search fields and buttons use 10px corners; product cards and image tiles use 16px. Photo labels retain a fixed white surface with navy text and cobalt arrows for readable contrast in either theme. The footer gives the Mavora name a larger typographic role.
+Warm ivory, deeper navy and refreshed cobalt share the same semantic roles in both themes. Search fields and buttons use 10px corners; product cards and image tiles use 16px. Photo labels retain a fixed white surface with navy text and cobalt arrows for readable contrast in either theme.
 
-The logo mark serves as the initial M in both header and footer, followed closely by “avora.” While the logo is hovered with a mouse or other fine pointer, the M repeats clockwise 120° turns with a small impact bounce and a brief pause at each angle, completing a full revolution every 3.6 seconds. Moving the pointer away stops the spin and restores the upright M. Touch devices keep the M still. The header mark draws once on load while the five letters arrive 55ms apart. Pointer entry and keyboard focus play a short staggered letter wave on either wordmark independently of the rotating mark. Reduced motion disables the spin, CSS entrance and JavaScript wave, and changing that preference cancels active waves. The accessible link name remains “Mavora home.”
+The logo mark serves as the initial M in the header, followed closely by “avora.” While the logo is hovered with a mouse or other fine pointer, the M repeats clockwise 120° turns with a small impact bounce and a brief pause at each angle, completing a full revolution every 3.6 seconds. Moving the pointer away stops the spin and restores the upright M. Touch devices keep the M still. The header mark draws once on load while the five letters arrive 55ms apart. Pointer entry and keyboard focus play a short staggered letter wave on the header wordmark independently of the rotating mark. Reduced motion disables the spin, CSS entrance and JavaScript wave, and changing that preference cancels active waves. The accessible link name remains “Mavora home.”
 
-At 640px and below, hero photographs stack in one column, search and primary actions fill the available width, section headings stack above their links, and product metadata can wrap. Below 360px the product grid uses one column with larger titles and a compact header. Native search, navigation and shopping forms remain available without JavaScript.
+At 640px and below, search and primary actions fill the available width and product metadata can wrap. Below 360px the product grid uses one column with larger titles and a compact header. Native search, navigation and shopping forms remain available without JavaScript.

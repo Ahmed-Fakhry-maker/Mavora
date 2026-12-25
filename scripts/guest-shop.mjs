@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { CommerceError, cartFull, cartLineLimit, integer } from "./commerce-models.mjs";
 import { sellingPrice } from "./reactbd.mjs";
-import { storefront } from "../src/templates/storefront.mjs";
+import { homePage, windowData } from "../src/templates/window.mjs";
 import { shopListing, shopProduct } from "../src/templates/shop.mjs";
 import { guestPage } from "../src/templates/guest.mjs";
 import { emailPage } from "../src/templates/auth.mjs";
@@ -246,10 +246,10 @@ export function guestShop({
     }
     const { categories, brands } = catalog;
     if (path === "/") {
-      const products = catalog.listing(new URLSearchParams("limit=6"));
+      const products = catalog.listing(new URLSearchParams("limit=8"));
       return html(
         200,
-        (notice ? `<div class="wrap"><p class="shop-notice" role="status">${notice}</p></div>` : "") + storefront({ ...options, categories, products }) + recentSection(resolve(state.recent).slice(0, 3), options),
+        (notice ? `<div class="wrap"><p class="shop-notice" role="status">${notice}</p></div>` : "") + homePage({ ...options, categories, products, window: windowData(catalog) }) + recentSection(resolve(state.recent).slice(0, 4), options),
         "Fashion, electronics and home",
         products.items[0]?.images[0],
       );

@@ -54,8 +54,6 @@
 .store-categories a[aria-current] { background: var(--soft); }
 .shop-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); margin-bottom: 24px; }
 .shop-breadcrumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--blue); }
-.device-archive { margin-top: 16px; }
-.device-archive summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 @media (max-width: 1050px) {
   .store-hero-grid { gap: 32px; }
   .store-hero-copy > p { font-size: 16px; }
@@ -1052,84 +1050,6 @@ main { flex: 1; min-width: 0; }
 .guide-card:hover h3 svg {
   transform: translateX(3px);
 }
-.site-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding-top: 55px;
-}
-.footer-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 60px;
-  padding-bottom: 48px;
-}
-.footer-top p {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 20px;
-}
-.footer-links {
-  display: flex;
-  gap: 100px;
-}
-.footer-links > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.footer-primary {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.footer-links .footer-primary a {
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--ink);
-}
-.footer-links .footer-primary a[aria-current] {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.footer-links h2 {
-  font-size: 12px;
-  letter-spacing: 0;
-  font-weight: 700;
-  margin: 2px 0 12px;
-}
-.footer-links a {
-  font-size: 12px;
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  color: var(--muted);
-}
-.footer-links a:hover {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.footer-bottom {
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding-block: 22px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.footer-bottom a {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 30px;
-}
-.footer-bottom svg {
-  width: 12px;
-}
 .page-heading {
   display: flex;
   justify-content: space-between;
@@ -1543,9 +1463,6 @@ main { flex: 1; min-width: 0; }
   min-height: 44px;
   font-size: 12px;
 }
-.has-shortlist .site-footer {
-  padding-bottom: 100px;
-}
 .toast {
   position: fixed;
   bottom: 120px;
@@ -1765,9 +1682,6 @@ button:disabled {
   .detail-copy h1 {
     font-size: 40px;
   }
-  .footer-links {
-    gap: 70px;
-  }
   .shortlist-item > span {
     display: none;
   }
@@ -1938,10 +1852,6 @@ button:disabled {
   }
   .guide-card h3 {
     font-size: 15px;
-  }
-  .footer-bottom {
-    flex-wrap: wrap;
-    gap: 8px 24px;
   }
   .page-heading h1 {
     font-size: 36px;
@@ -2207,40 +2117,6 @@ button:disabled {
   .guide-card h3 {
     font-size: 20px;
     margin-top: 10px;
-  }
-  .site-footer {
-    padding-top: 36px;
-  }
-  .footer-top {
-    display: block;
-    padding-bottom: 24px;
-  }
-  .footer-top p {
-    font-size: 13px;
-    margin-top: 16px;
-  }
-  .footer-links {
-    gap: 65px;
-    margin-top: 32px;
-  }
-  .footer-links h2 {
-    font-size: 13px;
-    margin-bottom: 8px;
-  }
-  .footer-links a {
-    font-size: 12px;
-    min-height: 44px;
-  }
-  .footer-bottom {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding-block: 20px;
-    gap: 10px;
-    font-size: 12px;
-  }
-  .footer-bottom a {
-    min-height: 44px;
   }
   .catalog-page {
     padding-block: 38px 48px;

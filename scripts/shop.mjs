@@ -190,7 +190,7 @@ export async function createCommerceHandler({
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
         });
-        response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user, demo: !!catalog, cartCount:current?.reactbd?.lines.reduce((sum,l)=>sum+l.count,0)??0 }));
+        response.end(request.method === "HEAD" ? undefined : layout({ ...infoPage(infoType), user, demo: !!catalog, departments: catalog?.read().categories, cartCount:current?.reactbd?.lines.reduce((sum,l)=>sum+l.count,0)??0 }));
         return true;
       }
     }
@@ -238,6 +238,8 @@ export async function createCommerceHandler({
           pageClass: "commerce",
           user: catalog ? req.session?.shopper : req.session?.user,
           demo: !!catalog,
+          departments: catalog?.read().categories,
+          home: !!catalog && path === "/" && status === 200,
           cartCount: req.session?.reactbd?.lines.reduce((n,l)=>n+l.count,0)??0,
         }),
       );

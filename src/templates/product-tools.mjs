@@ -2,14 +2,15 @@ import { e, form, hidden } from "./commerce-ui.mjs";
 import { reasonField } from "./moderation.mjs";
 import { reportReasons } from "../../scripts/moderation.mjs";
 
-export function compareControl(p, session, back) {
+// `compact` shows only the icon; its label appears on hover and focus.
+export function compareControl(p, session, back, compact = false) {
   const selected = session.reactbd.compared?.includes(p.id);
   return form(
     selected ? "compare-remove" : "compare-add",
     session.csrf,
     hidden("productId", p.id),
     selected ? "Remove from comparison" : "Compare",
-    { back, className: "compare-control" },
+    { back, className: compact ? "compare-control card-compare" : "compare-control", buttonIcon: compact ? "compare" : "", iconOnly: compact },
   );
 }
 
